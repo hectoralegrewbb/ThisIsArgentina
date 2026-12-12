@@ -2,6 +2,7 @@ import type { GameState } from '../../core/gameState';
 import { goalChain, nextGoal } from '../../core/goals';
 import { h, replayClass } from '../dom';
 import { pixelIcon } from '../pixelIcons';
+import { createPriceBoard } from './priceBoard';
 import type { HudComponent, HudContext } from './context';
 
 /**
@@ -14,9 +15,11 @@ export function createGoalTracker(ctx: HudContext): HudComponent {
   const hint = h('span', { class: 'goal__hint', text: '' });
   const bar = h('span', { class: 'goal__bar', 'aria-hidden': 'true' });
   const check = h('span', { class: 'goal__check', 'aria-hidden': 'true' }, [pixelIcon('check')]);
+  const price = createPriceBoard();
   const el = h('section', { class: 'hud__goal goal', role: 'status', 'aria-live': 'polite', 'aria-label': 'Objetivo' }, [
     h('span', { class: 'goal__badge', 'aria-hidden': 'true' }, [step, check]),
     h('span', { class: 'goal__text' }, [title, hint]),
+    price.el,
     bar,
   ]);
 
@@ -38,11 +41,13 @@ export function createGoalTracker(ctx: HudContext): HudComponent {
     }
     hint.textContent = mission.hint;
     bar.style.setProperty('--progress', mission.progress.toFixed(3));
+    price.render(mission.price);
   };
   const render = (): void => {
     const state = ctx.store.getState();
     if (state.match.phase !== 'playing') return;
     if (state.mission) return renderMission(state.mission);
+    price.render(null);
     const goal = nextGoal(state, reached);
     if (goal.index > reached) {
       reached = goal.index;

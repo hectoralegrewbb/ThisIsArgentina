@@ -214,14 +214,21 @@ Rosada" (escaramuzas contra la IA) sigue disponible como "Más historias".
   oleadas a los N segundos.
 - **Objetivos**: llegar (`reach`), sostener uno (`hold`) o varios a la vez (`holdAll`), destruir lo
   que tenga una etiqueta (`destroy`), derrotar N (`defeat`), aguantar (`survive`), escoltar con una
-  parte mínima que tiene que llegar (`escort`) y sumar reclutas (`recruit`).
+  parte mínima que tiene que llegar (`escort`), sumar reclutas (`recruit`) y pasar por varios
+  lugares en cualquier orden (`collect`).
 - **Lugares** normalizados (0..1) o por nombre de punto del mapa: aguantan que el mapa cambie de tamaño.
 - **Sin bases, producción ni tienda**: la columna crece reclutando gente en el camino. El HUD
   esconde Influencia, producir y mejoras; muestra el paso, la pista y la barra de avance.
 - **Piezas reutilizables**: gas que frena (con ciclo de aparecer y disiparse), colectivos cruzados
   que cortan el paso y protegen, hidrante que moja y empuja, caceroleras que no pelean pero dan
-  velocidad y daño a los de al lado, vallas que cortan el paso, cierre en helicóptero.
-- **Derrota**: cae toda la columna, no llegan suficientes de la escolta o se acaba el tiempo.
+  velocidad y daño a los de al lado, vallas que cortan el paso, cierre en helicóptero, olla que
+  cura a los de alrededor, apoyo que cura (la Tía Pocha) y jefe con pistola de etiquetas.
+- **Precios en vivo** (`src/story/priceMeter.ts`, opcional por misión): un cartel que remarca solo;
+  cada suba da +7% de daño al rival y −3,5% de velocidad a tu columna (piso 78%). Pasar por un
+  lugar de un `collect` lo congela unos segundos; cada súper tomado (`stores`) lo frena en
+  proporción y con todos tomados no se mueve. Si llega a la raya, se pierde.
+- **Derrota**: cae toda la columna, no llegan suficientes de la escolta, se acaba el tiempo o el
+  precio pasa la raya.
 - **Motor puro y testeado** (`MissionRunner`): no conoce Phaser; `MissionDirector` lo conecta a la
   simulación, el HUD, los efectos y los haptics.
 
@@ -241,18 +248,23 @@ todo) y **El Comisario** 🔦.
 4. **La Rosada**: romper el vallado y llegar a la puerta. **Final fijo**: la policía se repliega,
    Don Lentísimo se va en helicóptero desde la terraza y la plaza festeja con fuegos.
 
-### 7.4 Capítulos siguientes (diseño)
+### 7.4 Capítulo 2 · Hiperinflación (1989) · implementado
 
-**Capítulo 2 · Hiperinflación (1989).** Rulo tiene 20 años y estrena su primer bombo.
-Mecánica: **precios en vivo**. Un cartel de precios sube cada 20 s; cada suba vuelve más fuertes a
-los rivales y más lentas a las ollas. Tomar almacenes y supermercados congela la suba un rato.
-Personajes: **Rulito** 🥁, **la Tía Pocha** 🥘 (cocina la olla popular y la defiende con el
-cucharón), **El Remarcador** 🏷 (jefe con pistola de etiquetas).
-1. *La olla*: juntar ingredientes en tres almacenes y llevarlos a la olla antes de que el precio
-   pase la raya; la olla cura a los que están cerca.
-2. *Remarcadas*: tomar tres supermercados y sostenerlos; cada uno que se pierde vuelve a subir los precios.
-3. *El Remarcador*: jefe que remarca en vivo (cambia los números de tus tropas); romper su camión de
-   etiquetas mientras la Tía Pocha alimenta a la columna.
+Rulo cuenta cuando era **Rulito** 🥁 y estrenaba bombo. Mecánica propia: **precios en vivo**. El
+cartel del objetivo muestra lo que se remarca, el precio, la raya del límite y la mecha a la
+próxima suba; se sacude en rojo al subir y se pone celeste congelado. Personajes: **la Tía
+Pocha** 🥘 (no pelea, cura a los de al lado), **El Remarcador** 🏷 (jefe que con su pistola de
+etiquetas baja la velocidad o el daño de hasta 3 tropas tuyas por 5 s) y la Seguridad Privada.
+
+1. **La olla** (Monumento a la Bandera, fácil): pasar por los almacenes de Pasaje Juramento,
+   Parque a la Bandera y Plaza 25 de Mayo (cada uno congela 12 s), llevar la columna a la olla
+   (se prende, cura y congela 20 s; llega la Tía Pocha) y cuidarla 60 s. Kilo de pan de ₳ 1.200 a ₳ 12.000.
+2. **Remarcadas** (Córdoba): tomar los tres súper y tenerlos juntos 60 s; mientras los tenés el
+   cartel va más lento y con los tres no se mueve. Oleadas a cada súper y un tanque de inversión.
+3. **El Remarcador** (Banco Central): romper el camión de etiquetas (congela 15 s) y ganarle al
+   jefe con la olla atrás para curarse.
+
+### 7.5 Capítulos siguientes (diseño)
 
 **Capítulo 3 · El campo (2008).** Rulo es camionero y queda varado en el corte: le toca ver la otra cara.
 Mecánica: **tractorazo**. Los tractores son barricadas que se manejan: se mueven lento, cortan rutas
@@ -295,7 +307,7 @@ Personajes: **La Nieta** 🧒, **La Hinchada** 🥳, todos los personajes de la 
 2. *Al Obelisco*: abrir paso en una 9 de Julio llena con gente de todas las facciones.
 3. *La vuelta*: tomar los puntos del festejo a la vez; créditos con todos los personajes saludando.
 
-### 7.5 Retención y sensaciones
+### 7.6 Retención y sensaciones
 
 - Avance por capítulo en la portada ("2 de 4 misiones") con barra, y el año grande como arte.
 - Cada misión cierra con una línea de Rulo que adelanta la siguiente y el botón "Seguir la historia".

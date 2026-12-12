@@ -43,6 +43,18 @@ describe('campaña Historia argentina', () => {
   it('siete capítulos y el primero con cuatro misiones', () => {
     expect(campaign).toHaveLength(7);
     expect(campaign[0].missions).toHaveLength(4);
+    expect(campaign[1].missions.map((m) => m.id)).toEqual(['hip1', 'hip2', 'hip3']);
+  });
+
+  it('hiperinflación: cada misión tiene cartel de precios con margen para ganar', () => {
+    for (const mission of campaign[1].missions) {
+      const prices = mission.mission?.script?.prices;
+      expect(prices, mission.id).toBeDefined();
+      if (!prices) continue;
+      const rises = Math.log(prices.limit / prices.start) / Math.log(prices.rise);
+      // Al menos 2 minutos y medio de partida antes de pasarse, sin congelar nada.
+      expect(rises * prices.every, mission.id).toBeGreaterThan(150);
+    }
   });
 
   for (const mission of campaignMissions()) {

@@ -513,7 +513,8 @@ test.describe('HUD responsive', () => {
     await page.locator('.picker__story').click();
     const story = page.locator('.story');
     await expect(story.locator('[data-chapter="diciembreNegro"]')).toHaveAttribute('data-status', 'open');
-    await expect(story.locator('[data-chapter="hiper"]')).toHaveAttribute('data-status', 'soon');
+    await expect(story.locator('[data-chapter="hiper"]')).toHaveAttribute('data-status', 'locked');
+    await expect(story.locator('[data-chapter="campo"]')).toHaveAttribute('data-status', 'soon');
     await story.locator('[data-chapter="diciembreNegro"]').click();
     await expect(story.locator('.story__chapter')).toHaveCount(4);
     await expect(story.locator('[data-chapter="dic2"]')).toHaveAttribute('data-status', 'locked');
@@ -978,6 +979,28 @@ test.describe('Recolectables', () => {
     await expect.poll(async () => (await relics()).delivered.player, { timeout: 30_000 }).toBe(1);
     expect((await relics()).onMap).toBe(0);
     expect(await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState().influence)).toBeGreaterThanOrEqual(300);
+    expect(errors).toEqual([]);
+  });
+
+  test('hiperinflación: el cartel de precios se ve en el objetivo', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    type Tia = { getState(): { chapterId: string | null; mapId: string }; chapter(id: string): void };
+    await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.chapter('hip1'));
+    const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
+    expect(state).toMatchObject({ chapterId: 'hip1', mapId: 'monumentoBandera' });
+    await expect(page.locator('#hud .goal__title')).toHaveText('Juntá los ingredientes', { timeout: 5_000 });
+    const price = page.locator('#hud .goal__price');
+    await expect(price).toBeVisible();
+    await expect(price.locator('.price__item')).toHaveText('Kilo de pan');
+    await expect(price.locator('.price__value')).toContainText('₳');
+    // El cartel entra en pantalla y no la tapa: queda dentro del ancho y arriba.
+    const box = await price.boundingBox();
+    const viewport = page.viewportSize();
+    expect(box && viewport && box.x >= 0 && box.x + box.width <= viewport.width && box.y < viewport.height / 2).toBe(true);
+    await testInfo.attach(`prices-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     expect(errors).toEqual([]);
   });
 });

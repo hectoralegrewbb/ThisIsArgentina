@@ -33,7 +33,15 @@ const cacerolaMorale = 1.15;
 const hydrantEvery = 3.4;
 const hydrantReach = 3.6;
 const hydrantPush = 2.2;
+const labelEvery = 5;
+const labelReach = 4.5;
+const labelTargets = 3;
+const labelLife = 5;
+const tiaReach = 3;
+/** Fracción de la vida por segundo que cura la Tía Pocha a los de al lado. */
+const tiaHeal = 0.035;
 const gasTint = 0xd5e4b8;
+const labelTints = [0xff7eb6, 0xffd23f, 0xffffff];
 const waterTints = [0x7ec8ff, 0xffffff, 0x4aa3e0];
 
 interface Gas {
@@ -54,6 +62,15 @@ interface Cover {
   tag?: string;
 }
 
+/** Olla popular: cura alrededor y larga vapor. */
+interface Pot extends Cover {
+  radius: number;
+  perSecond: number;
+  steamIn: number;
+}
+
+export type SupportKind = 'cheer' | 'heal';
+
 const near = (unit: SimUnit, at: GridPoint, radius: number): boolean => Math.hypot(unit.pos.col - at.col, unit.pos.row - at.row) <= radius;
 
 /**
@@ -64,18 +81,22 @@ const near = (unit: SimUnit, at: GridPoint, radius: number): boolean => Math.hyp
 export class MissionHazards {
   private readonly gases: Gas[] = [];
   private readonly covers: Cover[] = [];
+  private readonly pots: Pot[] = [];
   private readonly hydrants = new Map<string, number>();
-  private readonly supporters = new Set<string>();
+  private readonly labelers = new Map<string, number>();
+  private readonly supporters = new Map<string, SupportKind>();
   /** Quiénes ya vieron la flechita de cada efecto (se muestra al entrar, no en cada pulso). */
   private readonly shown = new Map<string, Set<string>>();
   private sincePulse = 0;
   private sinceClang = 0;
+  private sinceGlow = 0;
 
   constructor(private readonly deps: HazardDeps) {}
 
   add(hazard: MissionHazard): void {
     const at = this.deps.resolve(hazard.at);
     if (hazard.kind === 'gas') this.addGas(at, hazard);
+    else if (hazard.kind === 'heal') this.addPot(at, hazard);
     else this.addCover(at, hazard.tag);
   }
 
@@ -93,14 +114,25 @@ export class MissionHazards {
       this.deps.scene.tweens.add({ targets: image, alpha: 0, x: image.x + 60, duration: 700, ease: 'Cubic.easeIn', onComplete: () => image.destroy() });
       this.covers.splice(this.covers.indexOf(cover), 1);
     }
+    for (const pot of this.pots.filter(gone)) {
+      setBlocked(this.deps.nav, pot.cell.col, pot.cell.row, false);
+      const { image } = pot;
+      this.deps.scene.tweens.add({ targets: image, alpha: 0, duration: 600, onComplete: () => image.destroy() });
+      this.pots.splice(this.pots.indexOf(pot), 1);
+    }
   }
 
   addHydrant(id: string): void {
     this.hydrants.set(id, hydrantEvery * 0.6);
   }
 
-  addSupporter(id: string): void {
-    this.supporters.add(id);
+  addSupporter(id: string, kind: SupportKind = 'cheer'): void {
+    this.supporters.set(id, kind);
+  }
+
+  /** El Remarcador: cada tanto le pega etiquetas a las tropas propias que tiene cerca. */
+  addLabeler(id: string): void {
+    this.labelers.set(id, labelEvery * 0.5);
   }
 
   isSupporter(id: string): boolean {
@@ -115,27 +147,37 @@ export class MissionHazards {
       this.sincePulse = 0;
       this.pulse();
     }
-    for (const [id, wait] of this.hydrants) {
+    this.sinceGlow += dt;
+    this.pots.forEach((pot) => this.steam(pot, dt));
+    this.tick(this.hydrants, dt, hydrantEvery, (id) => this.spray(id));
+    this.tick(this.labelers, dt, labelEvery, (id) => this.relabel(id));
+  }
+
+  /** Cuenta regresiva de cada equipo; al llegar a cero actúa y vuelve a empezar. */
+  private tick(clocks: Map<string, number>, dt: number, every: number, act: (id: string) => void): void {
+    for (const [id, wait] of clocks) {
       const next = wait - dt;
       if (next > 0) {
-        this.hydrants.set(id, next);
+        clocks.set(id, next);
         continue;
       }
-      this.hydrants.set(id, hydrantEvery);
-      this.spray(id);
+      clocks.set(id, every);
+      act(id);
     }
   }
 
   relayout(): void {
     this.gases.forEach((gas) => this.placeCloud(gas));
-    this.covers.forEach((cover) => layoutPointArt(cover.image, anchoredSize(this.deps.scene, cover.image.texture.key), cover.cell.col, cover.cell.row));
+    [...this.covers, ...this.pots].forEach((cover) => layoutPointArt(cover.image, anchoredSize(this.deps.scene, cover.image.texture.key), cover.cell.col, cover.cell.row));
   }
 
   destroy(): void {
     this.gases.forEach((gas) => gas.cloud.destroy());
     this.covers.forEach((cover) => cover.image.destroy());
+    this.pots.forEach((pot) => pot.image.destroy());
     this.gases.length = 0;
     this.covers.length = 0;
+    this.pots.length = 0;
   }
 
   // ── Gas ────────────────────────────────────────────────────────────
@@ -191,6 +233,29 @@ export class MissionHazards {
     this.covers.push({ cell, image, tag });
   }
 
+  // ── Olla popular ───────────────────────────────────────────────────
+
+  private addPot(at: GridPoint, spec: Extract<MissionHazard, { kind: 'heal' }>): void {
+    const cell = { col: Math.floor(at.col), row: Math.floor(at.row) };
+    const key = textureKeys.prop('olla');
+    const image = layoutPointArt(this.deps.scene.add.image(0, 0, key).setScale(pixelScale), anchoredSize(this.deps.scene, key), cell.col, cell.row);
+    setBlocked(this.deps.nav, cell.col, cell.row, true);
+    const y = image.y;
+    image.setY(y - 60).setAlpha(0);
+    this.deps.scene.tweens.add({ targets: image, y, alpha: 1, duration: 480, ease: 'Bounce.easeOut' });
+    const p = gridToWorld(cell.col + 0.5, cell.row + 0.5);
+    this.deps.fx.shockwave(p.x, p.y, 0x7dff8a);
+    this.pots.push({ cell, image, tag: spec.tag, radius: spec.radius, perSecond: spec.perSecond, steamIn: 0 });
+  }
+
+  /** Vapor que sube de la olla: se ve de lejos dónde se cura. */
+  private steam(pot: Pot, dt: number): void {
+    pot.steamIn -= dt;
+    if (pot.steamIn > 0) return;
+    pot.steamIn = this.deps.reducedMotion() ? 1.4 : 0.5;
+    this.deps.fx.puff(pot.image.x + (Math.random() - 0.5) * 18, pot.image.y - 34 * pixelScale * 0.5, 0xf4f1ea, 0.6 + Math.random() * 0.4, true);
+  }
+
   // ── Pulso de efectos de zona ───────────────────────────────────────
 
   private pulse(): void {
@@ -204,7 +269,9 @@ export class MissionHazards {
     const covered = fighters.filter((unit) => this.covers.some((cover) => near(unit, { col: cover.cell.col + 0.5, row: cover.cell.row + 0.5 }, coverReach)));
     this.apply(covered, 'taken', coverTaken, 'cover');
 
-    const cheerers = mine.filter((unit) => this.supporters.has(unit.id));
+    this.healAround(fighters);
+
+    const cheerers = mine.filter((unit) => this.supporters.get(unit.id) === 'cheer');
     const cheered = fighters.filter((unit) => cheerers.some((cheer) => near(unit, cheer.pos, cacerolaReach)));
     this.apply(cheered, 'speed', cacerolaSpeed, 'cacerola');
     this.apply(cheered, 'dmg', cacerolaMorale, 'cacerolaMoral', false);
@@ -215,6 +282,23 @@ export class MissionHazards {
         const p = gridToWorld(cheer.pos.col, cheer.pos.row);
         this.deps.scene.time.delayedCall(i * 120, () => this.deps.fx.sparkle(p.x, p.y - 22 * pixelScale, 0xf6c445, 0.6));
       });
+    }
+  }
+
+  /** La olla y la Tía Pocha curan a los heridos de alrededor; el destello verde sale de a ratos. */
+  private healAround(fighters: SimUnit[]): void {
+    const healers = this.deps.army.simUnits().filter((unit) => unit.hp > 0 && this.supporters.get(unit.id) === 'heal');
+    const glow = this.sinceGlow > 1.6;
+    if (glow) this.sinceGlow = 0;
+    let shown = 0;
+    for (const unit of fighters) {
+      if (unit.hp >= unit.maxHp) continue;
+      const pot = this.pots.find((item) => near(unit, { col: item.cell.col + 0.5, row: item.cell.row + 0.5 }, item.radius));
+      const rate = (pot?.perSecond ?? 0) + (healers.some((tia) => near(unit, tia.pos, tiaReach)) ? tiaHeal : 0);
+      if (rate <= 0) continue;
+      const show = glow && shown < 4;
+      if (show) shown += 1;
+      this.deps.army.healUnit(unit.id, unit.maxHp * rate * pulseEvery, show);
     }
   }
 
@@ -254,5 +338,34 @@ export class MissionHazards {
     this.deps.army.buffUnits(targets.map((unit) => unit.id), 'speed', 0.7, 1.4, 'mision:mojado', true);
     this.deps.fx.floatingText(from.x, from.y - 70, '¡Splash!', '#9fd8ff');
     if (targets.some((unit) => unit.team === 'player')) this.deps.feel();
+  }
+
+  // ── Remarcadora ────────────────────────────────────────────────────
+
+  /** Etiqueta nueva: a cada uno le toca al azar caminar o pegar peor un rato. */
+  private relabel(id: string): void {
+    const boss = this.deps.army.simUnit(id);
+    if (!boss || boss.hp <= 0) {
+      this.labelers.delete(id);
+      return;
+    }
+    const targets = this.deps.army
+      .simUnits()
+      .filter((unit) => unit.team !== boss.team && !unit.isStatic && unit.hp > 0 && near(unit, boss.pos, labelReach))
+      .sort((a, b) => Math.hypot(a.pos.col - boss.pos.col, a.pos.row - boss.pos.row) - Math.hypot(b.pos.col - boss.pos.col, b.pos.row - boss.pos.row))
+      .slice(0, labelTargets);
+    if (!targets.length) return;
+    const from = gridToWorld(boss.pos.col, boss.pos.row);
+    this.deps.fx.floatingText(from.x, from.y - 80, '¡Remarcado!', '#ff9ccb');
+    targets.forEach((unit, i) => {
+      const slow = Math.random() < 0.5;
+      this.deps.army.buffUnits([unit.id], slow ? 'speed' : 'dmg', 0.7, labelLife, 'mision:etiqueta', true);
+      const to = gridToWorld(unit.pos.col, unit.pos.row);
+      this.deps.scene.time.delayedCall(i * 90, () => {
+        this.deps.fx.burst(to.x, to.y - 30, labelTints, 8, 'softDot');
+        this.deps.fx.floatingText(to.x, to.y - 56, slow ? '-velocidad' : '-daño', '#ff9ccb');
+      });
+    });
+    this.deps.feel();
   }
 }

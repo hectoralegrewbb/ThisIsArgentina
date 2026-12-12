@@ -63,7 +63,13 @@ const lossLines: Record<LossReason, string> = {
   wiped: 'Cayó toda tu columna',
   escort: 'Ya no llegan suficientes de los que escoltabas',
   time: 'Se acabó el tiempo',
+  prices: 'Los precios se fueron a las nubes',
 };
+
+/** Cada remarcada: los rivales pegan más y la tropa propia, con la panza vacía, camina más lento. */
+const priceDmgPerRise = 0.07;
+const priceSlowPerRise = 0.035;
+const priceSlowFloor = 0.78;
 
 /** Ids de las fichas de tropas con nombre: un personaje por facción y nombre. */
 const customId = (factionId: string, name: string): string =>
@@ -230,6 +236,10 @@ export class MissionDirector implements Director {
         this.placeMarkers();
       } else if (output.type === 'wave') {
         this.run(steps[output.index].waves?.[output.wave]?.event);
+      } else if (output.type === 'collected') {
+        this.collected(output.place);
+      } else if (output.type === 'priceUp') {
+        this.priceUp(output.level, output.value);
       } else if (output.type === 'stepDone') {
         this.celebrate();
         this.run(steps[output.index].onDone);
@@ -246,6 +256,7 @@ export class MissionDirector implements Director {
     if (!event) return;
     if (event.say?.length) this.say(event.say);
     if (event.alert) this.deps.actions.alert(event.alert, 'good');
+    if (event.freezePrices !== undefined) this.runner.freezePrices(event.freezePrices);
     if (event.clear?.length) this.hazards.clear(event.clear);
     event.hazards?.forEach((hazard) => this.hazards.add(hazard));
     event.structures?.forEach((structure) => this.placeStructure(structure));
@@ -294,6 +305,29 @@ export class MissionDirector implements Director {
       },
       done: () => this.forceEnd('won'),
     });
+  }
+
+  /** Un lugar del paso "juntá": su marca se va con festejo y el cartel se congela un rato. */
+  private collected(place: number): void {
+    const spot = this.markerAt[place];
+    this.markers[place]?.destroy();
+    this.deps.actions.feel('capture');
+    const freeze = this.deps.script.prices?.freezeOnCollect;
+    if (freeze) this.deps.actions.alert(`¡Precios congelados ${freeze} s!`, 'good');
+    if (!spot) return;
+    const at = gridToWorld(spot.col, spot.row);
+    this.deps.fx.shockwave(at.x, at.y, 0x9fe0ff);
+    this.deps.fx.sparkle(at.x, at.y - 40, 0xbfefff, 1.2);
+    this.deps.fx.floatingText(at.x, at.y - 70, '¡Listo!', '#bfefff');
+  }
+
+  /** El cartel remarcó: rivales más fuertes, tropa propia más lenta, y todos se enteran. */
+  private priceUp(level: number, value: number): void {
+    const { army, actions } = this.deps;
+    army.setTeamBonus('enemy', { dmg: 1 + priceDmgPerRise * level, taken: 1, speed: 1 });
+    army.setTeamBonus('player', { dmg: 1, taken: 1, speed: Math.max(priceSlowFloor, 1 - priceSlowPerRise * level) });
+    actions.alert(`¡Remarcaron! ₳ ${value.toLocaleString('es-AR')}`, 'bad');
+    actions.feel('alert');
   }
 
   private celebrate(): void {
@@ -350,7 +384,7 @@ export class MissionDirector implements Director {
       ...base,
       id: customId(faction.id, unit.name),
       name: unit.name,
-      passive: unit.passive ?? (unit.support ? 'No pelea: da velocidad y ganas a los de al lado' : base.passive),
+      passive: unit.passive ?? (unit.support === 'heal' ? 'No pelea: cura de a poco a los de al lado' : unit.support ? 'No pelea: da velocidad y ganas a los de al lado' : base.passive),
       hp: unit.hp ?? base.hp,
       dmg: unit.support ? 0 : unit.dmg ?? base.dmg,
       speed: unit.speed ?? base.speed,
@@ -370,8 +404,9 @@ export class MissionDirector implements Director {
       const custom = squad.unit ? this.customDef(team, kind, squad.unit) : undefined;
       const view = army.spawn(team, kind, slots[i], this.orderFor(squad.stance, slots[i]), squad.elite ?? 1, custom);
       ids.push(view.unitId);
-      if (squad.unit?.support) this.hazards.addSupporter(view.unitId);
+      if (squad.unit?.support) this.hazards.addSupporter(view.unitId, squad.unit.support === 'heal' ? 'heal' : 'cheer');
       if (squad.gear === 'hydrant') this.hazards.addHydrant(view.unitId);
+      if (squad.gear === 'labeler') this.hazards.addLabeler(view.unitId);
       if (squad.elite && squad.elite > 1 && !entrance) view.markElite();
       if (!entrance) return;
       view.setVisible(false);
@@ -408,7 +443,8 @@ export class MissionDirector implements Director {
     const cell = this.anchor(spec.at);
     const footprint = { col: Math.floor(cell.col), row: Math.floor(cell.row), w: 1, d: 1 };
     const art = spec.art ?? 'barricade';
-    const textureKey = art === 'barricade' ? textureKeys.barricade : textureKeys.building(factions[spec.team].buildings[art].id);
+    const textureKey =
+      art === 'barricade' ? textureKeys.barricade : typeof art === 'object' ? textureKeys.prop(art.prop) : textureKeys.building(factions[spec.team].buildings[art].id);
     const def = makeUnit('structure', `mision-${spec.tag ?? 'obra'}`, spec.name, 'Corta el paso', { hp: spec.hp, dmg: 0, range: 0 });
     registerCustomUnit({ unit: def, factionId: factions[spec.team].id, kind: 'melee' });
     const view = army.addStructure({ team: spec.team, def, footprint, textureKey, progress: 1, tag: spec.tag ?? 'mision' });

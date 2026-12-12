@@ -114,6 +114,7 @@ async function start(): Promise<void> {
   tapBase: (team: 'player' | 'enemy' = 'player') => debug.tapBase(team),
   relic: (kind: 'choripan' | 'maletin' | 'jubilados' | 'ensobrados' = 'maletin') => debug.relic(kind),
   relics: () => debug.relics(),
+  chapter: (chapterId: string) => actions.startChapter(chapterId),
 };
 
 void start();

@@ -195,6 +195,13 @@ export class Army {
     if (first) this.cue('heal', first.x, first.y);
   }
 
+  /** Cura a una unidad (olla, Tía Pocha); `glow` le pone el destello verde. */
+  healUnit(id: string, amount: number, glow = false): void {
+    this.sim.restore(id, amount);
+    const view = glow ? this.views.get(id) : undefined;
+    if (view) this.config.fx.heal(view.x, view.y - 30);
+  }
+
   /** Empujón (hidrante): corre a la unidad sin atravesar paredes. */
   shove(id: string, dc: number, dr: number): void {
     this.sim.shove(id, dc, dr);

@@ -7,3 +7,137 @@
 .hud[data-mode='mission'] .productionTray {
   display: none !important;
 }
+
+/* ---------- Cartel de precios (Hiperinflación 89) ---------- */
+.goal:has(.goal__price:not([hidden])) {
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+
+.price {
+  flex-basis: 100%;
+  display: grid;
+  gap: 3px;
+  padding: 4px 6px 5px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pixelFrame);
+  transition: background 300ms ease;
+}
+
+.price[hidden] {
+  display: none;
+}
+
+.price__row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
+
+.price__item {
+  font-size: var(--textXs);
+  color: var(--textDim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.price__value {
+  margin-left: auto;
+  font-weight: 700;
+  font-size: var(--textSm);
+  font-variant-numeric: tabular-nums;
+  color: #ffd166;
+  white-space: nowrap;
+}
+
+.price__status {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #9fe7ff;
+  white-space: nowrap;
+}
+
+.price__status:empty {
+  display: none;
+}
+
+/* La barra sube por subas (escala log), con la raya del límite al final y la mecha a la próxima. */
+.price__meter {
+  position: relative;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.price__fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--ratio, 0));
+  background: linear-gradient(90deg, #ffd166, #ef476f);
+  transition: transform 500ms var(--easeOutBack);
+}
+
+.price__fuse {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 2px;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--next, 0));
+  background: rgba(255, 255, 255, 0.45);
+}
+
+.price__meter::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: #ef476f;
+}
+
+.price[data-state='frozen'] {
+  background: rgba(70, 160, 220, 0.3);
+}
+
+.price[data-state='frozen'] .price__value {
+  color: #9fe7ff;
+}
+
+.price[data-state='frozen'] .price__fuse {
+  background: #9fe7ff;
+}
+
+.price.is-up {
+  animation: priceUp 650ms var(--easeOutBack);
+}
+
+.price.is-up .price__value {
+  animation: priceValue 650ms ease;
+}
+
+@keyframes priceUp {
+  0% { transform: translateX(0); background: rgba(239, 71, 111, 0.55); }
+  15% { transform: translateX(-3px); }
+  30% { transform: translateX(3px); }
+  45% { transform: translateX(-2px); }
+  60% { transform: translateX(1px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes priceValue {
+  0% { transform: scale(1.35); color: #ef476f; }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .price.is-up,
+  .price.is-up .price__value {
+    animation: none;
+  }
+}
