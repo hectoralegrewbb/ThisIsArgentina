@@ -143,6 +143,30 @@ test.describe('HUD responsive', () => {
     }
   });
 
+  test('en tablet el botón de ocultar queda pegado a la selección', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'se prueba cambiando el tamaño desde escritorio');
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    await page.locator('#hud .action--all').click();
+    for (const size of [{ width: 844, height: 600 }, { width: 844, height: 390 }, { width: 800, height: 1100 }]) {
+      await page.setViewportSize(size);
+      await expect(page.locator('#hud .collapseToggle')).toBeVisible();
+      const report = await page.evaluate(() => {
+        const toggle = document.querySelector('.collapseToggle')!.getBoundingClientRect();
+        const card = document.querySelector('.commandCard')!.getBoundingClientRect();
+        const cardMiddle = (card.left + card.right) / 2;
+        const toggleMiddle = (toggle.left + toggle.right) / 2;
+        return {
+          centered: Math.abs(cardMiddle - toggleMiddle) <= 4,
+          above: toggle.bottom <= card.top + 2,
+          lowHalf: toggle.top >= window.innerHeight * 0.3,
+        };
+      });
+      expect(report, `${size.width}x${size.height}`).toEqual({ centered: true, above: true, lowHalf: true });
+    }
+  });
+
   test('el panel se colapsa en móvil', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'el colapso es para touch');
     await page.goto('./');
