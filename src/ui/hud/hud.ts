@@ -3,6 +3,8 @@ import { getBreakpoint, getInputMode } from '../layout';
 import { createAbilityBar } from './abilityBar';
 import { createActionPad } from './actionPad';
 import { createCommandCard } from './commandCard';
+import { createEndScreen } from './endScreen';
+import { createMatchBar } from './matchBar';
 import type { HudComponent, HudContext } from './context';
 import { createJoystick } from './joystick';
 import { createMinimap } from './minimap';
@@ -25,6 +27,7 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
 
   const components: HudComponent[] = [
     createResourceBar(ctx),
+    createMatchBar(ctx),
     createMinimap(ctx),
     createSelectionPanel(ctx),
     createCommandCard(ctx),
@@ -42,7 +45,9 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
 
   const dock = h('div', { class: 'hud__dock', 'aria-hidden': 'true' });
   const hud = h('div', { class: 'hud', id: 'hud' }, [dock, ...components.map((c) => c.el), collapse]);
-  root.append(hud);
+  // La pantalla final va fuera de la grilla del HUD: tapa todo y no empuja nada.
+  const endScreen = createEndScreen(ctx);
+  root.append(hud, endScreen.el);
 
   const unsubCollapse = ctx.store.select(
     (s) => s.hudCollapsed,
@@ -67,6 +72,8 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
     window.removeEventListener('resize', syncEnvironment);
     unsubCollapse();
     components.forEach((component) => component.destroy());
+    endScreen.destroy();
     hud.remove();
+    endScreen.el.remove();
   };
 }

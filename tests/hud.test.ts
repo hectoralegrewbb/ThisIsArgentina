@@ -89,7 +89,8 @@ describe('HUD', () => {
 
   it('muestra el aviso de subida de nivel', () => {
     const { root, actions, unmount } = mount();
-    actions.gainResources(0, 500);
+    actions.setControlledPoints(2);
+    actions.gainResources(500);
     expect(root.querySelector('.toast--level')?.textContent).toContain('Movilización');
     unmount();
   });

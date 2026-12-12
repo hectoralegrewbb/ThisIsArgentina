@@ -12,6 +12,10 @@ export const hapticPatterns = {
   boxSelect: [5, 25, 5, 25, 10],
   order: [10, 25, 14],
   attack: [22, 20, 32],
+  capture: [14, 40, 14, 40, 30],
+  alert: [60, 60, 60],
+  victory: [40, 60, 40, 60, 40, 60, 160],
+  defeat: [120, 80, 200],
 } as const;
 
 export type HapticKind = keyof typeof hapticPatterns;

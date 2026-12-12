@@ -92,4 +92,37 @@ describe('simulación de batalla', () => {
     run(sim, 20);
     expect(distance(sim.get('r')!.pos, { col: 3.5, row: 20.5 })).toBeLessThan(1);
   });
+
+  it('edificios: se los ataca desde el borde, la torreta tira y caen como edificio', () => {
+    const sim = setup();
+    const bunker = derecha.units.structure;
+    sim.addStructure({ id: 'bunker', team: 'enemy', def: bunker, center: { col: 15, row: 15 }, radius: 1 });
+    const tanks = [14, 15, 16].map((col, i) => sim.addUnit({ id: `tank${i}`, team: 'player', def: peronismo.units.tank, pos: { col, row: 22 } }).id);
+    sim.issue(tanks, 'attack', null, 'bunker');
+    const events = run(sim, 120);
+    expect(events.some((e) => e.type === 'attack' && e.attackerId === 'bunker')).toBe(true);
+    const death = events.find((e) => e.type === 'death' && e.unitId === 'bunker');
+    expect(death).toMatchObject({ structure: true, team: 'enemy' });
+    expect(sim.issue(['bunker'], 'move', { col: 2, row: 2 })).toBe(0);
+  });
+
+  it('aura: el edificio cura a los aliados cercanos', () => {
+    const sim = setup();
+    sim.addStructure({ id: 'ub', team: 'player', def: peronismo.units.structure, center: { col: 6, row: 6 }, radius: 0.5, heal: { perSecond: 4, radius: 3 } });
+    const unit = sim.addUnit({ id: 'm', team: 'player', def: peronismo.units.melee, pos: { col: 7, row: 7 } });
+    unit.hp = 50;
+    const events = run(sim, 3);
+    expect(unit.hp).toBeGreaterThan(55);
+    expect(events.some((e) => e.type === 'heal')).toBe(true);
+    expect(sim.isIdle('ub')).toBe(false);
+  });
+
+  it('en obra arranca con menos vida y se restaura sin pasarse', () => {
+    const sim = setup();
+    const def = peronismo.units.structure;
+    const ub = sim.addStructure({ id: 'ub', team: 'player', def, center: { col: 6, row: 6 }, radius: 0.5, hp: 60 });
+    expect(ub.hp).toBe(60);
+    sim.restore('ub', def.hp * 3);
+    expect(ub.hp).toBe(def.hp);
+  });
 });

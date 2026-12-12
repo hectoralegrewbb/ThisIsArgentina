@@ -1,10 +1,12 @@
 import type { GameActions } from '../core/actions';
 import type { GameState } from '../core/gameState';
 import type { Store } from '../core/store';
+import type { CombatRole } from '../units/battleSim';
 import { orderInfo, orderKinds, type OrderKind } from '../units/orders';
 
 const orderByKey = new Map<string, OrderKind>(orderKinds.map((kind) => [orderInfo[kind].key.toLowerCase(), kind]));
 const abilityByCode: Record<string, number> = { KeyQ: 0, KeyW: 1, KeyE: 2 };
+const produceByKey: Record<string, CombatRole> = { u: 'melee', i: 'ranged', o: 'tank' };
 
 /** Ilumina el botón del HUD que corresponde a la tecla, para que el atajo se "sienta". */
 function pressFeedback(key: string): void {
@@ -16,7 +18,7 @@ function pressFeedback(key: string): void {
 
 /**
  * Atajos de PC estilo RTS:
- * Q/W/E habilidades · U producir · M A D G P B S órdenes · Ctrl o Shift + 1..9 arma grupo,
+ * Q/W/E habilidades · U/I/O producir · C construir · M A D G P B S órdenes · Ctrl o Shift + 1..9 arma grupo,
  * 1..9 lo llama (dos veces centra) · Ctrl+A todo el ejército · Esc cancela o suelta
  * · Espacio centra · H oculta el HUD · flechas mueven la cámara (las maneja Phaser).
  */
@@ -60,8 +62,14 @@ export function bindKeyboard(actions: GameActions, store: Store<GameState>): () 
     }
     switch (key) {
       case 'u':
-        pressFeedback('U');
-        actions.produceBasicUnit();
+      case 'i':
+      case 'o':
+        pressFeedback(key.toUpperCase());
+        actions.produce(produceByKey[key]);
+        break;
+      case 'c':
+        pressFeedback('C');
+        actions.buildStructure();
         break;
       case ' ':
         event.preventDefault();

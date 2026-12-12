@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Team } from '../core/gameState';
 import type { Activity, CombatRole } from '../units/battleSim';
+import type { WorldEntity } from './entity';
 import { personFrame, vehicleFrame } from './pixel/unitArt';
 import { pixelScale, textureKeys, unitAnimKey } from './textureFactory';
 
@@ -19,11 +20,12 @@ const ringTint: Record<Team, number> = { player: 0x7dff8a, enemy: 0xff5a5a };
 const hpColors = { high: 0x5ad15a, mid: 0xf6c445, low: 0xe2453c, back: 0x1a1c2c };
 
 /** Vista pixel de una unidad: sombra, anillo de selección, sprite animado, barra de vida y escudo. */
-export class UnitView extends Phaser.GameObjects.Container {
+export class UnitView extends Phaser.GameObjects.Container implements WorldEntity {
   readonly unitId: string;
   readonly defId: string;
   readonly team: Team;
   readonly role: CombatRole;
+  readonly isStructure = false;
   hpRatio = 1;
   private selected = false;
   private attacking = false;

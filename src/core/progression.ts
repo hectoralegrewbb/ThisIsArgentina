@@ -23,8 +23,8 @@ export interface LevelProgress {
   nextThreshold: number | null;
 }
 
-export function levelProgress(influenceTotal: number, controlledPoints: number): LevelProgress {
-  const level = computeLevel(influenceTotal, controlledPoints);
+/** Progreso hacia el próximo nivel a partir del nivel ya alcanzado. */
+export function levelProgress(influenceTotal: number, level: number): LevelProgress {
   if (level >= maxLevel) return { level, ratio: 1, nextThreshold: null };
   const floor = level === 0 ? 0 : levelThresholds[level - 1];
   const nextThreshold = levelThresholds[level];

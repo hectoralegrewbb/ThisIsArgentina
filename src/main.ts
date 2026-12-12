@@ -5,6 +5,7 @@ import './ui/styles/hud.css';
 import './ui/styles/hudLayout.css';
 import './ui/styles/hudAnimations.css';
 import './ui/styles/pixelTheme.css';
+import './ui/styles/match.css';
 import Phaser from 'phaser';
 import { GameActions } from './core/actions';
 import { createGameEvents } from './core/events';
@@ -30,6 +31,8 @@ const events = createGameEvents();
 const haptics = createHaptics(navigator, preferences.haptics);
 const actions = new GameActions(store, events, haptics);
 
+const debug: { finish(phase: 'won' | 'lost'): void } = { finish: () => undefined };
+
 let markReady: () => void = () => undefined;
 const gameReady = new Promise<void>((resolve) => {
   markReady = resolve;
@@ -48,7 +51,7 @@ async function start(): Promise<void> {
     roundPixels: true,
     render: { antialias: false, powerPreference: 'high-performance' },
     input: { activePointers: 3 },
-    scene: [new BootScene(markReady), new BattleScene({ store, actions, events, map: plazaDeMayo, enemyFactionId })],
+    scene: [new BootScene(markReady), new BattleScene({ store, actions, events, map: plazaDeMayo, enemyFactionId, registerDebug: (api) => Object.assign(debug, api) })],
   });
 
   mountHud(document.getElementById('ui')!, { store, actions, events, faction: getFaction(playerFactionId) });
@@ -57,7 +60,7 @@ async function start(): Promise<void> {
   document.body.classList.add('is-playing');
 }
 
-// Ganchito de solo lectura para depurar y para los tests E2E.
-(window as unknown as { __tia: unknown }).__tia = { getState: store.getState };
+// Ganchito para depurar y para los tests E2E: leer el estado y cerrar la partida al instante.
+(window as unknown as { __tia: unknown }).__tia = { getState: store.getState, finish: (phase: 'won' | 'lost') => debug.finish(phase) };
 
 void start();

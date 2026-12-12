@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GameActions } from '../src/core/actions';
 import { createGameEvents } from '../src/core/events';
-import { abilityStatus, applyResourceGain, applySpend, cooldownRatio, createInitialState } from '../src/core/gameState';
+import { abilityStatus, applyControlledPoints, applyResourceGain, applySpend, cooldownRatio, createInitialState } from '../src/core/gameState';
 import { createHaptics } from '../src/core/haptics';
 import { createStore } from '../src/core/store';
 import { getFaction } from '../src/factions';
@@ -11,18 +11,25 @@ const ability = getFaction('peronismo').abilities[0];
 
 describe('estado de juego', () => {
   it('gastar no baja la influencia acumulada ni el nivel', () => {
-    let state = createInitialState('peronismo', prefs);
-    state = { ...state, ...applyResourceGain(state, 0, 600) };
+    let state = { ...createInitialState('peronismo', prefs), controlledPoints: 2 };
+    state = { ...state, ...applyResourceGain(state, 600) };
     expect(state.level).toBe(1);
     state = { ...state, influence: 0 };
     expect(state.influenceTotal).toBe(600);
     expect(state.level).toBe(1);
   });
 
-  it('no deja gastar más oro del que hay', () => {
+  it('no deja gastar más Influencia de la que hay', () => {
     const state = createInitialState('peronismo', prefs);
     expect(applySpend(state, 9999)).toBeNull();
-    expect(applySpend(state, 50)).toEqual({ gold: state.gold - 50 });
+    expect(applySpend(state, 50)).toEqual({ influence: state.influence - 50 });
+  });
+
+  it('el nivel alcanzado no se pierde al perder puntos', () => {
+    let state = { ...createInitialState('peronismo', prefs), controlledPoints: 2 };
+    state = { ...state, ...applyResourceGain(state, 600) };
+    state = { ...state, ...applyControlledPoints(state, 0) };
+    expect(state.level).toBe(1);
   });
 
   it('habilidades: bloqueada, lista y en recarga', () => {
@@ -49,7 +56,8 @@ describe('acciones', () => {
     const { actions, events, vibrate } = setup();
     const onLevel = vi.fn();
     events.on('levelUp', onLevel);
-    actions.gainResources(0, 500);
+    actions.setControlledPoints(2);
+    actions.gainResources(500);
     expect(onLevel).toHaveBeenCalledWith({ level: 1, abilityName: 'Movilización' });
     expect(vibrate).toHaveBeenCalled();
   });
@@ -62,11 +70,51 @@ describe('acciones', () => {
     expect(onDenied).toHaveBeenCalledWith({ reason: 'Se desbloquea en nivel 1' });
   });
 
-  it('producir descuenta oro y suma población', () => {
-    const { actions, store } = setup();
+  it('producir descuenta Influencia, reserva población y encola', () => {
+    const { actions, store, events } = setup();
+    const queued = vi.fn();
+    events.on('productionQueued', queued);
     const before = store.getState();
-    expect(actions.produceBasicUnit()).toBe(true);
-    expect(store.getState().gold).toBe(before.gold - getFaction('peronismo').units.melee.cost);
-    expect(store.getState().population).toBe(before.population + 1);
+    expect(actions.produce('ranged')).toBe(true);
+    const after = store.getState();
+    expect(after.influence).toBe(before.influence - getFaction('peronismo').units.ranged.cost);
+    expect(after.population).toBe(before.population + 1);
+    expect(after.production.queue).toEqual(['ranged']);
+    expect(queued).toHaveBeenCalledWith({ role: 'ranged' });
+  });
+
+  it('no produce sin Influencia ni con la cola llena', () => {
+    const { actions, store } = setup();
+    store.setState({ influence: 10 });
+    expect(actions.produce('tank')).toBe(false);
+    store.setState({ influence: 9999, production: { queue: ['melee', 'melee', 'melee', 'melee', 'melee'], progress: 0, buildSlotsFree: 1 } });
+    expect(actions.produce('melee')).toBe(false);
+  });
+
+  it('construir paga y ocupa un lote libre', () => {
+    const { actions, store, events } = setup();
+    const requested = vi.fn();
+    events.on('buildRequested', requested);
+    store.setState({ production: { queue: [], progress: 0, buildSlotsFree: 1 } });
+    expect(actions.buildStructure()).toBe(true);
+    expect(store.getState().production.buildSlotsFree).toBe(0);
+    expect(requested).toHaveBeenCalled();
+    expect(actions.buildStructure()).toBe(false);
+  });
+
+  it('la partida termina una sola vez y la revancha la reinicia', () => {
+    const { actions, store, events } = setup();
+    const ended = vi.fn();
+    const rematch = vi.fn();
+    events.on('matchEnded', ended);
+    events.on('rematch', rematch);
+    actions.endMatch('won', 'base');
+    actions.endMatch('lost', 'objective');
+    expect(ended).toHaveBeenCalledTimes(1);
+    expect(store.getState().match.phase).toBe('won');
+    expect(actions.produce('melee')).toBe(false);
+    actions.rematch('hard');
+    expect(store.getState().match).toMatchObject({ phase: 'playing', difficulty: 'hard', reason: null });
+    expect(rematch).toHaveBeenCalledWith({ difficulty: 'hard' });
   });
 });

@@ -1,5 +1,4 @@
 import type Phaser from 'phaser';
-import type { FactionId } from '../factions';
 import type { Footprint, MapLayout } from '../maps/layout';
 import type { MapDef } from '../maps/types';
 import { gridToWorld } from './isoMath';
@@ -10,7 +9,7 @@ import { pixelScale, registerCanvas, textureKeys } from './textureFactory';
 export const footprintDepth = (f: Footprint): number => gridToWorld(f.col + f.w / 2, f.row + f.d / 2).y;
 
 /** Ubica un IsoArt con su esquina norte sobre la celda (col,row). */
-function placeIsoArt(scene: Phaser.Scene, key: string, art: { anchor: { x: number; y: number }; width: number; height: number }, f: Footprint): Phaser.GameObjects.Image {
+export function placeIsoArt(scene: Phaser.Scene, key: string, art: { anchor: { x: number; y: number }; width: number; height: number }, f: Footprint): Phaser.GameObjects.Image {
   const north = gridToWorld(f.col, f.row);
   return scene.add
     .image(north.x, north.y, key)
@@ -25,8 +24,8 @@ const sizeOf = (art: IsoArt): { anchor: { x: number; y: number }; width: number;
   height: art.canvas.height,
 });
 
-/** Arma el mundo visual: suelo, Casa Rosada, cobertura, props y las dos bases. */
-export function buildWorld(scene: Phaser.Scene, map: MapDef, layout: MapLayout, factionsByTeam: { player: FactionId; enemy: FactionId }): void {
+/** Arma el mundo visual: suelo, Casa Rosada, cobertura y props. Los edificios con vida son StructureView. */
+export function buildWorld(scene: Phaser.Scene, map: MapDef, layout: MapLayout): void {
   const ground = drawGroundArt(map);
   registerCanvas(scene, `ground:${map.id}`, ground.canvas);
   scene.add
@@ -50,14 +49,10 @@ export function buildWorld(scene: Phaser.Scene, map: MapDef, layout: MapLayout, 
     scene.add.image(p.x, p.y, key).setOrigin(art.anchor.x / art.width, art.anchor.y / art.height).setScale(pixelScale).setDepth(p.y);
   }
 
-  (['player', 'enemy'] as const).forEach((team) => {
-    const key = textureKeys.base(factionsByTeam[team]);
-    placeIsoArt(scene, key, anchoredSize(scene, key), layout.bases[team]);
-  });
 }
 
 /** Tamaño y ancla que BootScene guardó en la textura. */
-function anchoredSize(scene: Phaser.Scene, key: string): { anchor: { x: number; y: number }; width: number; height: number } {
+export function anchoredSize(scene: Phaser.Scene, key: string): { anchor: { x: number; y: number }; width: number; height: number } {
   const texture = scene.textures.get(key);
   const source = texture.getSourceImage();
   const anchor = (texture.customData as { anchor?: { x: number; y: number } }).anchor ?? { x: source.width / 2, y: source.height };

@@ -1,11 +1,17 @@
+import type { Difficulty } from '../match/rules';
+import type { CombatRole } from '../units/battleSim';
 import type { OrderKind } from '../units/orders';
+import type { MatchPhase, MatchReason, Team } from './gameState';
 
 /** Bus de eventos tipado para cosas que pasan una vez (FX, banners), no para estado. */
 export interface GameEvents {
   abilityCast: { abilityId: string; slot: number };
   levelUp: { level: number; abilityName: string };
-  unitProduced: { unitId: string };
-  resourceGain: { gold: number; influence: number; worldX: number; worldY: number };
+  /** Se pagó y entró a la cola del Centro de Mando. */
+  productionQueued: { role: CombatRole };
+  /** Se pagó el edificio de facción: la escena elige el lugar y arranca la obra. */
+  buildRequested: undefined;
+  resourceGain: { influence: number; worldX: number; worldY: number };
   denied: { reason: string };
   centerCamera: undefined;
   cameraJump: { u: number; v: number };
@@ -19,6 +25,11 @@ export interface GameEvents {
   groupRecall: { slot: number };
   /** Aviso informativo corto (no es un error). */
   notice: { text: string };
+  /** Aviso importante de la partida (tono bueno o malo). */
+  alert: { text: string; tone: 'good' | 'bad' };
+  pointChanged: { name: string; team: Team | null; previous: Team | null };
+  matchEnded: { phase: Exclude<MatchPhase, 'playing'>; reason: MatchReason };
+  rematch: { difficulty: Difficulty };
 }
 
 type Handler<P> = (payload: P) => void;

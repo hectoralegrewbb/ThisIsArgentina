@@ -7,10 +7,10 @@ export const derecha: FactionDef = {
   identity: 'Defensa, disciplina y fuego pesado.',
   palette: { primary: '#2f5fd0', secondary: '#ffffff', accent: '#d4a83a' },
   units: {
-    melee: makeUnit('melee', 'infanteriaDeLinea', 'Infantería de Línea', 'Alta defensa', { hp: 140, speed: 1 }),
-    ranged: makeUnit('ranged', 'francotiradorDeElite', 'Francotirador de Elite', 'Daño alto, lento', { dmg: 26, range: 6, speed: 0.8 }),
-    tank: makeUnit('tank', 'tanqueDeAsalto', 'Tanque de Asalto', 'Lento, mucha armadura', { hp: 520, speed: 0.5 }),
-    structure: makeUnit('structure', 'bunker', 'Bunker', 'Defensa estática con torretas', { dmg: 14, range: 4 }),
+    melee: makeUnit('melee', 'infanteriaDeLinea', 'Infantería de Línea', 'Alta defensa', { hp: 160, dmg: 11, speed: 1, buildTime: 10 }),
+    ranged: makeUnit('ranged', 'francotiradorDeElite', 'Francotirador de Elite', 'Daño alto, lento', { hp: 55, dmg: 30, range: 6, speed: 0.8, buildTime: 12 }),
+    tank: makeUnit('tank', 'tanqueDeAsalto', 'Tanque de Asalto', 'Lento, mucha armadura', { hp: 600, dmg: 40, speed: 0.5, buildTime: 32 }),
+    structure: makeUnit('structure', 'bunker', 'Bunker', 'Defensa estática con torretas', { hp: 900, dmg: 15, range: 6, buildTime: 25 }),
   },
   abilities: [
     { id: 'ordenCerrado', name: 'Orden Cerrado', description: '+Defensa a todas las unidades 10 s.', level: 1, cooldownMs: 14000, icon: '⬢' },

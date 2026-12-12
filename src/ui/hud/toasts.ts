@@ -1,7 +1,7 @@
 import { h } from '../dom';
 import type { HudComponent, HudContext } from './context';
 
-/** Avisos: banner grande de nivel, chip de habilidad lanzada y aviso corto cuando algo no se puede. */
+/** Avisos: banner de nivel, habilidad lanzada, alertas de la partida y aviso corto cuando algo no se puede. */
 export function createToasts(ctx: HudContext): HudComponent {
   const el = h('div', { class: 'hud__toasts toasts', 'aria-live': 'assertive' });
 
@@ -32,6 +32,12 @@ export function createToasts(ctx: HudContext): HudComponent {
     ),
     ctx.events.on('denied', ({ reason }) => show('toast--denied', [reason], 1600)),
     ctx.events.on('notice', ({ text }) => show('toast--notice', [text], 1500)),
+    ctx.events.on('alert', ({ text, tone }) => show(`toast--alert toast--${tone}`, [text], 2400)),
+    ctx.events.on('pointChanged', ({ name, team, previous }) => {
+      if (team === 'player') show('toast--alert toast--good', [`Tomaste ${name}`], 2000);
+      else if (team === 'enemy') show('toast--alert toast--bad', [`El rival tomó ${name}`], 2200);
+      else if (previous === 'player') show('toast--alert toast--bad', [`Perdiste ${name}`], 2000);
+    }),
   ];
 
   return { el, destroy: () => unsubs.forEach((unsub) => unsub()) };

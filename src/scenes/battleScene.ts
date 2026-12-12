@@ -1,21 +1,22 @@
 import Phaser from 'phaser';
 import type { GameActions } from '../core/actions';
 import type { EventBus, GameEvents } from '../core/events';
-import type { GameState, Team } from '../core/gameState';
+import { isPlaying, type GameState, type Team } from '../core/gameState';
 import { assignGroup, boxSelection, clickSelection, pruneGroups, type ControlGroups, type ScreenRect } from '../core/selection';
 import type { Store } from '../core/store';
 import { getFaction, type FactionDef } from '../factions';
 import { hexToNumber } from '../factions/types';
 import { buildLayout, type MapLayout } from '../maps/layout';
 import type { GridPoint, MapDef } from '../maps/types';
+import { MatchDirector } from '../match/matchDirector';
 import type { CombatRole } from '../units/battleSim';
 import type { OrderKind } from '../units/orders';
 import { Army } from '../world/army';
 import { CameraController } from '../world/cameraController';
+import type { WorldEntity } from '../world/entity';
 import { gridToWorld, mapWorldBounds, worldToGrid } from '../world/isoMath';
 import { SelectionInput, type SelectionIntents } from '../world/selectionInput';
 import { StrategicPoint } from '../world/strategicPoint';
-import type { UnitView } from '../world/unitView';
 import { buildWorld } from '../world/worldBuilder';
 import { WorldFx } from '../world/worldFx';
 
@@ -25,11 +26,10 @@ export interface BattleServices {
   events: EventBus<GameEvents>;
   map: MapDef;
   enemyFactionId: FactionDef['id'];
+  /** Ganchito para depurar y para el E2E (terminar la partida al instante). */
+  registerDebug?(api: { finish(phase: 'won' | 'lost'): void }): void;
 }
 
-const incomeEveryMs = 2000;
-const incomeGold = 20;
-const incomeInfluence = 50;
 const syncEveryMs = 150;
 const doubleRecallMs = 400;
 const temporaryUnitMs = 10000;
@@ -45,12 +45,11 @@ const orderColors: Record<OrderKind, number> = {
   stop: 0x9aa1b0,
 };
 
+/** Arranque parejo: 2 cuerpo a cuerpo y 1 a distancia por bando, en espejo. */
 const startingPlayer: Array<[CombatRole, number, number]> = [
-  ['melee', 6.5, 16.5], ['melee', 7.5, 17.5], ['melee', 6.5, 18.5], ['ranged', 5.5, 16.5], ['ranged', 5.5, 15.5], ['tank', 8.5, 15.5],
+  ['melee', 6.5, 16.5], ['melee', 7.5, 17.5], ['ranged', 5.5, 16.5],
 ];
-const startingEnemy: Array<[CombatRole, number, number]> = [
-  ['melee', 17.5, 6.5], ['melee', 18.5, 7.5], ['ranged', 19.5, 6.5], ['tank', 16.5, 8.5],
-];
+const startingEnemy: Array<[CombatRole, number, number]> = startingPlayer.map(([role, col, row]) => [role, row, col]);
 
 /** Batalla en Plaza de Mayo: mundo pixel, combate simulado, selección RTS y órdenes. */
 export class BattleScene extends Phaser.Scene implements SelectionIntents {
@@ -58,6 +57,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private selectionInput!: SelectionInput;
   private fx!: WorldFx;
   private army!: Army;
+  private director!: MatchDirector;
   private layout!: MapLayout;
   private points: StrategicPoint[] = [];
   private teamColors!: Record<Team, number>;
@@ -80,12 +80,18 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   create(): void {
     const { map, store } = this.services;
     const factions = this.factions;
+    this.points = [];
+    this.selected = [];
+    this.groups = {};
+    this.lastRecall = null;
+    this.sinceSync = 0;
+    this.cleanups = [];
     this.teamColors = { player: hexToNumber(factions.player.palette.primary), enemy: hexToNumber(factions.enemy.palette.primary) };
     this.cameras.main.setBackgroundColor('#1a1c2c');
     this.cameras.main.setRoundPixels(true);
     this.fx = new WorldFx(this, this.reducedMotion);
     this.layout = buildLayout(map);
-    buildWorld(this, map, this.layout, { player: factions.player.id, enemy: factions.enemy.id });
+    buildWorld(this, map, this.layout);
     this.spawnPoints();
 
     this.army = new Army(this, {
@@ -95,8 +101,22 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       teamColors: this.teamColors,
       fx: this.fx,
       reducedMotion: this.reducedMotion,
-      onDeath: (id, team) => this.onUnitGone(id, team),
+      onDeath: (id, team, structure, killerTeam, at) => this.onUnitGone(id, team, structure, killerTeam, at),
     });
+    this.director = new MatchDirector({
+      scene: this,
+      army: this.army,
+      layout: this.layout,
+      map,
+      store,
+      actions: this.services.actions,
+      events: this.services.events,
+      factions,
+      teamColors: this.teamColors,
+      fx: this.fx,
+      points: this.points,
+    });
+    this.services.registerDebug?.({ finish: (phase) => this.director.forceEnd(phase) });
     startingPlayer.forEach(([role, col, row]) => this.army.spawn('player', role, { col, row }));
     startingEnemy.forEach(([role, col, row]) => this.army.spawn('enemy', role, { col, row }, { kind: 'guard', anchor: { col, row } }));
     store.setState({ population: startingPlayer.length });
@@ -114,14 +134,20 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.cameras.main.centerOn(home.x, home.y);
     this.fx.ambientPapers(bounds);
 
-    this.time.addEvent({ delay: incomeEveryMs, loop: true, callback: this.collectIncome, callbackScope: this });
     this.bindServices();
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.cleanups.forEach((cleanup) => cleanup()));
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.cleanups.forEach((cleanup) => cleanup());
+      this.director.destroy();
+    });
+    this.time.delayedCall(600, () => this.services.actions.alert('Tomá los puntos y la Casa Rosada, o derribá su Centro de Mando', 'good'));
   }
 
   update(_time: number, delta: number): void {
     this.cameraController.update(delta);
+    // Con la partida cerrada el mundo queda congelado detrás de la pantalla final.
+    if (!isPlaying(this.services.store.getState())) return;
     this.army.update(delta);
+    this.director.update(delta);
     this.sinceSync += delta;
     if (this.sinceSync >= syncEveryMs) {
       this.sinceSync = 0;
@@ -136,15 +162,21 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
 
   hasCommandable = (): boolean => this.selected.some((id) => this.army.get(id)?.team === 'player');
 
-  pick = (worldX: number, worldY: number, slop: number): UnitView | undefined => this.army.pick(worldX, worldY, slop);
+  pick = (worldX: number, worldY: number, slop: number): WorldEntity | undefined => this.army.pick(worldX, worldY, slop);
 
-  selectUnit(unit: UnitView, additive: boolean): void {
+  selectUnit(unit: WorldEntity, additive: boolean): void {
+    if (unit.isStructure) {
+      // Los edificios no se eligen: si hay tropas, tocar uno rival es la orden de atacarlo.
+      if (unit.team === 'enemy' && this.hasCommandable()) this.issueAt('attack', unit.x, unit.y, unit);
+      return;
+    }
     if (unit.team === 'enemy') return this.setSelected([unit.unitId], 'single');
     const own = this.selected.filter((id) => this.army.get(id)?.team === 'player');
     this.setSelected(clickSelection(own, unit.unitId, additive), 'single');
   }
 
-  selectSameType(unit: UnitView): void {
+  selectSameType(unit: WorldEntity): void {
+    if (unit.isStructure) return;
     this.setSelected(this.army.sameTypeOnScreen(unit.unitId, this.cameras.main), 'box');
   }
 
@@ -158,12 +190,12 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     if (this.selected.length) this.setSelected([], 'silent');
   }
 
-  command(worldX: number, worldY: number, unit: UnitView | undefined): void {
+  command(worldX: number, worldY: number, unit: WorldEntity | undefined): void {
     if (unit?.team === 'enemy') this.issueAt('attack', worldX, worldY, unit);
     else this.issueAt('move', worldX, worldY, undefined);
   }
 
-  completePending(worldX: number, worldY: number, unit: UnitView | undefined): void {
+  completePending(worldX: number, worldY: number, unit: WorldEntity | undefined): void {
     const kind = this.services.store.getState().pendingOrder;
     if (!kind) return;
     this.issueAt(kind, worldX, worldY, unit?.team === 'enemy' ? unit : undefined);
@@ -179,7 +211,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
 
   // ── Órdenes y selección ─────────────────────────────────────────────
 
-  private issueAt(kind: OrderKind, worldX: number, worldY: number, target: UnitView | undefined): void {
+  private issueAt(kind: OrderKind, worldX: number, worldY: number, target: WorldEntity | undefined): void {
     const grid = worldToGrid(worldX, worldY);
     const point: GridPoint = { col: grid.col, row: grid.row };
     const count = this.army.issue(this.selected, kind, point, target?.unitId ?? null);
@@ -220,7 +252,9 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.services.actions.setSelection(this.army.snapshot(this.selected), feedback);
   }
 
-  private onUnitGone(id: string, team: Team): void {
+  private onUnitGone(id: string, team: Team, structure: boolean, killerTeam: Team | null, at: { x: number; y: number }): void {
+    this.director.onDeath(id, team, structure, killerTeam, at);
+    if (structure) return;
     if (team === 'player') this.services.store.setState((state) => ({ population: Math.max(0, state.population - 1) }));
     this.groups = pruneGroups(this.groups, [id]);
     if (this.selected.includes(id)) {
@@ -275,7 +309,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         this.fx.confetti();
         this.fx.flash(0xffffff);
       }),
-      events.on('unitProduced', () => this.produceUnit()),
+      events.on('matchEnded', ({ phase }) => this.celebrateEnd(phase)),
+      events.on('rematch', () => this.scene.restart()),
       events.on('centerCamera', () => {
         const center = this.army.centerOf(this.selected);
         const home = gridToWorld(this.layout.rally.player.col, this.layout.rally.player.row);
@@ -289,29 +324,28 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   }
 
   private spawnPoints(): void {
-    const owners: Array<Team | null> = ['player', 'enemy', null, 'player'];
     const factions = this.factions;
-    this.points = this.services.map.strategicPoints.map(
-      (point, index) =>
-        new StrategicPoint(this, point.col, point.row, owners[index] ?? null, { player: factions.player.id, enemy: factions.enemy.id }, this.teamColors, this.reducedMotion()),
+    this.services.map.strategicPoints.forEach((point) =>
+      this.points.push(new StrategicPoint(this, point.col, point.row, null, { player: factions.player.id, enemy: factions.enemy.id }, this.teamColors, this.reducedMotion())),
     );
   }
 
-  private collectIncome(): void {
-    const base = this.layout.bases.player;
-    const p = gridToWorld(base.col + 1, base.row + 1);
-    this.services.actions.gainResources(incomeGold, incomeInfluence, p.x, p.y);
-    this.fx.floatingText(p.x - 22, p.y - 90, `+${incomeGold} oro`, '#ffd76a');
-    this.time.delayedCall(140, () => this.fx.floatingText(p.x + 26, p.y - 70, `+${incomeInfluence} ✦`, '#9fd4ff'));
-  }
-
-  private produceUnit(): void {
-    const exit = this.layout.rally.player;
-    const unit = this.army.spawn('player', 'melee', { col: exit.col - 1, row: exit.row + 0.5 });
-    unit.popIn();
-    this.fx.burst(unit.x, unit.y - 10, [0xffffff, 0xd8c8a8], 14, 'softDot');
-    const spot = { col: exit.col + 1 + Math.random() * 3, row: exit.row - 1 - Math.random() * 3 };
-    this.army.issue([unit.unitId], 'move', spot, null);
+  /** Cierre: la cámara va a la base que cayó (o a la Casa Rosada) y festeja o se apaga. */
+  private celebrateEnd(phase: 'won' | 'lost'): void {
+    const { reason } = this.services.store.getState().match;
+    const casa = this.layout.casaRosada;
+    const fallen = phase === 'won' ? this.layout.bases.enemy : this.layout.bases.player;
+    const focus = reason === 'objective' ? gridToWorld(casa.col + casa.w / 2, casa.row + casa.d / 2) : gridToWorld(fallen.col + 1, fallen.row + 1);
+    this.cameraController.panTo(focus.x, focus.y, 700);
+    this.army.highlight(new Set());
+    if (phase === 'won') {
+      this.fx.sunburst(focus.x, focus.y - 40);
+      this.fx.confetti();
+      this.fx.flash(0xffffff);
+    } else {
+      this.fx.flash(0xe2453c);
+      this.fx.shake(0.012);
+    }
   }
 
   /** Cada habilidad tiene su firma visual; las de otras facciones caen en el genérico por slot. */
