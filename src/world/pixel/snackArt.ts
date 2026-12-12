@@ -24,14 +24,17 @@ export const snackArt: Record<SnackKind, () => PixelCanvas> = {
       .outline(ink),
   /** Alfajor de chocolate con su gaseosa de vidrio al lado: lo que te da el kiosco. */
   alfajor: () =>
-    new PixelCanvas(16, 15)
-      .rect(11, 2, 3, 11, 0x5a2a1e)
-      .rect(11, 0, 3, 2, 0xe2453c)
-      .rect(12, 4, 1, 6, 0x8a4a34)
-      .ellipse(6, 10, 5.5, 3.2, 0x4a2a1a)
-      .rect(1, 8, 11, 2, 0xf4f1ea)
-      .ellipse(6, 8, 5.5, 2.6, 0x5e3622)
-      .set(4, 7, 0x8a5a3a)
+    new PixelCanvas(18, 16)
+      .rect(13, 3, 4, 12, 0x3c1f16)
+      .rect(14, 1, 2, 2, 0x3c1f16)
+      .rect(14, 0, 2, 1, 0xe2453c)
+      .rect(13, 7, 4, 3, 0xe2453c)
+      .rect(14, 8, 2, 1, 0xf4f1ea)
+      .rect(14, 3, 1, 3, 0x7a4a38)
+      .ellipse(6.5, 12.4, 6, 2.4, 0x4a2a1a)
+      .rect(1, 10, 12, 2, 0xf0d6a8)
+      .ellipse(6.5, 7.6, 6, 2.2, 0x6b3a22)
+      .ellipse(5, 7, 3, 1, 0x8a5434)
       .outline(ink),
   choripan: () => relicArt.choripan(),
 };
