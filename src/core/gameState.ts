@@ -112,6 +112,8 @@ export interface GameState {
   idleUnits: string[];
   /** Recuadro que sigue a un grupo mandado lejos (null = cerrado). */
   follow: FollowView | null;
+  /** Giro de la vista en cuartos de vuelta (0..3); la simulación no gira. */
+  viewQuarter: number;
   preferences: Preferences;
   match: MatchSnapshot;
   production: ProductionSnapshot;
@@ -177,6 +179,7 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     minimap: { units: [], points: [], view: [], pings: [] },
     idleUnits: [],
     follow: null,
+    viewQuarter: 0,
     preferences,
     match: {
       phase,

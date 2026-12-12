@@ -776,3 +776,36 @@ test.describe('recuadro de seguimiento', () => {
     expect(errors).toEqual([]);
   });
 });
+
+/** Girar el mundo: las flechas del minimapa y Z/X giran un cuarto y la cámara sigue mirando la misma casilla. */
+test.describe('rotación del mapa', () => {
+  test('gira a cada lado sin romper nada', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    type Tia = { getState(): { viewQuarter: number }; view(): { col: number; row: number } };
+    const quarter = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState().viewQuarter);
+    const view = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.view());
+
+    const before = await view();
+    await page.locator('#hud .turnChip--right').click();
+    await expect.poll(quarter).toBe(1);
+    await page.waitForTimeout(700);
+    const after = await view();
+    expect(Math.abs(after.col - before.col)).toBeLessThan(2);
+    expect(Math.abs(after.row - before.row)).toBeLessThan(2);
+    await testInfo.attach(`giro-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+
+    await page.locator('#hud .turnChip--left').click();
+    await expect.poll(quarter).toBe(0);
+    await page.waitForTimeout(700);
+    await page.keyboard.press('z');
+    await expect.poll(quarter).toBe(3);
+    await page.waitForTimeout(700);
+    await page.keyboard.press('x');
+    await expect.poll(quarter).toBe(0);
+    expect(errors).toEqual([]);
+  });
+});

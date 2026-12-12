@@ -52,6 +52,11 @@ export class MapLife {
     this.traffic.update(deltaMs);
   }
 
+  /** La vista giró: los props fijos vuelven a su lugar (vecinos y autos se mueven solos). */
+  relayout(): void {
+    this.props.relayout();
+  }
+
   /** Un ruido de pelea en el mundo: los vecinos cercanos se asustan. */
   onCue(cue: WorldCue, x: number, y: number): void {
     const strength = scares[cue];

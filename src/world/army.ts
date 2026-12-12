@@ -10,7 +10,7 @@ import { BattleSim, type CombatRole, type SimEvent, type SimUnit } from '../unit
 import type { BuffStat } from '../units/traits';
 import type { UnitDef } from '../units/types';
 import { describeOrder, type Order, type OrderKind } from '../units/orders';
-import { gridToWorld } from './isoMath';
+import { gridDeltaToWorld, gridToWorld } from './isoMath';
 import { bodyTypes } from './pixel/personArt';
 import type { WorldEntity } from './entity';
 import { StructureView } from './structureView';
@@ -264,11 +264,22 @@ export class Army {
         repairing: now - (this.repairingAt.get(id) ?? -Infinity) < 1400,
       });
     });
+    this.syncViews();
+  }
+
+  /** La vista giró: edificios a su huella y tropas a su lugar, aunque la partida esté en pausa. */
+  relayout(): void {
+    this.structures.forEach((view) => view?.relayout());
+    this.syncViews();
+  }
+
+  private syncViews(): void {
     for (const unit of this.sim.all()) {
       const view = this.views.get(unit.id);
       if (!view) continue;
       const p = gridToWorld(unit.pos.col, unit.pos.row);
-      view.sync(p.x, p.y, unit.facing, unit.activity);
+      const look = gridDeltaToWorld(unit.heading.col, unit.heading.row).x;
+      view.sync(p.x, p.y, Math.abs(look) > 0.01 ? (look > 0 ? 1 : -1) : unit.facing, unit.activity);
     }
   }
 

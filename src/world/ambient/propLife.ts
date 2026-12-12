@@ -3,7 +3,7 @@ import { setBlocked, type NavGrid } from '../../core/pathfinding';
 import type { GridPoint, PropKind } from '../../maps/types';
 import { pixelScale } from '../textureFactory';
 import type { WorldFx } from '../worldFx';
-import { anchoredSize, type PlacedProp } from '../worldBuilder';
+import { anchoredSize, layoutPointArt, type PlacedProp } from '../worldBuilder';
 import { ambientKeys } from './ambientTextures';
 import { freesCell, propBreak } from './propBreak';
 
@@ -41,6 +41,8 @@ export interface PropLifeDeps {
  */
 export class PropLife {
   private readonly live: LiveProp[];
+  /** Tocones y escombros que quedaron en el piso. */
+  private readonly leftovers: Array<{ image: Phaser.GameObjects.Image; col: number; row: number }> = [];
   private clock = 0;
 
   constructor(
@@ -64,6 +66,21 @@ export class PropLife {
       const wave = still ? 0 : Math.sin((this.clock / p.period) * Math.PI * 2 + p.phase) * gust;
       p.crown.x = p.baseX + Math.round(wave) * pixelScale;
     });
+  }
+
+  /** La vista giró: cada prop (y su copa, y lo que quedó roto) vuelve a su casilla. */
+  relayout(): void {
+    this.live.forEach((p) => {
+      const { image, col, row } = p.prop;
+      if (!image.active) return;
+      const size = anchoredSize(this.scene, image.texture.key);
+      if (image.angle === 0) layoutPointArt(image, size, col, row);
+      if (p.crown) {
+        layoutPointArt(p.crown, size, col, row, 0.01);
+        p.baseX = p.crown.x;
+      }
+    });
+    this.leftovers.forEach(({ image, col, row }) => image.active && layoutPointArt(image, anchoredSize(this.scene, image.texture.key), col, row, -1));
   }
 
   get brokenCount(): number {
@@ -149,14 +166,10 @@ export class PropLife {
 
   private leaveBehind(p: LiveProp, key = leftover[p.prop.kind]): void {
     if (!key) return;
-    const { image } = p.prop;
+    const { col, row } = p.prop;
     const size = anchoredSize(this.scene, key);
-    const rest = this.scene.add
-      .image(image.x, image.y, key)
-      .setOrigin(size.anchor.x / size.width, size.anchor.y / size.height)
-      .setScale(pixelScale)
-      .setDepth(image.y - 1)
-      .setAlpha(0);
+    const rest = layoutPointArt(this.scene.add.image(0, 0, key).setScale(pixelScale), size, col, row, -1).setAlpha(0);
+    this.leftovers.push({ image: rest, col, row });
     this.scene.tweens.add({ targets: rest, alpha: 1, duration: 300 });
   }
 
@@ -165,11 +178,6 @@ export class PropLife {
     const size = anchoredSize(this.scene, key);
     const cutY = size.anchor.y - cut;
     prop.image.setCrop(0, cutY, size.width, size.height - cutY);
-    return this.scene.add
-      .image(prop.image.x, prop.image.y, key)
-      .setOrigin(prop.image.originX, prop.image.originY)
-      .setScale(pixelScale)
-      .setDepth(prop.image.depth + 0.01)
-      .setCrop(0, 0, size.width, cutY);
+    return layoutPointArt(this.scene.add.image(0, 0, key).setScale(pixelScale), size, prop.col, prop.row, 0.01).setCrop(0, 0, size.width, cutY);
   }
 }

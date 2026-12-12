@@ -21,6 +21,8 @@ export interface GameEvents {
   centerCamera: undefined;
   /** Tocar el recuadro de seguimiento: la cámara grande va ahí y el recuadro muestra donde estaba. */
   followSwap: undefined;
+  /** Girar el mundo un cuarto: 1 en el sentido del reloj, -1 al revés. */
+  viewTurn: { direction: 1 | -1 };
   cameraJump: { u: number; v: number };
   /** Orden sin destino (defender, guardia, volver, detener): la escena la ejecuta ya. */
   orderRequested: { kind: OrderKind };

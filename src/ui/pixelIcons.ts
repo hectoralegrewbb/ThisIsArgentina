@@ -22,6 +22,8 @@ const grids = {
   returnBase: ['....o....', '...o#o...', '..o###o..', '.o#####o.', 'ooo###ooo', '.o#ooo#o.', '.o#o*o#o.', '.o#o*o#o.', '.ooooooo.'],
   stop: ['..ooooo..', '.o#####o.', 'o##o#o##o', 'o##o#o##o', 'o##o#o##o', 'o##o#o##o', 'o#######o', '.o#####o.', '..ooooo..'],
   vibrate: ['o.ooooo.o', 'o.o###o.o', '..o#+#o..', 'o.o###o.o', 'o.o###o.o', '..o###o..', 'o.o###o.o', 'o.oo*oo.o', '..ooooo..'],
+  turnRight: ['..oooo...', '.o####o..', 'o#oooo#o.', 'o#o..o#o.', 'o#o.oo#oo', 'o#o.o###o', 'o#o..o#o.', '.o#o..o..', '..oo.....'],
+  turnLeft: ['...oooo..', '..o####o.', '.o#oooo#o', '.o#o..o#o', 'oo#oo.o#o', 'o###o.o#o', '.o#o..o#o', '..o..o#o.', '.....oo..'],
   pin: ['...ooo...', '..o#+#o..', '..o###o..', '.ooo#ooo.', 'o###*###o', '.ooooooo.', '....o....', '....o....', '....o....'],
   close: ['.........', '.oo...oo.', '.o#o.o#o.', '..o#o#o..', '...o#o...', '..o#o#o..', '.o#o.o#o.', '.oo...oo.', '.........'],
   flag: ['oo.......', 'o#oooo...', 'o#yyyyoo.', 'o#y+yyyyo', 'o#yyyyyyo', 'o#yyyyoo.', 'o#oooo...', 'o#.......', 'ooo......'],

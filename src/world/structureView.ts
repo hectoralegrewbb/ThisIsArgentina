@@ -5,7 +5,7 @@ import type { WorldEntity } from './entity';
 import { HpTrail, hpTrailColor } from './hpTrail';
 import { gridToWorld } from './isoMath';
 import { pixelScale } from './textureFactory';
-import { anchoredSize, footprintDepth } from './worldBuilder';
+import { anchoredSize, footprintDepth, isoArtPose } from './worldBuilder';
 
 export interface StructureViewConfig {
   id: string;
@@ -75,13 +75,14 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.teamColor = config.teamColor;
 
     const size = anchoredSize(scene, config.textureKey);
-    const north = gridToWorld(f.col, f.row);
+    const pose = isoArtPose(size, f);
     this.sourceHeight = size.height;
     this.image = scene.add
-      .image(north.x - center.x, north.y - center.y, config.textureKey)
-      .setOrigin(size.anchor.x / size.width, size.anchor.y / size.height)
+      .image(pose.x - center.x, pose.y - center.y, config.textureKey)
+      .setOrigin(pose.originX, pose.originY)
+      .setFlipX(pose.flip)
       .setScale(pixelScale);
-    this.top = north.y - center.y - size.anchor.y * pixelScale;
+    this.top = pose.y - center.y - size.anchor.y * pixelScale;
     this.halfWidth = (size.width * pixelScale) / 2;
     this.fullHeight = -this.top;
     this.ring = scene.add.image(0, 0, 'markerRing').setScale(pixelScale * (1 + f.w)).setTint(ringTint[config.team]).setAlpha(0);
@@ -96,6 +97,15 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.drawProgress();
     this.drawHp();
     this.syncLife();
+  }
+
+  /** La vista giró: el edificio vuelve a su huella (y se espeja en cuartos impares). */
+  relayout(): void {
+    const f = this.config.footprint;
+    const center = gridToWorld(f.col + f.w / 2, f.row + f.d / 2);
+    const pose = isoArtPose(anchoredSize(this.scene, this.config.textureKey), f);
+    this.setPosition(center.x, center.y).setDepth(footprintDepth(f));
+    this.image.setPosition(pose.x - center.x, pose.y - center.y).setOrigin(pose.originX, pose.originY).setFlipX(pose.flip);
   }
 
   get bodyCenter(): { x: number; y: number } {

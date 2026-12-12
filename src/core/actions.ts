@@ -350,6 +350,13 @@ export class GameActions {
     return true;
   }
 
+  /** Gira el mundo un cuarto de vuelta (botones ⟲ ⟳ o teclas Z y X). */
+  turnView(direction: 1 | -1): void {
+    if (!inMatch(this.store.getState())) return;
+    this.haptics.play('turn');
+    this.events.emit('viewTurn', { direction });
+  }
+
   /** Abre el recuadro que sigue a estas tropas; sin ids usa la selección (tecla F). */
   followTroops(ids?: string[], pinned = false): boolean {
     const state = this.store.getState();
