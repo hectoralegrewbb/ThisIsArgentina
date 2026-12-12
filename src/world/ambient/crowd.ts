@@ -65,6 +65,10 @@ export class Crowd {
     });
   }
 
+  get size(): number {
+    return this.people.length;
+  }
+
   destroy(): void {
     this.people.forEach((person) => person.sprite.destroy());
     this.people.length = 0;

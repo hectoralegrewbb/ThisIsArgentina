@@ -6,6 +6,9 @@ const argentinaColors = [0x74acdf, 0xffffff, 0xf6b40e];
 
 /** Efectos del mundo: partículas, ondas, textos flotantes, confetti. Respeta reducedMotion. */
 export class WorldFx {
+  /** Avisa cada explosión (power 1 = grande) para que el mapa rompa lo que tenga cerca. */
+  onExplosion: ((x: number, y: number, power: number) => void) | null = null;
+
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly reducedMotion: () => boolean,
@@ -198,6 +201,7 @@ export class WorldFx {
     const blast = this.sprite('fxExplosion', x, y, { scale, depth: 99996 });
     if (blast) this.scene.tweens.add({ targets: blast, alpha: 0, delay: 1100, duration: 900, ease: 'Quad.easeIn' });
     this.shake(0.004);
+    this.onExplosion?.(x, y, scale / pixelScale);
   }
 
   /** Nube de polvo: aparece algo, se va algo. */

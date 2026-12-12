@@ -76,6 +76,10 @@ export class Traffic {
     return hit;
   }
 
+  get size(): number {
+    return this.cars.length;
+  }
+
   destroy(): void {
     this.cars.forEach((car) => car.image.destroy());
     this.cars.length = 0;
