@@ -114,7 +114,7 @@ export class Army {
     if (!view) return;
     this.sim.removeUnit(id);
     this.views.delete(id);
-    this.config.fx.burst(view.x, view.y - 20, [0xffffff, 0xd8c8a8], 8, 'softDot');
+    this.config.fx.puff(view.x, view.y, 0xf4f1e8, 0.8);
     view.die(() => undefined);
     this.config.onDeath({ id, team: view.team, structure: false, killerTeam: null, at: { x: view.x, y: view.y }, temporary: this.temporary.delete(id) });
   }
@@ -370,7 +370,8 @@ export class Army {
         const view = this.views.get(event.unitId);
         if (!view) break;
         this.views.delete(event.unitId);
-        this.config.fx.burst(view.x, view.y - 20, [this.config.teamColors[view.team], 0xffffff, 0x9aa1b0], 14, 'softDot');
+        this.config.fx.puff(view.x, view.y, 0xd8d2c4);
+        this.config.fx.burst(view.x, view.y - 20, [this.config.teamColors[view.team], 0xffffff, 0x9aa1b0], 8, 'softDot');
         view.die(() => undefined);
         this.config.onDeath({ id: event.unitId, team: event.team, structure: false, killerTeam, at: { x: view.x, y: view.y }, temporary: this.temporary.delete(event.unitId) });
         break;

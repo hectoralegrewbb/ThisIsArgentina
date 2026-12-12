@@ -2,7 +2,7 @@
 
 RTS web ligero por facciones. Tomá la Casa Rosada. Sátira con cariño: ninguna facción tiene toda la razón.
 
-**Estado:** M2 en curso. 1v1 contra la IA en Plaza de Mayo con las **5 facciones** jugables (vos y la IA), cada una con sus pasivas y sus 3 habilidades, producción con Influencia, puntos estratégicos, construcción y destrucción de edificios, mejoras de nivel, **tienda de mejoras**, victoria y derrota con revancha.
+**Estado:** M2 en curso. 1v1 contra la IA en Plaza de Mayo con las **5 facciones** jugables (vos y la IA), cada una con sus pasivas y sus 3 habilidades, producción con Influencia, puntos estratégicos, construcción y destrucción de edificios, mejoras de nivel, **tienda de mejoras**, efectos pixel art dibujados en Pixelwright, victoria y derrota con revancha.
 
 ## Cómo se gana
 
@@ -24,6 +24,10 @@ Con el botón **Mejoras** (o la tecla T) gastás Influencia en mejoras que duran
 | Reclutamiento | +20% de velocidad de producción | 150 · 300 | II: N1 |
 | Marcha | +10% de velocidad de tropas | 100 · 220 | II: N1 |
 | Convocatoria | +5 de población máxima | 100 · 200 | II: N1 |
+
+## Efectos
+
+Los efectos principales son tiras pixel art dibujadas a mano en Pixelwright (arte propio del proyecto) y viven en `public/fx`: golpe, explosión, nube de polvo, columna de habilidad y destellos. Están en blanco y grises para teñirlos con el color de cada facción; `src/world/fxSpriteDefs.ts` dice el tamaño y la duración de cada frame. Las partículas de Phaser quedan como acento y se reducen con movimiento reducido.
 
 ## Facciones
 

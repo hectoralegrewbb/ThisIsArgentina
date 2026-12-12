@@ -207,7 +207,8 @@ export class AbilityRuntime {
         break;
       case 'buff':
         fx.shockwave(p.x, p.y, accents[team]);
-        fx.burst(p.x, p.y - 20, [color, 0xffffff, accents[team]], 24);
+        fx.cast(p.x, p.y, color);
+        fx.burst(p.x, p.y - 20, [color, 0xffffff, accents[team]], 14);
         break;
       case 'debuff': {
         const foe = this.densest(foeOf(team), where, 99) ?? this.deps.layout.rally[foeOf(team)];
@@ -219,7 +220,9 @@ export class AbilityRuntime {
       case 'economy': {
         const base = this.deps.layout.bases[team];
         const b = gridToWorld(base.col + base.w / 2, base.row + base.d / 2);
-        fx.burst(b.x, b.y - 60, [0xf6c445, 0xffffff, 0x9fd4ff], 26);
+        fx.cast(b.x, b.y, 0xf6c445);
+        fx.sparkle(b.x, b.y - 70, 0xffe7a3, 1.6);
+        fx.burst(b.x, b.y - 60, [0xf6c445, 0xffffff, 0x9fd4ff], 16);
         fx.shockwave(b.x, b.y, 0xf6c445);
         break;
       }
@@ -229,12 +232,14 @@ export class AbilityRuntime {
         break;
       case 'reinforce':
         fx.sunburst(p.x, p.y - 30);
+        fx.cast(p.x, p.y, color);
         fx.shockwave(p.x, p.y, color);
         fx.shake(0.008);
         break;
       default:
         fx.shockwave(p.x, p.y, color);
-        fx.burst(p.x, p.y - 20, [color, 0xffffff, accents[team]], 30);
+        fx.cast(p.x, p.y, color);
+        fx.burst(p.x, p.y - 20, [color, 0xffffff, accents[team]], 18);
         break;
     }
   }

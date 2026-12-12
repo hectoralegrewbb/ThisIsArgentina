@@ -5,20 +5,26 @@ import type { PropKind } from '../maps/types';
 import { drawDot, drawMarkerArrow, drawMarkerCross, drawMarkerRing, drawPaper, drawProjectile, drawSelectionRing, drawShadow, drawShieldBubble, drawSpark } from '../world/pixel/fxArt';
 import { drawBarricadeArt, drawBaseArt, drawOutpostArt, drawPointFlag, drawProp } from '../world/pixel/mapArt';
 import { PixelCanvas } from '../world/pixel/pixelCanvas';
+import { preloadFxSprites, registerFxAnims } from '../world/fxSprites';
 import { drawPersonStrip, drawVehicleStrip, personFrame, unitFrameNames, vehicleFrame, type UnitPalette } from '../world/pixel/unitArt';
 import { registerCanvas, registerStrip, registerUnitAnims, textureKeys } from '../world/textureFactory';
 
 const propKinds: PropKind[] = ['tree', 'bench', 'lamp', 'monument', 'bombo'];
 const neutralFlag = 0xf4f6fb;
 
-/** Dibuja todo el arte pixel por código (sin assets externos todavía) y arranca la batalla. */
+/** Carga los efectos de Pixelwright, dibuja el resto del arte pixel por código y arranca la batalla. */
 export class BootScene extends Phaser.Scene {
   constructor(private readonly onReady: () => void) {
     super('boot');
   }
 
+  preload(): void {
+    preloadFxSprites(this);
+  }
+
   create(): void {
     this.makeFx();
+    registerFxAnims(this);
     Object.values(factions).forEach((faction) => this.makeFaction(faction));
     const barricade = drawBarricadeArt();
     registerCanvas(this, textureKeys.barricade, barricade.canvas).customData = { anchor: barricade.anchor };

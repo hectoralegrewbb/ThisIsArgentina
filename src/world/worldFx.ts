@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { playFxSprite, type FxSpriteKey } from './fxSprites';
 import { pixelScale } from './textureFactory';
 
 const argentinaColors = [0x74acdf, 0xffffff, 0xf6b40e];
@@ -92,8 +93,9 @@ export class WorldFx {
     });
   }
 
-  /** Chispa de golpe, chica y rápida. */
+  /** Golpe: destello pixel art y un par de chispas. */
   hit(x: number, y: number, tint: number): void {
+    this.sprite('fxHit', x, y, { scale: pixelScale * 0.7, tint: tint === 0xffffff ? undefined : tint, flipX: Math.random() < 0.5 });
     const emitter = this.scene.add.particles(x, y, 'softDot', {
       speed: { min: 60, max: 160 },
       lifespan: 260,
@@ -102,7 +104,7 @@ export class WorldFx {
       emitting: false,
     });
     emitter.setDepth(99999);
-    emitter.explode(this.reducedMotion() ? 2 : 6);
+    emitter.explode(this.reducedMotion() ? 1 : 3);
     this.scene.time.delayedCall(400, () => emitter.destroy());
   }
 
@@ -142,17 +144,18 @@ export class WorldFx {
       onComplete: () => {
         shell.destroy();
         this.shockwave(x, y, 0xf6c445);
-        this.burst(x, y - 10, [0xffffff, 0xf6c445, 0xe2453c], 18);
-        this.debris(x, y - 6, 8);
+        this.explosion(x, y, pixelScale * 0.7);
+        this.debris(x, y - 6, 6);
         this.shake(0.006);
         onImpact();
       },
     });
   }
 
-  /** Crucecitas verdes que suben: alguien se curó. */
+  /** Destellos verdes que suben: alguien se curó. */
   heal(x: number, y: number): void {
     if (this.reducedMotion()) return;
+    this.sparkle(x, y, 0x9dffa8, 0.7);
     const emitter = this.scene.add.particles(x, y, 'spark', {
       speedY: { min: -60, max: -30 },
       speedX: { min: -12, max: 12 },
@@ -169,8 +172,11 @@ export class WorldFx {
   /** Derrumbe: polvo, cascotes, humo y un sacudón. */
   collapse(x: number, y: number, teamColor: number): void {
     this.shockwave(x, y, 0xc4bdae);
-    this.debris(x, y - 30, 22);
-    this.burst(x, y - 20, [teamColor, 0xffffff, 0x9aa1b0], 20, 'softDot');
+    this.explosion(x, y, pixelScale * 1.1);
+    this.puff(x - 34, y + 4, 0xc4bdae, 1.1);
+    this.puff(x + 34, y + 4, 0xc4bdae, 1.1, true);
+    this.debris(x, y - 30, 16);
+    this.burst(x, y - 20, [teamColor, 0xffffff, 0x9aa1b0], 12, 'softDot');
     const smoke = this.scene.add.particles(x, y - 10, 'softDot', {
       x: { min: -40, max: 40 },
       speedY: { min: -70, max: -30 },
@@ -182,9 +188,31 @@ export class WorldFx {
       emitting: false,
     });
     smoke.setDepth(99997);
-    smoke.explode(this.reducedMotion() ? 6 : 18);
+    smoke.explode(this.reducedMotion() ? 4 : 10);
     this.scene.time.delayedCall(1800, () => smoke.destroy());
     this.shake(0.012);
+  }
+
+  /** Explosión con fuego y humo; el humo se desvanece antes de tocar el borde de la tira. */
+  explosion(x: number, y: number, scale = pixelScale): void {
+    const blast = this.sprite('fxExplosion', x, y, { scale, depth: 99996 });
+    if (blast) this.scene.tweens.add({ targets: blast, alpha: 0, delay: 1100, duration: 900, ease: 'Quad.easeIn' });
+    this.shake(0.004);
+  }
+
+  /** Nube de polvo: aparece algo, se va algo. */
+  puff(x: number, y: number, tint = 0xffffff, size = 1, flipX = false): void {
+    this.sprite('fxPuff', x, y, { scale: pixelScale * 0.8 * size, tint, depth: y + 1, alpha: 0.9, flipX });
+  }
+
+  /** Estrellitas: algo quedó listo o se curó. */
+  sparkle(x: number, y: number, tint = 0xffffff, size = 1): void {
+    this.sprite('fxSparkle', x, y, { scale: pixelScale * size, tint, depth: 99998 });
+  }
+
+  /** Columna de luz al usar una habilidad, del color de quien la usa. */
+  cast(x: number, y: number, tint: number): void {
+    this.sprite('fxCast', x, y, { scale: pixelScale, tint, depth: y + 2 });
   }
 
   sunburst(x: number, y: number): void {
@@ -236,6 +264,10 @@ export class WorldFx {
       frequency: 260,
     });
     emitter.setDepth(99990);
+  }
+
+  private sprite(key: FxSpriteKey, x: number, y: number, options: Parameters<typeof playFxSprite>[4]): Phaser.GameObjects.Sprite | null {
+    return playFxSprite(this.scene, key, x, y, options);
   }
 
   shake(intensity = 0.006): void {
