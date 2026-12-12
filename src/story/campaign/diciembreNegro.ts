@@ -164,7 +164,7 @@ export const diciembreNegro: ChapterDef[] = [
     mission: {
       ...shared,
       difficulty: 'easy',
-      goal: 'Llevá a las caceroleras hasta el Obelisco: alcanza con que llegue la mitad.',
+      goal: 'Sumá a los vecinos, pará al hidrante, llevá a las caceroleras al Obelisco y aguantá ahí.',
       cast: 'Tu columna: Rulo, 8 compañeros y 6 caceroleras. Enfrente: gases, el hidrante y la Policía.',
       briefing: [
         { ...rulo, text: 'La 9 de Julio, la avenida más ancha del mundo. Ideal para que nos vean desde el helicóptero.' },
@@ -205,27 +205,84 @@ export const diciembreNegro: ChapterDef[] = [
         ],
         steps: [
           {
+            title: 'Sumá a los vecinos',
+            hint: 'Pasá por Corrientes y por Retiro: los vecinos esperan. Faltan {n}.',
+            objective: { kind: 'recruit', count: 2, tag: 'vecinos' },
+            onStart: { say: [{ ...donaChela, text: 'Antes de ir al Obelisco, busquemos a los de Corrientes y a los de Retiro. Somos pocas para tanta avenida.' }] },
+            waves: [
+              {
+                after: 40,
+                event: {
+                  alert: '¡Patrulla en la avenida!',
+                  squads: [{ team: 'enemy', at: { point: 'Teatro Colón' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: agente, stance: 'advance', to: { point: 'Constitución' } }],
+                },
+              },
+            ],
+            onDone: { say: [{ ...rulo, text: 'Con los vecinos somos una marea. Primero hay que sacar del medio al hidrante.' }] },
+          },
+          {
+            title: 'Pará al hidrante',
+            hint: 'Pegale de costado, que de frente moja y empuja.',
+            objective: { kind: 'destroy', tag: 'hidrante' },
+            waves: [
+              {
+                after: 18,
+                event: {
+                  alert: '¡Lo cuidan desde Retiro!',
+                  squads: [{ team: 'enemy', at: { point: 'Retiro' }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: cordon, stance: 'advance', to: { u: 0.6, v: 0.62 } }],
+                },
+              },
+            ],
+            onDone: { say: [{ ...donaChela, text: '¡Se quedó sin agua! Como el país. Ahora sí, al Obelisco.' }] },
+          },
+          {
             title: 'Escoltá a las caceroleras',
             hint: 'Que lleguen al Obelisco. Faltan {n}.',
             objective: { kind: 'escort', tag: 'caceroleras', at: { objective: true }, radius: 2.5, share: 0.5 },
             onStart: { say: [{ ...donaChela, text: '¡A la carga, chicas! Cucharón en alto y paso de procesión.' }] },
             waves: [
               {
-                after: 22,
+                after: 15,
                 event: {
                   alert: '¡Avanzan desde Retiro!',
                   squads: [{ team: 'enemy', at: { point: 'Retiro' }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: cordon, stance: 'advance', to: { objective: true } }],
                 },
               },
               {
-                after: 48,
+                after: 38,
                 event: {
                   alert: '¡Más policía por Corrientes!',
                   say: [{ ...comisario, text: 'Atención: despejen la avenida. Y si pueden, también el Metrobus.' }],
                   squads: [{ team: 'enemy', at: { point: 'Teatro Colón' }, troops: [{ kind: 'melee', count: 3 }], unit: agente, stance: 'advance', to: { objective: true } }],
                 },
               },
-              { after: 70, event: { clear: ['gas'], say: [{ ...rulo, text: 'Se fue el humo. ¡Ahora o nunca!' }] } },
+              { after: 60, event: { clear: ['gas'], say: [{ ...rulo, text: 'Se fue el humo. ¡Ahora o nunca!' }] } },
+            ],
+            onDone: { say: [{ ...donaChela, text: '¡Llegamos! Ahora que no nos saquen del Obelisco.' }] },
+          },
+          {
+            title: 'Aguantá en el Obelisco',
+            hint: 'Quedate al pie del Obelisco. Faltan {n} s.',
+            objective: { kind: 'hold', at: { objective: true }, seconds: 50, radius: 3 },
+            waves: [
+              {
+                after: 8,
+                event: {
+                  alert: '¡Vienen de los dos lados!',
+                  squads: [
+                    { team: 'enemy', at: { point: 'Retiro' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: agente, stance: 'advance', to: { objective: true } },
+                    { team: 'enemy', at: { point: 'Corrientes' }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: cordon, stance: 'advance', to: { objective: true } },
+                  ],
+                },
+              },
+              {
+                after: 30,
+                event: {
+                  alert: '¡La Montada por el Colón!',
+                  say: [{ ...comisario, text: 'Que salga la Montada. Los caballos también cobran horas extra.' }],
+                  squads: [{ team: 'enemy', at: { point: 'Teatro Colón' }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: montada, stance: 'advance', to: { objective: true } }],
+                },
+              },
             ],
           },
         ],
@@ -241,7 +298,7 @@ export const diciembreNegro: ChapterDef[] = [
     mapId: 'plazaDeMayo',
     mission: {
       ...shared,
-      goal: 'Tomá la Pirámide, la Catedral y el Cabildo y aguantalos los tres juntos 90 segundos.',
+      goal: 'Sumá a los vecinos, despejá la Plaza y aguantá la Pirámide, la Catedral y el Cabildo juntos 90 segundos.',
       cast: 'Tu columna: Rulo, 12 compañeros y 3 caceroleras. Enfrente: oleadas de la Policía y, al final, la Montada.',
       briefing: [
         { ...rulo, text: 'La Plaza de Mayo. Acá está medio país, y la otra mitad lo está mirando por la tele.' },
@@ -265,17 +322,39 @@ export const diciembreNegro: ChapterDef[] = [
           { at: { u: 0.82, v: 0.9 }, troops: [{ kind: 'meleeAlt', count: 2 }, { kind: 'ranged', count: 2 }] },
           { at: { u: 0.9, v: 0.9 }, troops: [{ kind: 'ranged', count: 3 }], unit: cacerolera, tag: 'caceroleras' },
         ],
-        enemy: [{ at: { u: 0.6, v: 0.6 }, troops: [{ kind: 'melee', count: 2 }], unit: agente, stance: 'guard' }],
+        enemy: [
+          { at: { u: 0.6, v: 0.6 }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 1 }], unit: agente, stance: 'guard' },
+          { at: { u: 0.3, v: 0.55 }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: cordon, stance: 'guard' },
+          { at: { u: 0.62, v: 0.88 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: agente, stance: 'guard' },
+        ],
         recruits: [
           { at: { u: 0.5, v: 0.86 }, troops: [{ kind: 'melee', count: 2 }], tag: 'vecinos', say: [{ ...donaChela, text: 'Los del edificio de la esquina bajaron en pantuflas. Cuentan igual.' }] },
           { at: { u: 0.86, v: 0.5 }, troops: [{ kind: 'meleeAlt', count: 2 }], tag: 'vecinos', say: [{ ...rulo, text: '¡Los estudiantes! Dejaron el parcial para marzo.' }] },
         ],
         steps: [
           {
+            title: 'Sumá a los vecinos',
+            hint: 'Hay vecinos en la esquina y estudiantes en la diagonal. Faltan {n}.',
+            objective: { kind: 'recruit', count: 2, tag: 'vecinos' },
+            onStart: { say: [{ ...rulo, text: 'Antes de entrar, juntemos gente. Para tres lugares no alcanza con los que somos.' }] },
+            waves: [
+              {
+                after: 35,
+                event: { alert: '¡Patrulla por la diagonal!', squads: [{ team: 'enemy', at: { u: 0.35, v: 0.35 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: agente, stance: 'advance', to: { u: 0.8, v: 0.8 } }] },
+              },
+            ],
+          },
+          {
             title: 'Entrá a la Plaza',
             hint: 'Llevá la columna hasta la Pirámide.',
             objective: { kind: 'reach', at: { u: 0.6, v: 0.6 }, radius: 2.5 },
             onDone: { say: [{ ...comisario, text: 'Atención: se va a despejar la Plaza. Despéjense solos, así no hacemos fuerza.' }] },
+          },
+          {
+            title: 'Despejá la Plaza',
+            hint: 'Sacá a los que cuidan la Catedral y el Cabildo. Quedan {n}.',
+            objective: { kind: 'defeat', count: 6 },
+            onStart: { say: [{ ...rulo, text: 'Hay policía en la Catedral y en el Cabildo. Sin despejar, no se toma nada.' }] },
           },
           {
             title: 'Tomá los tres lugares',
@@ -323,7 +402,7 @@ export const diciembreNegro: ChapterDef[] = [
     mapId: 'plazaDeMayo',
     mission: {
       ...shared,
-      goal: 'Rompé las vallas y llegá a la puerta de la Rosada.',
+      goal: 'Pará al hidrante, rompé las vallas y el último cordón, y llegá a la puerta de la Rosada.',
       cast: 'Tu columna: Rulo, 14 compañeros, el camión y 4 caceroleras. Enfrente: el vallado y el último cordón.',
       briefing: [
         { ...rulo, text: 'Es ahora. Vallas, cordón y la puerta de la Rosada. Que suene el bombo como nunca.' },
@@ -349,9 +428,11 @@ export const diciembreNegro: ChapterDef[] = [
           { at: { u: 0.78, v: 0.7 }, troops: [{ kind: 'ranged', count: 4 }], unit: cacerolera, tag: 'caceroleras' },
         ],
         enemy: [
-          { at: { u: 0.47, v: 0.52 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'hold' },
-          { at: { u: 0.52, v: 0.47 }, troops: [{ kind: 'meleeAlt', count: 2 }, { kind: 'melee', count: 1 }], unit: cordon, stance: 'hold' },
-          { at: { u: 0.4, v: 0.56 }, troops: [{ kind: 'tankAlt', count: 1 }], unit: hidrante, gear: 'hydrant', stance: 'guard' },
+          { at: { u: 0.47, v: 0.52 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'hold', tag: 'ultimoCordon' },
+          { at: { u: 0.52, v: 0.47 }, troops: [{ kind: 'meleeAlt', count: 2 }, { kind: 'melee', count: 1 }], unit: cordon, stance: 'hold', tag: 'ultimoCordon' },
+          { at: { u: 0.46, v: 0.46 }, troops: [{ kind: 'melee', count: 1 }], unit: comisarioUnit, stance: 'hold', tag: 'ultimoCordon' },
+          { at: { u: 0.4, v: 0.56 }, troops: [{ kind: 'tankAlt', count: 1 }], unit: hidrante, gear: 'hydrant', stance: 'guard', tag: 'hidrante' },
+          { at: { u: 0.62, v: 0.4 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 2 }], unit: agente, stance: 'guard' },
         ],
         structures: [
           { team: 'enemy', at: { u: 0.5, v: 0.58 }, name: 'Valla de la Rosada', hp: 280, tag: 'vallas' },
@@ -361,6 +442,16 @@ export const diciembreNegro: ChapterDef[] = [
         ],
         steps: [
           {
+            title: 'Pará al hidrante',
+            hint: 'El hidrante cuida el vallado. Pegale de costado.',
+            objective: { kind: 'destroy', tag: 'hidrante' },
+            onStart: { say: [{ ...rulo, text: 'Primero el hidrante, que si no nos manda de vuelta a Avellaneda nadando.' }] },
+            waves: [
+              { after: 25, event: { alert: '¡Salen del Cabildo!', squads: [{ team: 'enemy', at: { u: 0.62, v: 0.88 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: agente, stance: 'advance', to: { u: 0.7, v: 0.7 } }] } },
+            ],
+            onDone: { say: [{ ...donaChela, text: '¡Seco! Ahora las vallas, que la cacerola grande ya está caliente.' }] },
+          },
+          {
             title: 'Rompé las vallas',
             hint: 'Tirá abajo el vallado. Quedan {n}.',
             objective: { kind: 'destroy', tag: 'vallas' },
@@ -369,13 +460,30 @@ export const diciembreNegro: ChapterDef[] = [
               { after: 20, event: { alert: '¡Refuerzos por la Catedral!', squads: [{ team: 'enemy', at: { u: 0.12, v: 0.45 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'advance', to: { u: 0.6, v: 0.6 } }] } },
               { after: 42, event: { alert: '¡Refuerzos por el Banco!', squads: [{ team: 'enemy', at: { u: 0.45, v: 0.12 }, troops: [{ kind: 'melee', count: 3 }], unit: agente, stance: 'advance', to: { u: 0.6, v: 0.6 } }] } },
             ],
-            onDone: { say: [{ ...rulo, text: '¡Cayó el vallado! Derecho a la puerta.' }] },
+            onDone: { say: [{ ...rulo, text: '¡Cayó el vallado! Queda el último cordón, con El Comisario al frente.' }] },
+          },
+          {
+            title: 'Rompé el último cordón',
+            hint: 'El Comisario y su cordón tapan la puerta. Quedan {n}.',
+            objective: { kind: 'destroy', tag: 'ultimoCordon' },
+            onStart: { say: [{ ...comisario, text: 'Este es el último cordón. Lo dije en los otros también, pero este es en serio.' }] },
+            waves: [
+              {
+                after: 22,
+                event: {
+                  alert: '¡Viene la Montada!',
+                  squads: [{ team: 'enemy', at: { u: 0.3, v: 0.2 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: montada, stance: 'advance', to: { u: 0.55, v: 0.55 } }],
+                },
+              },
+            ],
+            onDone: { say: [{ ...rulo, text: '¡No queda nadie! Derecho a la puerta.' }] },
           },
           {
             title: 'Llegá a la puerta',
             hint: 'Llevá a la columna hasta la puerta de la Rosada.',
             objective: { kind: 'reach', at: { objective: true }, radius: 2 },
             onStart: { say: [{ ...comisario, text: 'Me ordenan resistir hasta nuevo aviso. El aviso tarda: lo tiene que firmar Don Lentísimo.' }] },
+            waves: [{ after: 6, event: { alert: '¡Salen de la Casa Rosada!', squads: [{ team: 'enemy', at: { objective: true }, troops: [{ kind: 'meleeAlt', count: 2 }, { kind: 'ranged', count: 2 }], unit: agente, stance: 'guard' }] } }],
           },
         ],
         finale: 'helicopter',
