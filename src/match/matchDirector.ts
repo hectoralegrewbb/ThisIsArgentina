@@ -326,7 +326,8 @@ export class MatchDirector {
     const exit = layout.rally[team];
     const view = army.spawn(team, role, { col: exit.col + (team === 'player' ? -1 : 0.5), row: exit.row + (team === 'player' ? 0.5 : -1) });
     view.popIn();
-    fx.burst(view.x, view.y - 10, [0xffffff, teamColors[team]], 12, 'softDot');
+    fx.puff(view.x, view.y, 0xe8e2d4, 0.8);
+    fx.sparkle(view.x, view.y - 24, teamColors[team], 0.8);
     const spot = { col: exit.col + (Math.random() - 0.5) * 3, row: exit.row + (Math.random() - 0.5) * 3 };
     if (team === 'player') {
       this.stats.produced += 1;
@@ -360,7 +361,8 @@ export class MatchDirector {
     slot.structureId = view.unitId;
     slot.progress = 0;
     setBlocked(layout.nav, slot.footprint.col, slot.footprint.row, true);
-    fx.burst(view.x, view.y - 10, [0xd4a83a, 0xffffff, teamColors[team]], 16, 'softDot');
+    fx.puff(view.x, view.y, 0xd8c8a8, 1.4);
+    fx.burst(view.x, view.y - 10, [0xd4a83a, 0xffffff, teamColors[team]], 10, 'softDot');
     if (team === 'player') this.pushSnapshot();
     return true;
   }
@@ -373,6 +375,8 @@ export class MatchDirector {
       slot.progress += delta;
       this.deps.army.advanceConstruction(slot.structureId, slot.progress, delta);
       if (slot.progress < 1) return;
+      const done = this.deps.army.get(slot.structureId);
+      if (done) this.deps.fx.sparkle(done.x, done.y - 40, 0xffe7a3, 1.6);
       if (team === 'player') {
         this.stats.built += 1;
         this.deps.actions.alert(`${this.deps.factions.player.units.structure.name} lista`, 'good');
@@ -429,7 +433,8 @@ export class MatchDirector {
       this.deps.actions.pointChanged(name, state.owner, previous);
       if (state.owner === 'player') {
         this.stats.captured += 1;
-        this.deps.fx.burst(world.x, world.y - 40, [this.deps.teamColors.player, 0xffffff, 0xf6c445], 22);
+        this.deps.fx.burst(world.x, world.y - 40, [this.deps.teamColors.player, 0xffffff, 0xf6c445], 14);
+        this.deps.fx.sparkle(world.x, world.y - 40, 0xffe7a3, 1.4);
       }
       this.deps.actions.setControlledPoints(this.ownedPoints('player'));
     });
