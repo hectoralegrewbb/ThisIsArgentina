@@ -293,6 +293,11 @@ export class Army {
     return this.sim.canRepair(id, team);
   }
 
+  /** Las tropas que recibieron la orden saltan una detrás de otra, como una ola. */
+  acknowledge(ids: string[]): void {
+    ids.slice(0, 16).forEach((id, i) => this.scene.time.delayedCall(i * 28, () => this.views.get(id)?.acknowledge()));
+  }
+
   issue(ids: string[], kind: OrderKind, point: GridPoint | null, targetId: string | null, team: Team = 'player'): number {
     const own = ids.filter((id) => this.views.get(id)?.team === team);
     return this.sim.issue(own, kind, point, targetId);

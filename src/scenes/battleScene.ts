@@ -445,6 +445,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     const point: GridPoint = { col: grid.col, row: grid.row };
     const count = this.army.issue(this.selected, kind, point, target?.unitId ?? null);
     if (count) {
+      this.army.acknowledge(this.selected);
       this.followIfFar(kind, worldX, worldY);
       if (target && kind === 'repair') {
         this.fx.orderMarker(target.x, target.y, orderColors.repair, 'move');
@@ -479,6 +480,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private issueInPlace(kind: OrderKind): void {
     const count = this.army.issue(this.selected, kind, null, null);
     if (count) {
+      this.army.acknowledge(this.selected);
       if (kind === 'returnBase') {
         const rally = gridToWorld(this.layout.rally.player.col, this.layout.rally.player.row);
         this.fx.orderMarker(rally.x, rally.y, orderColors.returnBase, 'move');
