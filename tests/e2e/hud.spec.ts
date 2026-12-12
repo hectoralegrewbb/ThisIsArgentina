@@ -382,7 +382,7 @@ test.describe('HUD responsive', () => {
     await expect(picker.locator('.picker__again')).toBeHidden();
     await expect(picker.locator('.picker__story')).toBeVisible();
     await expect(picker.locator('.picker__help')).toBeVisible();
-    await expect(picker.locator('.picker__tab')).toBeHidden();
+    await expect(picker.locator('.picker__tabs')).toBeHidden();
     await page.waitForTimeout(400);
     expect(await audit()).toEqual([]);
     await testInfo.attach(`home-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
