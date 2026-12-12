@@ -252,6 +252,15 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         (state) => state.pendingOrder,
         (pending) => this.input.setDefaultCursor(pending ? 'crosshair' : 'default'),
       ),
+      // El HUD puede soltar la selección (Esc o la cruz): la escena la sigue para no reponerla.
+      store.select(
+        (state) => state.selection.length === 0,
+        (empty) => {
+          if (!empty || !this.selected.length) return;
+          this.selected = [];
+          this.army.highlight(new Set());
+        },
+      ),
       events.on('orderRequested', ({ kind }) => this.issueInPlace(kind)),
       events.on('selectAllRequested', () => this.setSelected(this.army.ids('player'), 'box')),
       events.on('selectIdsRequested', ({ ids }) => this.setSelected(ids, 'single')),

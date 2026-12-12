@@ -43,7 +43,7 @@ export class SelectionInput {
     private readonly scene: Phaser.Scene,
     private readonly intents: SelectionIntents,
   ) {
-    this.box = scene.add.graphics().setScrollFactor(0).setDepth(200000);
+    this.box = scene.add.graphics().setDepth(200000);
     scene.input.mouse?.disableContextMenu();
     scene.input.on('pointerdown', this.onDown, this);
     scene.input.on('pointermove', this.onMove, this);
@@ -133,14 +133,18 @@ export class SelectionInput {
     else if (!additive) this.intents.clearSelection();
   }
 
+  /** Dibuja la caja en coordenadas de mundo: con scrollFactor 0 el zoom la correría de lugar. */
   private drawBox(x: number, y: number): void {
     if (!this.start) return;
-    const rect = rectFromPoints(this.start.x, this.start.y, x, y);
-    const step = 3;
+    const camera = this.scene.cameras.main;
+    const a = camera.getWorldPoint(this.start.x, this.start.y);
+    const b = camera.getWorldPoint(x, y);
+    const rect = rectFromPoints(a.x, a.y, b.x, b.y);
+    const step = 3 / camera.zoom;
     this.box.clear();
     this.box.fillStyle(boxColor, 0.12).fillRect(rect.x, rect.y, rect.width, rect.height);
     this.box.fillStyle(boxColor, 0.95);
-    // borde de "hormiguitas" en bloques de 3 px, para que se lea pixel
+    // borde de "hormiguitas" en bloques de 3 px de pantalla, para que se lea pixel
     for (let px = rect.x; px < rect.x + rect.width; px += step * 2) {
       this.box.fillRect(px, rect.y, step, step).fillRect(px, rect.y + rect.height - step, step, step);
     }
