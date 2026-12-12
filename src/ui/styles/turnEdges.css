@@ -6,6 +6,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  align-self: stretch;
   margin-inline: calc(var(--edge) * -1);
   min-height: 0;
   pointer-events: none;
@@ -18,7 +19,8 @@
   display: grid;
   place-items: center;
   width: var(--tabW);
-  height: var(--tabH);
+  /* Si el hueco del medio es más bajo que la pestaña (celular apaisado), se achica hasta 44 px. */
+  height: clamp(44px, 100%, var(--tabH));
   padding: 0;
   border: 0;
   background: transparent;
@@ -34,7 +36,7 @@
   align-content: center;
   gap: 4px;
   width: calc(var(--tabW) - 6px);
-  height: calc(var(--tabH) - 8px);
+  height: calc(100% - 8px);
   color: #1a1c2c;
   background: linear-gradient(180deg, color-mix(in srgb, var(--factionAccent), #fff 18%) 0 50%, var(--factionAccent) 50% 100%);
   box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.55), 0 6px 14px rgba(0, 0, 0, 0.35);

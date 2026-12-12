@@ -832,7 +832,7 @@ test.describe('rotación del mapa', () => {
         return {
           leftEdge: Math.round(left.left),
           rightEdge: Math.round(window.innerWidth - right.right),
-          big: left.width >= 44 && left.height >= 52 && right.width >= 44 && right.height >= 52,
+          big: left.width >= 44 && left.height >= 44 && right.width >= 44 && right.height >= 44,
           inside: left.top >= 0 && right.bottom <= window.innerHeight,
           overlaps: hits(left) + hits(right),
         };
