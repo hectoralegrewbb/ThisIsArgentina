@@ -793,7 +793,8 @@ body[data-input='touch'] .hud__joystick {
   filter: brightness(1.12);
 }
 
-/* En pantallas grandes el rombo es ancho: los botones van en sus esquinas vacías, sin franja. */
+/* Desde tablet el rombo es ancho: los botones van en sus esquinas vacías, sin franja (no le roba alto a la botonera). */
+body[data-bp='md'] .minimap__turns,
 body[data-bp='lg'] .minimap__turns,
 body[data-bp='xl'] .minimap__turns {
   position: absolute;
@@ -801,16 +802,19 @@ body[data-bp='xl'] .minimap__turns {
   pointer-events: none;
 }
 
+body[data-bp='md'] .minimap__turnsLabel,
 body[data-bp='lg'] .minimap__turnsLabel,
 body[data-bp='xl'] .minimap__turnsLabel {
   visibility: hidden;
 }
 
+body[data-bp='md'] .minimap__canvas,
 body[data-bp='lg'] .minimap__canvas,
 body[data-bp='xl'] .minimap__canvas {
   margin-bottom: 4px;
 }
 
+body[data-bp='md'] .turnChip,
 body[data-bp='lg'] .turnChip,
 body[data-bp='xl'] .turnChip {
   pointer-events: auto;
