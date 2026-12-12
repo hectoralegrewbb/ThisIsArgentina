@@ -10,8 +10,8 @@ import { hexToNumber } from '../factions/types';
 import type { Footprint, MapLayout } from '../maps/layout';
 import type { GridPoint, MapDef } from '../maps/types';
 import { distance, type CombatRole } from '../units/battleSim';
+import { commandCenterDef } from '../units/buildingInfo';
 import { troopDef, type TroopKind } from '../units/troops';
-import { makeUnit, type UnitDef } from '../units/types';
 import type { Army, ArmyDeath } from '../world/army';
 import { gridToWorld } from '../world/isoMath';
 import type { StrategicPoint } from '../world/strategicPoint';
@@ -70,13 +70,6 @@ const snapshotEvery = 0.15;
 const incomeEvery = 1;
 const baseAlertEvery = 12;
 const incomeLabelEvery = 5;
-
-const commandCenterDef = (faction: FactionDef): UnitDef =>
-  makeUnit('structure', `centroDeMando:${faction.id}`, 'Centro de Mando', 'Produce unidades y defiende con su torreta', {
-    hp: matchRules.commandCenterHp,
-    dmg: matchRules.commandCenterTurret.dmg,
-    range: matchRules.commandCenterTurret.range,
-  });
 
 /**
  * Reglas vivas de la partida: economía, colas de producción, obras, captura de puntos,
@@ -621,6 +614,10 @@ export class MatchDirector {
   }
 
   /** Para el E2E y depuración: cierra la partida al instante. */
+  baseIdOf(team: Team): string {
+    return this.sides[team].baseId;
+  }
+
   forceEnd(phase: 'won' | 'lost'): void {
     this.deps.actions.endMatch(phase, 'base');
     this.pushSnapshot();

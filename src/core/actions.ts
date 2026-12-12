@@ -468,6 +468,13 @@ export class GameActions {
     this.haptics.play('tap');
   }
 
+  /** Abre la bandeja de producción (desde la ficha del Centro de Mando). */
+  openProduction(): void {
+    if (!isPlaying(this.store.getState())) return;
+    this.haptics.play('tap');
+    this.events.emit('productionMenuRequested');
+  }
+
   /** Abre o cierra la tienda de mejoras (solo durante la partida). */
   toggleShop(open?: boolean): void {
     const state = this.store.getState();

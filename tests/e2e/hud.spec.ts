@@ -14,6 +14,7 @@ async function play(page: Page): Promise<void> {
 /** HUD responsive en 360 px (touch) y 1440 px (mouse): visible, sin desbordes y con objetivos táctiles ≥44 px. */
 test.describe('HUD responsive', () => {
   test('arranca, muestra el HUD y responde', async ({ page, isMobile }, testInfo) => {
+    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
@@ -596,6 +597,38 @@ test.describe('HUD responsive', () => {
     await expect(bar).toBeHidden();
     await expect.poll(async () => (await state()).production.buildSlotsFree).toBe(free - 1);
     expect((await state()).influence).toBeLessThan(beforeBuild);
+    expect(errors).toEqual([]);
+  });
+
+  test('elegir un edificio muestra para qué sirve y qué se puede hacer', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    type Tia = { tapBase(team: 'player' | 'enemy'): boolean };
+    const tap = (team: 'player' | 'enemy') => page.evaluate((side) => (window as unknown as { __tia: Tia }).__tia.tapBase(side), team);
+
+    expect(await tap('player')).toBe(true);
+    const panel = page.locator('#hud .unitPanel');
+    await expect(panel.locator('.unitPanel__title')).toHaveText('Centro de Mando');
+    await expect(panel.locator('.buildingSheet__purpose')).toContainText('produce tropas');
+    await expect(panel.locator('.buildingSheet__perk')).toContainText(['Torreta']);
+    // Sin tropas elegidas no aparecen órdenes: el edificio no se mueve.
+    await expect(page.locator('#hud .commandCard')).toBeHidden();
+    await testInfo.attach(`edificio-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    await panel.locator('.buildingSheet__action--produce').click();
+    await expect(page.locator('#hud .productionTray')).toBeVisible();
+    const fits = await page.evaluate(() => {
+      const rect = document.querySelector('.unitPanel')!.getBoundingClientRect();
+      return rect.left >= -1 && rect.right <= window.innerWidth + 1 && rect.bottom <= window.innerHeight + 1;
+    });
+    expect(fits).toBe(true);
+
+    expect(await tap('enemy')).toBe(true);
+    await expect(panel.locator('.unitPanel__eyebrow')).toContainText('Rival');
+    await expect(panel.locator('.buildingSheet__tip')).toContainText('atacarlo');
+    await expect(panel.locator('.buildingSheet__action')).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 

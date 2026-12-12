@@ -171,3 +171,131 @@ body[data-bp='xs'] .unitPanel .avatar {
     animation: none;
   }
 }
+
+/* ---------- Ficha de edificio: para qué sirve, qué aporta y qué podés hacer ---------- */
+.avatar--building {
+  align-items: center;
+}
+
+.avatar--building > .pixelSvg {
+  width: 32px;
+  height: 32px;
+}
+
+.buildingSheet {
+  display: grid;
+  gap: 4px;
+}
+
+.buildingSheet__hp {
+  flex: none;
+  color: var(--textDim);
+  font-size: var(--textXs);
+  font-variant-numeric: tabular-nums;
+}
+
+.buildingSheet__purpose {
+  margin: 2px 0 0;
+  color: var(--text);
+  font-size: var(--textSm);
+  line-height: 1.35;
+}
+
+.buildingSheet__perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.buildingSheet__perk {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  background: rgba(93, 211, 158, 0.16);
+  color: #c9f5b4;
+  font-size: var(--textXs);
+  line-height: 1.2;
+  animation: perkIn 320ms var(--easeOutBack) both;
+}
+
+.buildingSheet__perk:nth-child(2) { animation-delay: 60ms; }
+.buildingSheet__perk:nth-child(3) { animation-delay: 120ms; }
+.buildingSheet__perk:nth-child(4) { animation-delay: 180ms; }
+
+.buildingSheet__perk .pixelSvg {
+  flex: none;
+  width: 11px;
+  height: 11px;
+}
+
+@keyframes perkIn {
+  from { opacity: 0; transform: translateY(4px) scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+
+.buildingSheet__tip {
+  margin: 0;
+  color: var(--textDim);
+  font-size: var(--textXs);
+  line-height: 1.35;
+}
+
+.buildingSheet__actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.buildingSheet__action {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--touch);
+  padding: 0 14px;
+  border: 0;
+  background: var(--factionAccent);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.5);
+  color: #1a1c2c;
+  font: inherit;
+  font-size: var(--textSm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.buildingSheet__action--shop {
+  background: rgba(116, 172, 223, 0.22);
+  color: var(--text);
+}
+
+.buildingSheet__action .pixelSvg {
+  width: 16px;
+  height: 16px;
+}
+
+.buildingSheet__action.is-pressed {
+  animation: buttonSquish 300ms var(--easeOut);
+}
+
+body[data-input='pointer'] .buildingSheet__action:hover {
+  filter: brightness(1.12);
+}
+
+@keyframes buttonSquish {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.08, 0.9); }
+  70% { transform: scale(0.97, 1.04); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .buildingSheet__perk,
+  .buildingSheet__action.is-pressed {
+    animation: none;
+  }
+}

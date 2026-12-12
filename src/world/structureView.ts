@@ -116,6 +116,11 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     return this.progress >= 1;
   }
 
+  /** Avance de la obra, 0..1. */
+  get buildProgress(): number {
+    return this.progress;
+  }
+
   hitTest(worldX: number, worldY: number, slop = 0): boolean {
     const dx = worldX - this.x;
     const dy = worldY - this.y;

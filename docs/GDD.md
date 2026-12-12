@@ -145,3 +145,8 @@ Lore: la juventud militante, la guardia en redes y el acto transmitido en pantal
 #### Arte
 
 Pixel art por código, como el resto: cada persona nueva tiene su prop (bombo, gomera, mochila de reparto, notebook, escudo largo, mortero, celular) y algunas siluetas fijas (el camionero siempre es grandote). Cada blindado nuevo tiene su vehículo propio (ambulancia, topadora, 4x4, blindado de escolta, camión con pantalla), con disparo y efecto de impacto acordes.
+
+### 6.5 Ficha de edificio
+
+- Tocar un edificio sin tropas elegidas lo elige y el panel de selección muestra su ficha: vida, estado (en pie, en obra con su %, bajo ataque, reparándose), **para qué sirve** en una frase, **lo que aporta** mientras está en pie (Influencia por segundo, cura, producción, recarga, torreta) y **qué podés hacer**.
+- Tu Centro de Mando trae los botones **Producir** y **Mejoras**. Un edificio golpeado explica cómo repararlo; uno rival, cómo atacarlo. Con tropas elegidas, tocar un edificio rival lo sigue atacando y uno propio golpeado lo sigue reparando.

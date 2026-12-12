@@ -3,6 +3,7 @@ import type { EventBus, GameEvents } from '../../core/events';
 import type { GameState } from '../../core/gameState';
 import type { Store } from '../../core/store';
 import { factions, type FactionDef } from '../../factions';
+import { commandCenterDef, isCommandCenter } from '../../units/buildingInfo';
 import { kindOf, type TroopKind } from '../../units/troops';
 import type { UnitDef } from '../../units/types';
 
@@ -22,7 +23,8 @@ export interface HudComponent {
 /** Definición, facción y tropa (null para edificios) de un defId. */
 export function findUnitDef(defId: string): { unit: UnitDef; faction: FactionDef; kind: TroopKind | 'structure' } | null {
   for (const faction of Object.values(factions)) {
-    const unit = [...Object.values(faction.units), ...Object.values(faction.extras)].find((candidate) => candidate.id === defId);
+    if (isCommandCenter(defId) && defId === commandCenterDef(faction).id) return { unit: commandCenterDef(faction), faction, kind: 'structure' };
+    const unit = [...Object.values(faction.units), ...Object.values(faction.extras), ...faction.buildings].find((candidate) => candidate.id === defId);
     if (unit) return { unit, faction, kind: kindOf(faction, defId) ?? 'structure' };
   }
   return null;

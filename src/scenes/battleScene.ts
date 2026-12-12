@@ -57,6 +57,8 @@ export interface BattleDebug {
   view(): { col: number; row: number };
   /** Recuadro de seguimiento: si se dibuja y qué mira. */
   follow(): { visible: boolean; x: number; y: number; width: number };
+  /** Toca el Centro de Mando de un bando como lo haría el jugador. */
+  tapBase(team: 'player' | 'enemy'): boolean;
 }
 
 const syncEveryMs = 150;
@@ -214,6 +216,11 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       zoom: () => this.cameras.main.zoom,
       view: () => worldToGrid(this.cameras.main.midPoint.x, this.cameras.main.midPoint.y),
       follow: () => this.followCamera.info(),
+      tapBase: (team) => {
+        const base = this.army.get(this.director.baseIdOf(team));
+        if (base) this.selectUnit(base, false);
+        return Boolean(base);
+      },
     });
     const rally = this.layout.rally;
     startingSquad.forEach(([role, dc, dr]) => this.army.spawn('player', role, { col: rally.player.col + dc, row: rally.player.row + dr }));
@@ -318,20 +325,26 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
 
   hasPendingOrder = (): boolean => this.services.store.getState().pendingOrder !== null;
 
-  hasCommandable = (): boolean => this.selected.some((id) => this.army.get(id)?.team === 'player');
+  /** Tropa propia (los edificios se pueden elegir para ver su ficha, pero no reciben órdenes). */
+  private isOwnTroop(id: string): boolean {
+    const entity = this.army.get(id);
+    return entity?.team === 'player' && !entity.isStructure;
+  }
+
+  hasCommandable = (): boolean => this.selected.some((id) => this.isOwnTroop(id));
 
   pick = (worldX: number, worldY: number, slop: number): WorldEntity | undefined => this.army.pick(worldX, worldY, slop);
 
   selectUnit(unit: WorldEntity, additive: boolean): void {
     if (unit.isStructure) {
-      // Los edificios no se eligen: con tropas, tocar uno rival lo ataca y uno propio dañado lo repara.
-      if (!this.hasCommandable()) return;
-      if (unit.team === 'enemy') this.issueAt('attack', unit.x, unit.y, unit);
-      else if (this.army.canRepair(unit.unitId)) this.issueAt('repair', unit.x, unit.y, unit);
-      return;
+      // Con tropas, tocar uno rival lo ataca y uno propio dañado lo repara. Si no, se elige y su
+      // ficha cuenta para qué sirve y qué se puede hacer con él.
+      if (this.hasCommandable() && unit.team === 'enemy') return this.issueAt('attack', unit.x, unit.y, unit);
+      if (this.hasCommandable() && this.army.canRepair(unit.unitId)) return this.issueAt('repair', unit.x, unit.y, unit);
+      return this.setSelected([unit.unitId], 'single');
     }
     if (unit.team === 'enemy') return this.setSelected([unit.unitId], 'single');
-    const own = this.selected.filter((id) => this.army.get(id)?.team === 'player');
+    const own = this.selected.filter((id) => this.isOwnTroop(id));
     this.setSelected(clickSelection(own, unit.unitId, additive), 'single');
   }
 
@@ -342,7 +355,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
 
   selectBox(rect: ScreenRect, additive: boolean): void {
     const inside = this.army.inScreenRect(rect, this.cameras.main, 'player');
-    const own = this.selected.filter((id) => this.army.get(id)?.team === 'player');
+    const own = this.selected.filter((id) => this.isOwnTroop(id));
     this.setSelected(boxSelection(own, inside, additive), 'box');
   }
 
@@ -506,7 +519,10 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private onUnitGone(death: ArmyDeath): void {
     const { id, team, structure, temporary } = death;
     this.director.onDeath(death);
-    if (structure) return;
+    if (structure) {
+      if (this.selected.includes(id)) this.setSelected(this.selected.filter((other) => other !== id), 'silent');
+      return;
+    }
     if (team === 'player' && !temporary) this.services.store.setState((state) => ({ population: Math.max(0, state.population - 1) }));
     this.groups = pruneGroups(this.groups, [id]);
     if (this.selected.includes(id)) {
@@ -564,7 +580,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       events.on('selectAllRequested', () => this.setSelected(this.army.ids('player'), 'box')),
       events.on('selectIdsRequested', ({ ids }) => this.setSelected(ids, 'single')),
       events.on('groupAssign', ({ slot }) => {
-        const own = this.selected.filter((id) => this.army.get(id)?.team === 'player');
+        const own = this.selected.filter((id) => this.isOwnTroop(id));
         this.groups = assignGroup(this.groups, slot, own);
         actions.notify(`Grupo ${slot}: ${own.length} ${own.length === 1 ? 'unidad' : 'unidades'}`);
       }),

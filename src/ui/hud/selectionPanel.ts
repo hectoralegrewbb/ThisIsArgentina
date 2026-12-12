@@ -1,9 +1,11 @@
 import type { SelectedUnit } from '../../core/gameState';
-import { roleLabels } from '../../units/types';
+import type { FactionDef } from '../../factions/types';
+import { roleLabels, type UnitDef } from '../../units/types';
 import { attachRipple, h, replayClass } from '../dom';
 import { pixelIcon } from '../pixelIcons';
 import { unitPortrait } from '../portraits';
 import { findUnitDef, type HudComponent, type HudContext } from './context';
+import { buildingSheet } from './buildingSheet';
 import { quickStats, sheetDetails } from './unitSheet';
 
 const maxTiles = 12;
@@ -72,10 +74,42 @@ export function createSelectionPanel(ctx: HudContext): HudComponent {
     return button;
   };
 
+  /** Un edificio: vida, para qué sirve, lo que aporta y qué se puede hacer con él. */
+  const renderBuilding = (unit: SelectedUnit, def: UnitDef, faction: FactionDef): void => {
+    const bar = hpBar(unit.hpRatio);
+    const status = h('p', { class: 'unitPanel__status', text: unit.status });
+    const sheet = buildingSheet(ctx, def, faction, unit);
+    const hp = h('span', { class: 'buildingSheet__hp' });
+    body.replaceChildren(
+      sheet.avatar,
+      h('div', { class: 'unitPanel__info buildingSheet' }, [
+        h('p', { class: 'unitPanel__eyebrow', text: `${faction.name} · Edificio${unit.team === 'enemy' ? ' · Rival' : ''}` }),
+        h('h2', { class: 'unitPanel__title', text: def.name }),
+        bar,
+        h('div', { class: 'unitPanel__row' }, [status, hp]),
+        ...sheet.info,
+      ]),
+      deselectButton(),
+    );
+    const builtAtRender = unit.built !== false;
+    refreshers = [
+      (selection) => {
+        const current = selection[0];
+        setHp(bar, current.hpRatio);
+        hp.textContent = `${Math.max(current.hpRatio > 0 ? 1 : 0, Math.round(def.hp * current.hpRatio))}/${def.hp}`;
+        status.textContent = current.status;
+        // Se terminó la obra: la ficha cambia de consejo (y la base suma sus botones).
+        if ((current.built !== false) !== builtAtRender) renderBuilding(current, def, faction);
+      },
+    ];
+    refreshers[0]([unit]);
+  };
+
   const renderSingle = (unit: SelectedUnit): void => {
     const found = findUnitDef(unit.defId);
     if (!found) return renderFaction();
     const { unit: def, faction, kind } = found;
+    if (def.role === 'structure') return renderBuilding(unit, def, faction);
     const bar = hpBar(unit.hpRatio);
     const quick = quickStats(def);
     const status = h('p', { class: 'unitPanel__status', text: unit.status });
