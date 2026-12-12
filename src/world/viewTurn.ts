@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { jellyCanvas } from './canvasJelly';
 import { gridToWorld, worldToGrid } from './isoMath';
 import { setViewRotation, viewQuarter } from './viewRotation';
 
@@ -20,13 +21,14 @@ export interface ViewTurnDeps {
 
 /** Inclinación de la cámara a cada lado del corte (radianes). */
 const tilt = 0.36;
-const outMs = 190;
-const inMs = 340;
+const outMs = 210;
+const inMs = 620;
 
 /**
- * Gira el mundo un cuarto de vuelta con efecto: la cámara se inclina y se aleja un poco hacia el
- * lado del giro, en el punto medio un destello tapa el cambio, el mundo se reacomoda girado y la
- * cámara vuelve con un rebote. La cámara queda mirando la misma casilla. Sin movimiento: fundido corto.
+ * Gira el mundo un cuarto de vuelta con efecto gelatina: la cámara toma impulso (se inclina hacia
+ * atrás y se aleja) mientras el canvas se aplasta, en el punto medio un destello tapa el cambio,
+ * el mundo se reacomoda girado y vuelve con un rebote elástico que tiembla hasta asentarse.
+ * La cámara queda mirando la misma casilla. Sin movimiento: fundido corto.
  */
 export class ViewTurn {
   private busy = false;
@@ -69,23 +71,28 @@ export class ViewTurn {
     }
 
     const zoom = camera.zoom;
+    const canvas = scene.game.canvas;
+    jellyCanvas(canvas, 'windUp', direction, outMs);
     scene.tweens.add({
       targets: camera,
       rotation: direction * tilt,
       zoom: zoom * 0.84,
       duration: outMs,
-      ease: 'Cubic.easeIn',
+      ease: 'Back.easeIn',
       onComplete: () => {
         apply();
         const color = this.deps.flashColor;
         camera.flash(200, (color >> 16) & 0xff, (color >> 8) & 0xff, color & 0xff, true);
         camera.setRotation(-direction * tilt);
+        jellyCanvas(canvas, 'wobble', direction, inMs);
+        // Giro y zoom con elástico: se pasan, vuelven y tiemblan hasta quedar quietos.
+        scene.tweens.add({ targets: camera, rotation: 0, duration: inMs, ease: 'Elastic.easeOut', easeParams: [1, 0.42] });
         scene.tweens.add({
           targets: camera,
-          rotation: 0,
           zoom,
           duration: inMs,
-          ease: 'Back.easeOut',
+          ease: 'Elastic.easeOut',
+          easeParams: [0.6, 0.5],
           onComplete: () => {
             camera.setRotation(0).setZoom(zoom);
             done();

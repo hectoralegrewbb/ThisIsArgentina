@@ -172,3 +172,14 @@ body[data-bp='xl'][data-commanding='true'] .unitPanel {
   min-height: 0;
   max-height: 150px;
 }
+
+/* Pestañas de girar: ocupan a lo ancho la fila libre del medio (1fr) de cada breakpoint. */
+.hud__turns {
+  grid-column: 1 / -1;
+  grid-row: 4;
+}
+
+body[data-bp='lg'] .hud__turns,
+body[data-bp='xl'] .hud__turns {
+  grid-row: 3;
+}

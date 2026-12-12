@@ -46,7 +46,9 @@ export interface DifficultyProfile {
 }
 
 export const difficulties: Record<Difficulty, DifficultyProfile> = {
-  easy: { label: 'Fácil', incomeScale: 0.75, thinkEvery: 2, firstWaveAt: 150, waveEvery: 80, waveSize: 4, waveGrowth: 1, captureSquads: 1, buildAfter: 240, maxStructures: 1, objectiveAfter: Infinity, maxUpgrades: 2 },
+  // Fácil, 15% más amable que antes (los testers tardaban en arrancar): la IA junta menos,
+  // piensa más lento y la primera oleada, las siguientes y su primer edificio llegan más tarde.
+  easy: { label: 'Fácil', incomeScale: 0.64, thinkEvery: 2.35, firstWaveAt: 176, waveEvery: 94, waveSize: 4, waveGrowth: 1, captureSquads: 1, buildAfter: 282, maxStructures: 1, objectiveAfter: Infinity, maxUpgrades: 2 },
   normal: { label: 'Normal', incomeScale: 1, thinkEvery: 1.5, firstWaveAt: 110, waveEvery: 65, waveSize: 5, waveGrowth: 1, captureSquads: 2, buildAfter: 150, maxStructures: 1, objectiveAfter: 420, maxUpgrades: 6 },
   hard: { label: 'Difícil', incomeScale: 1.3, thinkEvery: 1, firstWaveAt: 80, waveEvery: 50, waveSize: 6, waveGrowth: 2, captureSquads: 2, buildAfter: 100, maxStructures: 2, objectiveAfter: 300, maxUpgrades: 14 },
 };
