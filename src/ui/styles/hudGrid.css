@@ -88,6 +88,39 @@ body[data-bp='md'] .hud__abilities {
   }
 }
 
+/*
+ * md vertical (tablet parada o celular con "sitio de escritorio"): hay alto de sobra y poco ancho,
+ * así que la selección y las órdenes van a lo ancho y joystick, acciones y habilidades abajo.
+ * Si no, la selección queda apretada entre el joystick y las acciones y se corta.
+ */
+@media (orientation: portrait) {
+  body[data-bp='md'] .hud {
+    grid-template-rows: auto auto auto 1fr auto auto auto auto;
+    grid-template-areas:
+      'top top top top'
+      'match match . minimap'
+      'goal goal . minimap'
+      '. . . .'
+      'collapse collapse collapse collapse'
+      'unit unit unit unit'
+      'orders orders orders orders'
+      'joy actions actions abilities';
+  }
+
+  body[data-bp='md'] .hud__unit,
+  body[data-bp='md'] .hud__orders {
+    max-width: 560px;
+  }
+
+  body[data-bp='md'] .hud__collapse {
+    margin-left: calc(min(100%, 560px) / 2 - 32px);
+  }
+
+  body[data-bp='md'] .hud__actions {
+    justify-self: center;
+  }
+}
+
 /* ---------- lg / xl (1024+): dock inferior, órdenes debajo de la selección ---------- */
 body[data-bp='lg'] .hud,
 body[data-bp='xl'] .hud {

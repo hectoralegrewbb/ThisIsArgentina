@@ -164,6 +164,46 @@ test.describe('HUD responsive', () => {
     await expect(panel.locator('.unitSheet')).toBeHidden();
   });
 
+  test('celular parado: el panel de selección tiene ancho y nada se corta', async ({ page, isMobile }, testInfo) => {
+    test.skip(!isMobile, 'solo en táctil (con joystick)');
+    test.setTimeout(90_000);
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    const audit = () =>
+      page.evaluate(() => {
+        const panel = document.querySelector('.unitPanel')!.getBoundingClientRect();
+        const cut = Array.from(document.querySelectorAll<HTMLElement>('.unitPanel__eyebrow, .unitPanel__title, .unitPanel__hint, .unitPanel .quickStat, .unitPanel__more'))
+          .filter((el) => el.offsetParent !== null)
+          .filter((el) => {
+            const rect = el.getBoundingClientRect();
+            return el.scrollWidth > el.clientWidth + 1 || rect.right > panel.right + 1 || rect.left < panel.left - 1 || rect.right > window.innerWidth + 1;
+          })
+          .map((el) => el.textContent);
+        const overlaps = ['.hud__joystick', '.hud__actions', '.hud__abilities']
+          .map((selector) => [selector, document.querySelector<HTMLElement>(selector)] as const)
+          .filter(([, el]) => el && el.offsetParent !== null)
+          .filter(([, el]) => {
+            const rect = el!.getBoundingClientRect();
+            return rect.left < panel.right - 1 && rect.right > panel.left + 1 && rect.top < panel.bottom - 1 && rect.bottom > panel.top + 1;
+          })
+          .map(([selector]) => selector);
+        return { wide: panel.width >= Math.min(300, window.innerWidth - 24), cut, overlaps };
+      });
+    for (const size of [{ width: 360, height: 740 }, { width: 412, height: 915 }, { width: 820, height: 1180 }, { width: 980, height: 2100 }]) {
+      await page.setViewportSize(size);
+      await expect(page.locator('#hud .unitPanel')).toBeVisible();
+      expect(await audit(), `${size.width}x${size.height} sin selección`).toEqual({ wide: true, cut: [], overlaps: [] });
+      await page.locator('#hud .action--all').click();
+      await page.locator('#hud .squad__tile').first().click();
+      await expect(page.locator('#hud .unitPanel')).toHaveAttribute('data-mode', 'single');
+      expect(await audit(), `${size.width}x${size.height} con una tropa`).toEqual({ wide: true, cut: [], overlaps: [] });
+      if (size.width === 820) await testInfo.attach('panel-820x1180', { body: await page.screenshot(), contentType: 'image/png' });
+      await page.locator('#hud .unitPanel__close').click();
+      await expect(page.locator('#hud .unitPanel')).not.toHaveAttribute('data-mode', 'single');
+    }
+  });
+
   test('celular: botonera en una fila y botón Área para encerrar tropas', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'solo en táctil');
     await page.goto('./');
