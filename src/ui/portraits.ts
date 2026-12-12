@@ -2,6 +2,8 @@ import { getFaction, type FactionId } from '../factions';
 import { hexToNumber } from '../factions/types';
 import { kindRole, type TroopKind } from '../units/troops';
 import { bodyTypes, drawTroopStrip } from '../world/pixel/personArt';
+import { drawHeroStrip } from '../world/pixel/heroArt';
+import type { HeroId } from '../world/pixel/heroLooks';
 import { resolveLook } from '../world/pixel/troopLooks';
 import type { Vehicle } from '../world/pixel/factionLooks';
 import { drawVehicleStrip, personFrame, vehicleFrame } from '../world/pixel/unitArt';
@@ -11,11 +13,16 @@ const cache = new Map<string, string>();
 
 /**
  * Retrato pixel (primer frame idle) de una tropa (o del Centro de Mando con 'structure'), como SVG
- * reutilizable. `vehicle` cambia el dibujo por uno de misión (el tractor).
+ * reutilizable. `vehicle` cambia el dibujo por uno de misión (el tractor) y `hero` por el del
+ * protagonista del modo historia.
  */
-export function unitPortrait(factionId: FactionId, kind: TroopKind | 'structure', vehicle?: Vehicle): Element {
-  const key = `${factionId}:${kind}:${vehicle ?? ''}`;
+export function unitPortrait(factionId: FactionId, kind: TroopKind | 'structure', vehicle?: Vehicle, hero?: HeroId): Element {
+  const key = `${factionId}:${kind}:${vehicle ?? ''}:${hero ?? ''}`;
   let markup = cache.get(key);
+  if (!markup && hero) {
+    markup = pixelCanvasToSvg(cropCanvas(drawHeroStrip(hero), 3, 1, personFrame.width - 4, personFrame.height - 1), 'portrait portrait--tall');
+    cache.set(key, markup);
+  }
   if (!markup) {
     const faction = getFaction(factionId);
     const palette = {

@@ -121,6 +121,7 @@ export class Army {
       variant: (this.counter * 3) % bodyTypes.length,
       reducedMotion: this.config.reducedMotion(),
       art: custom ? customUnit(custom.id)?.art : undefined,
+      hero: custom ? customUnit(custom.id)?.hero : undefined,
     });
     if (elite !== 1) view.markElite();
     this.views.set(id, view);

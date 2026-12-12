@@ -114,6 +114,13 @@ function drawVehicle(pc: PixelCanvas, kind: FactionLook['vehicle'], palette: Uni
       pc.set(6, y - 3, 0xe2453c);
       break;
     }
+    case 'cosecha': {
+      // El tractor rojo de Don Cosecha, con él adentro y su sombrero de paja.
+      drawVehicle(pc, 'tractor', { ...palette, primary: 0xc8302a }, bob, spin, firing);
+      pc.rect(11, y + 2, 3, 3, 0xd9a066).set(13, y + 3, ink);
+      pc.rect(9, y + 1, 7, 1, 0xe0c27a).rect(10, y - 1, 5, 2, 0xd8b260);
+      return;
+    }
     case 'tractor': {
       // Capó largo adelante, cabina sobre la rueda grande y el caño de escape (el humo lo larga el juego).
       pc.rect(17, y + 6, 17, 7, body).rect(17, y + 6, 17, 1, shade(body, 0.3)).rect(17, y + 11, 17, 2, dark);

@@ -235,6 +235,27 @@ Rosada" (escaramuzas contra la IA) sigue disponible como "Más historias".
 - **Motor puro y testeado** (`MissionRunner`): no conoce Phaser; `MissionDirector` lo conecta a la
   simulación, el HUD, los efectos y los haptics.
 
+### 7.2.1 Reglas del modo historia (valen para todos los capítulos)
+
+1. **Protagonistas con diseño propio.** Cada personaje con nombre (Rulo, Rulito, Tía Pocha, Doña
+   Chela, El Comisario, La Patrona del Silo, El Remarcador, el Ministro de la Retención) pertenece a
+   una facción del juego y tiene un dibujo único que solo aparece en el modo historia. Se dibuja con
+   los colores de su facción aunque juegue del otro lado (el anillo y la barra marcan el bando), y su
+   ficha empieza con el nombre de la facción. Implementado en `src/world/pixel/heroLooks.ts` (cómo es
+   cada uno) y `heroArt.ts` (lo dibuja sobre el cuerpo base con peinado, accesorios y objeto en la
+   mano); textura `hero:<id>`, retrato propio. Los jefes que eran vehículos pasan a ser personas
+   (El Remarcador a distancia, el Ministro cuerpo a cuerpo); Don Cosecha conserva tractor, rojo y
+   con sombrero de paja. Un test chequea que ningún héroe se parezca a una tropa del modo libre.
+2. **Curarse con cosas nuestras.** Perder tropa no es definitivo si jugás bien: cada misión tiene al
+   menos un lugar o un objeto para recuperarse, tomados del día a día argentino. Olla popular (cura
+   de a poco a los de alrededor), hospital público (cura fuerte mientras lo tenés y devuelve de a una
+   las tropas caídas), kiosco y milanesa o choripán (se agarran una vez y curan a los de cerca).
+   Están en el camino, nunca en la línea de llegada, para que curarse sea una decisión.
+3. **Misiones largas y con desafío.** Una misión dura entre 6 y 12 minutos. Mapa más largo que una
+   pantalla, por lo menos tres pasos, refuerzos rivales que llegan durante el recorrido y un punto
+   donde la columna arriesga (cruce, cordón, jefe). La dificultad sube dentro del capítulo y la
+   primera misión enseña sin regalar.
+
 ### 7.3 Capítulo 1 · Diciembre negro (2001) · implementado
 
 Mecánica propia: **la columna crece sumando gente** (no se produce). Personajes: **Rulo** 🥁,

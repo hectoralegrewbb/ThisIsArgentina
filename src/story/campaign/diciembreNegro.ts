@@ -8,11 +8,13 @@ import { comisario, donaChela, donLentisimo, rulo } from './cast';
  * Don Lentísimo se va en helicóptero. Sin producción: la columna crece sumando gente.
  */
 
-const ruloUnit: SquadUnit = { name: 'Rulo', hp: 260, dmg: 15, speed: 1.35, passive: 'Marca el paso con el bombo: el que más aguanta de la columna' };
+const ruloUnit: SquadUnit = { name: 'Rulo', hp: 260, dmg: 15, speed: 1.35, passive: 'Marca el paso con el bombo: el que más aguanta de la columna', hero: 'rulo' };
 const cacerolera: SquadUnit = { name: 'Cacerolera', hp: 95, speed: 1.1, support: true, passive: 'No pelea: con la cacerola los de al lado corren y pegan con más ganas' };
 const agente: SquadUnit = { name: 'Agente', passive: 'Cumple órdenes, aunque nadie sepa bien cuáles' };
 const cordon: SquadUnit = { name: 'Policía de Cordón', passive: 'Escudo en alto: recibe 35% menos de daño' };
 const hidrante: SquadUnit = { name: 'Camión Hidrante', hp: 720, dmg: 4, speed: 0.6, passive: 'Moja y empuja a los que tiene cerca. Pegarle de costado' };
+const comisarioUnit: SquadUnit = { name: 'El Comisario', hp: 520, dmg: 14, speed: 0.9, passive: 'Da las órdenes desde atrás del cordón', hero: 'comisario' };
+const chelaUnit: SquadUnit = { name: 'Doña Chela', hp: 170, speed: 1.05, support: true, passive: 'No pelea: su cacerola se escucha a tres cuadras y contagia', hero: 'donaChela' };
 const montada: SquadUnit = { name: 'La Montada', hp: 240, dmg: 13, speed: 1.7, passive: 'Llega rápido y empuja; de a uno no se la para' };
 
 const rulos = (at: MissionSquad['at']): MissionSquad => ({ at, troops: [{ kind: 'melee', count: 1 }], unit: ruloUnit, tag: 'rulo' });
@@ -50,6 +52,7 @@ export const diciembreNegro: ChapterDef[] = [
         ],
         enemy: [
           { at: { u: 0.46, v: 0.46 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'hold', tag: 'cordon' },
+          { at: { u: 0.42, v: 0.42 }, troops: [{ kind: 'melee', count: 1 }], unit: comisarioUnit, stance: 'hold', tag: 'cordon' },
           { at: { point: 'Estación' }, troops: [{ kind: 'melee', count: 2 }], unit: agente, stance: 'patrol', to: { u: 0.7, v: 0.55 } },
         ],
         structures: [
@@ -130,6 +133,7 @@ export const diciembreNegro: ChapterDef[] = [
           rulos({ u: 0.82, v: 0.82 }),
           { at: { u: 0.86, v: 0.78 }, troops: [{ kind: 'melee', count: 4 }, { kind: 'ranged', count: 2 }, { kind: 'meleeAlt', count: 2 }] },
           { at: { u: 0.88, v: 0.88 }, troops: [{ kind: 'ranged', count: 6 }], unit: cacerolera, tag: 'caceroleras' },
+          { at: { u: 0.9, v: 0.84 }, troops: [{ kind: 'ranged', count: 1 }], unit: chelaUnit, tag: 'caceroleras' },
         ],
         enemy: [
           { at: { u: 0.6, v: 0.62 }, troops: [{ kind: 'tankAlt', count: 1 }], unit: hidrante, gear: 'hydrant', stance: 'guard', tag: 'hidrante' },

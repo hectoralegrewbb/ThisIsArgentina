@@ -8,11 +8,11 @@ import { remarcador, rulito, rulo, tiaPocha } from './cast';
  * Tomar almacenes y súper congela el cartel; la olla de la Tía Pocha cura a la columna.
  */
 
-const rulitoUnit: SquadUnit = { name: 'Rulito', hp: 220, dmg: 14, speed: 1.4, passive: 'Primer bombo, primera marcha: corre más que nadie' };
-const tiaPochaUnit: SquadUnit = { name: 'La Tía Pocha', hp: 160, speed: 0.95, support: 'heal', passive: 'No pelea: cura de a poco a los de al lado con guiso de la olla' };
+const rulitoUnit: SquadUnit = { name: 'Rulito', hp: 220, dmg: 14, speed: 1.4, passive: 'Primer bombo, primera marcha: corre más que nadie', hero: 'rulito' };
+const tiaPochaUnit: SquadUnit = { name: 'La Tía Pocha', hp: 160, speed: 0.95, support: 'heal', passive: 'No pelea: cura de a poco a los de al lado con guiso de la olla', hero: 'tiaPocha' };
 const seguridad: SquadUnit = { name: 'Seguridad Privada', passive: 'Cuida la mercadería. La de ellos' };
 const analista: SquadUnit = { name: 'Analista de Mercado', passive: 'Te tira proyecciones desde lejos' };
-const remarcadorUnit: SquadUnit = { name: 'El Remarcador', hp: 1100, dmg: 16, speed: 0.75, passive: 'Pistola de etiquetas: les cambia los números a tus tropas un rato' };
+const remarcadorUnit: SquadUnit = { name: 'El Remarcador', hp: 1100, dmg: 16, speed: 0.75, passive: 'Pistola de etiquetas: les cambia los números a tus tropas un rato', hero: 'remarcador' };
 
 const rulitos = (at: MissionSquad['at']): MissionSquad => ({ at, troops: [{ kind: 'melee', count: 1 }], unit: rulitoUnit, tag: 'rulito' });
 const pocha = (at: MissionSquad['at']): MissionSquad => ({ at, troops: [{ kind: 'ranged', count: 1 }], unit: tiaPochaUnit, tag: 'pocha' });
@@ -200,7 +200,7 @@ export const hiperinflacion: ChapterDef[] = [
         enemy: [
           { at: { u: 0.36, v: 0.4 }, troops: [{ kind: 'melee', count: 3 }], unit: seguridad, stance: 'guard', tag: 'custodia' },
           { at: { u: 0.4, v: 0.36 }, troops: [{ kind: 'ranged', count: 3 }], unit: analista, stance: 'guard' },
-          { at: { u: 0.3, v: 0.3 }, troops: [{ kind: 'tank', count: 1 }], unit: remarcadorUnit, gear: 'labeler', stance: 'hold', tag: 'remarcador' },
+          { at: { u: 0.3, v: 0.3 }, troops: [{ kind: 'ranged', count: 1 }], unit: remarcadorUnit, gear: 'labeler', stance: 'hold', tag: 'remarcador' },
         ],
         structures: [{ team: 'enemy', at: { u: 0.42, v: 0.42 }, name: 'Camión de etiquetas', hp: 520, tag: 'camion', art: { prop: 'etiquetas' } }],
         hazards: [{ kind: 'heal', at: { u: 0.82, v: 0.82 }, radius: 2.4, perSecond: 0.035, tag: 'olla' }],

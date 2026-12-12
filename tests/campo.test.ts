@@ -27,7 +27,7 @@ describe('capítulo 3 · El campo', () => {
       const tractors = squadsOf(id).filter((squad) => squad.gear === 'tractor');
       expect(tractors.length, id).toBeGreaterThan(0);
       tractors.forEach((squad) => {
-        expect(squad.unit?.art).toBe('tractor');
+        expect(['tractor', 'cosecha']).toContain(squad.unit?.art);
         expect(squad.troops.every((troop) => troop.kind === 'tank')).toBe(true);
       });
     }

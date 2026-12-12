@@ -4,7 +4,7 @@ import type { EventBus, GameEvents } from '../core/events';
 import { emptyStats, isPlaying, type GameState, type MatchStats, type Team } from '../core/gameState';
 import { setBlocked } from '../core/pathfinding';
 import type { Store } from '../core/store';
-import type { FactionDef } from '../factions';
+import { getFaction, type FactionDef } from '../factions';
 import { hexToNumber } from '../factions/types';
 import type { MapLayout } from '../maps/layout';
 import type { GridPoint, MapDef } from '../maps/types';
@@ -31,6 +31,7 @@ import type { Army, ArmyDeath } from '../world/army';
 import { playHelicopterFinale } from '../world/helicopterFinale';
 import { gridToWorld } from '../world/isoMath';
 import { MissionMarker } from '../world/missionMarker';
+import { heroLooks } from '../world/pixel/heroLooks';
 import { textureKeys } from '../world/textureFactory';
 import type { WorldFx } from '../world/worldFx';
 import { AbilityRuntime } from './abilityRuntime';
@@ -72,6 +73,10 @@ const priceSlowPerRise = 0.035;
 const priceSlowFloor = 0.78;
 
 /** Ids de las fichas de tropas con nombre: un personaje por facción y nombre. */
+/** A story hero shows its home faction first, so the player sees where it belongs. */
+const heroPassive = (unit: SquadUnit, passive: string): string =>
+  unit.hero ? `${getFaction(heroLooks[unit.hero].faction).name}: ${passive}` : passive;
+
 const customId = (factionId: string, name: string): string =>
   `mision-${factionId}-${name
     .toLowerCase()
@@ -385,12 +390,12 @@ export class MissionDirector implements Director {
       ...base,
       id: customId(faction.id, unit.name),
       name: unit.name,
-      passive: unit.passive ?? (unit.support === 'heal' ? 'No pelea: cura de a poco a los de al lado' : unit.support ? 'No pelea: da velocidad y ganas a los de al lado' : base.passive),
+      passive: heroPassive(unit, unit.passive ?? (unit.support === 'heal' ? 'No pelea: cura de a poco a los de al lado' : unit.support ? 'No pelea: da velocidad y ganas a los de al lado' : base.passive)),
       hp: unit.hp ?? base.hp,
       dmg: unit.support ? 0 : unit.dmg ?? base.dmg,
       speed: unit.speed ?? base.speed,
     };
-    registerCustomUnit({ unit: def, factionId: faction.id, kind, art: unit.art });
+    registerCustomUnit({ unit: def, factionId: faction.id, kind, art: unit.art, hero: unit.hero });
     return def;
   }
 

@@ -24,6 +24,8 @@ export interface UnitViewConfig {
   reducedMotion: boolean;
   /** Dibujo propio de misión (el tractor) en lugar del de la tropa. */
   art?: string;
+  /** Héroe del modo historia: su dibujo vale para cualquier bando. */
+  hero?: string;
 }
 
 const ringTint: Record<Team, number> = { player: 0x7dff8a, enemy: 0xff5a5a };
@@ -65,7 +67,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.team = config.team;
     this.role = config.role;
     this.reducedMotion = config.reducedMotion;
-    this.textureKey = config.art ? textureKeys.unit(config.factionId, config.art) : textureKeys.unit(config.factionId, config.kind, config.role === 'tank' ? 0 : config.variant);
+    this.textureKey = config.hero ? textureKeys.hero(config.hero) : config.art ? textureKeys.unit(config.factionId, config.art) : textureKeys.unit(config.factionId, config.kind, config.role === 'tank' ? 0 : config.variant);
     const vehicle = config.role === 'tank';
     const frame = vehicle ? vehicleFrame : personFrame;
     this.halfWidth = (vehicle ? 16 : 6) * pixelScale;
