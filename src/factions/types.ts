@@ -77,6 +77,8 @@ export interface FactionDef {
   identity: string;
   palette: FactionPalette;
   units: { melee: UnitDef; ranged: UnitDef; tank: UnitDef; structure: UnitDef };
+  /** Las tres tropas de M3: terrestre, distancia y blindado nuevos (GDD §6.4). */
+  extras: { melee: UnitDef; ranged: UnitDef; tank: UnitDef };
   abilities: [AbilityDef, AbilityDef, AbilityDef];
   /** Los tres edificios de la facción; el primero es también `units.structure`. */
   buildings: [BuildingDef, BuildingDef, BuildingDef];

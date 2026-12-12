@@ -80,8 +80,37 @@ export const weaponKits: Record<FactionId, WeaponKit> = {
   },
 };
 
+/**
+ * Armas propias de las tropas de M3 (GDD §6.4): lo que no dicen, lo toman del kit de su facción.
+ * Bombo con notas, gomera con piedras, informes con gráficos, mortero, celular con burbujas,
+ * sirena, escombro de la topadora, ráfagas de la 4x4 y del blindado, y la señal de la pantalla.
+ */
+export const troopWeapons: Record<string, { melee?: MeleeSwing; shot?: ShotStyle }> = {
+  camioneroDelGremio: { melee: 'swing' },
+  murgueroDelBombo: { shot: shot({ path: 'wave', texture: 'ammoNote', tint: 0xf6c445, burst: 3, impact: 'hit' }) },
+  ambulanciaDeLaObraSocial: { shot: shot({ path: 'beam', texture: 'ammoWave', tint: 0x7dff8a, impact: 'signal', recoil: 1 }) },
+  estudianteDeLaToma: { melee: 'punch' },
+  honderoDelBarrio: { shot: shot({ path: 'lob', texture: 'ammoStone', spin: true, impact: 'hit' }) },
+  topadoraDeLaFabrica: { shot: shot({ path: 'straight', texture: 'ammoStone', burst: 3, impact: 'boom', recoil: 3 }) },
+  repartidorDeApp: { melee: 'punch' },
+  consultorExterno: { shot: shot({ path: 'lob', texture: 'ammoChart', spin: true, impact: 'paper' }) },
+  cuatroPorCuatroBlindada: { shot: shot({ path: 'straight', texture: 'ammoTracer', burst: 2, muzzle: true, impact: 'hit', recoil: 2 }) },
+  grupoAntidisturbios: { melee: 'bash' },
+  artilleroDeMortero: { shot: shot({ path: 'lob', texture: 'ammoShell', trail: true, muzzle: true, impact: 'boom', recoil: 2 }) },
+  blindadoDeEscolta: { shot: shot({ path: 'straight', texture: 'ammoTracer', burst: 3, muzzle: true, impact: 'hit', recoil: 2 }) },
+  jovenDeLaAgrupacion: { melee: 'punch' },
+  tuiteroDeGuardia: { shot: shot({ path: 'straight', texture: 'ammoBubble', burst: 2, impact: 'hit' }) },
+  pantallaGiganteMovil: { shot: shot({ path: 'beam', texture: 'ammoWave', tint: 0xf6c445, impact: 'signal', recoil: 1 }) },
+};
+
+/** Gesto de cuerpo a cuerpo de una tropa. */
+export const swingFor = (factionId: FactionId, defId: string): MeleeSwing => troopWeapons[defId]?.melee ?? weaponKits[factionId].melee;
+
 /** Disparo de un rol a distancia; null para cuerpo a cuerpo y edificios. */
-export function shotFor(factionId: FactionId, role: CombatRole): ShotStyle | null {
+export function shotFor(factionId: FactionId, role: CombatRole, defId?: string): ShotStyle | null {
+  if (role === 'melee') return null;
+  const own = defId ? troopWeapons[defId]?.shot : undefined;
+  if (own) return own;
   if (role === 'ranged') return weaponKits[factionId].ranged;
   if (role === 'tank') return weaponKits[factionId].tank;
   return null;

@@ -112,6 +112,21 @@ describe('IA rival', () => {
     expect(ai.think(world({ influence: 10 })).some((c) => c.type === 'produce')).toBe(false);
   });
 
+  it('alterna con la tropa nueva del rol cuando ya está abierta', () => {
+    const ai = new EnemyAi(difficulties.normal);
+    const altCosts = { melee: 60, ranged: 70, tank: 160 };
+    const produced = (level: number) =>
+      ai.think(world({ influence: 400, level, altCosts })).find((c) => c.type === 'produce');
+    expect(produced(0)).toEqual({ type: 'produce', role: 'melee' });
+    // La segunda de melee sería nueva, pero en nivel 0 sigue cerrada.
+    expect(produced(0)).toEqual({ type: 'produce', role: 'melee' });
+    const fresh = new EnemyAi(difficulties.normal);
+    const first = fresh.think(world({ influence: 400, level: 1, altCosts })).find((c) => c.type === 'produce');
+    const second = fresh.think(world({ influence: 400, level: 1, altCosts })).find((c) => c.type === 'produce');
+    expect(first).toEqual({ type: 'produce', role: 'melee' });
+    expect(second).toEqual({ type: 'produce', role: 'melee', alt: true });
+  });
+
   it('manda escuadras de 2 a los puntos libres más cercanos', () => {
     const ai = new EnemyAi(difficulties.normal);
     const orders = ai.think(world({ units: idle(4) })).filter((c) => c.type === 'order');

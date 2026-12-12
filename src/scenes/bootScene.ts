@@ -9,7 +9,9 @@ import { drawProp } from '../world/pixel/propArt';
 import { PixelCanvas } from '../world/pixel/pixelCanvas';
 import { statusIcons, weaponTextures } from '../world/pixel/weaponArt';
 import { preloadFxSprites, registerFxAnims } from '../world/fxSprites';
-import { bodyTypes, drawPersonStrip } from '../world/pixel/personArt';
+import { bodyTypes, drawTroopStrip } from '../world/pixel/personArt';
+import { resolveLook } from '../world/pixel/troopLooks';
+import { kindRole, troopKinds } from '../units/troops';
 import { drawVehicleStrip, personFrame, unitFrameNames, vehicleFrame, type UnitPalette } from '../world/pixel/unitArt';
 import { registerCanvas, registerStrip, registerUnitAnims, textureKeys } from '../world/textureFactory';
 import { registerAmbientTextures } from '../world/ambient/ambientTextures';
@@ -64,16 +66,24 @@ export class BootScene extends Phaser.Scene {
       secondary: hexToNumber(faction.palette.secondary),
       accent: hexToNumber(faction.palette.accent),
     };
-    (['melee', 'ranged'] as const).forEach((role) => {
-      bodyTypes.forEach((body, variant) => {
-        const key = textureKeys.unit(faction.id, role, variant);
-        registerStrip(this, key, drawPersonStrip(faction.id, role, palette, body), personFrame.width, unitFrameNames);
+    troopKinds.forEach((kind) => {
+      const role = kindRole(kind);
+      const { look, prop, swapShirt, bodies } = resolveLook(faction, kind, role);
+      if (role === 'tank') {
+        const key = textureKeys.unit(faction.id, kind);
+        registerStrip(this, key, drawVehicleStrip(faction.id, palette, look.vehicle), vehicleFrame.width, unitFrameNames);
+        registerUnitAnims(this, key);
+        return;
+      }
+      const shirt = swapShirt ? { ...palette, primary: palette.secondary, secondary: palette.primary } : palette;
+      // Cada variante tiene su textura; las tropas de cuerpo fijo reparten solo los suyos.
+      bodyTypes.forEach((_body, variant) => {
+        const body = bodyTypes[bodies ? bodies[variant % bodies.length] : variant];
+        const key = textureKeys.unit(faction.id, kind, variant);
+        registerStrip(this, key, drawTroopStrip(look, prop, shirt, body), personFrame.width, unitFrameNames);
         registerUnitAnims(this, key);
       });
     });
-    const tankKey = textureKeys.unit(faction.id, 'tank');
-    registerStrip(this, tankKey, drawVehicleStrip(faction.id, palette), vehicleFrame.width, unitFrameNames);
-    registerUnitAnims(this, tankKey);
 
     const base = drawBaseArt(palette.primary, palette.accent);
     registerCanvas(this, textureKeys.base(faction.id), base.canvas).customData = { anchor: base.anchor };

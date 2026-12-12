@@ -48,6 +48,20 @@ export const unitTraits: Record<string, UnitTraits> = {
   tanqueDeAsalto: { armor: 0.85 },
   seguridadPrivada: { armor: 0.9 },
   camionDeLogistica: { armor: 1.15 },
+  // M3 (GDD §6.4)
+  camioneroDelGremio: { armor: 0.8, onHit: { stat: 'speed', mult: 0.7, seconds: 2, radius: 0 } },
+  murgueroDelBombo: { aura: { stat: 'dmg', mult: 1.15, radius: 3 } },
+  ambulanciaDeLaObraSocial: { healOnAttack: { amount: 14, radius: 3.5 } },
+  estudianteDeLaToma: { onHit: { stat: 'speed', mult: 0.65, seconds: 2, radius: 0 } },
+  topadoraDeLaFabrica: { splash: { radius: 1.3, ratio: 0.5 }, armor: 0.85 },
+  consultorExterno: { onHit: { stat: 'speed', mult: 0.7, seconds: 3, radius: 1.2 } },
+  cuatroPorCuatroBlindada: { armor: 0.85 },
+  grupoAntidisturbios: { armor: 0.65 },
+  artilleroDeMortero: { splash: { radius: 1.5, ratio: 0.6 } },
+  blindadoDeEscolta: { armor: 0.85, aura: { stat: 'taken', mult: 0.88, radius: 3 } },
+  jovenDeLaAgrupacion: { group: { radius: 2.5, perAlly: 0.07, max: 0.35 } },
+  tuiteroDeGuardia: { onHit: { stat: 'taken', mult: 1.15, seconds: 4, radius: 1.5 } },
+  pantallaGiganteMovil: { aura: { stat: 'speed', mult: 1.2, radius: 3.5 } },
 };
 
 export const traitsOf = (defId: string): UnitTraits => unitTraits[defId] ?? {};

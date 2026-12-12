@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { Team } from '../core/gameState';
 import type { Activity, CombatRole } from '../units/battleSim';
+import type { TroopKind } from '../units/troops';
 import type { WorldEntity } from './entity';
 import { HpTrail, hpTrailColor } from './hpTrail';
 import { personFootY } from './pixel/personArt';
@@ -11,6 +12,8 @@ export interface UnitViewConfig {
   id: string;
   defId: string;
   role: CombatRole;
+  /** Qué tropa es (elige el dibujo: las de M3 tienen el suyo). */
+  kind: TroopKind;
   team: Team;
   factionId: string;
   x: number;
@@ -53,7 +56,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.team = config.team;
     this.role = config.role;
     this.reducedMotion = config.reducedMotion;
-    this.textureKey = textureKeys.unit(config.factionId, config.role, config.role === 'tank' ? 0 : config.variant);
+    this.textureKey = textureKeys.unit(config.factionId, config.kind, config.role === 'tank' ? 0 : config.variant);
     const vehicle = config.role === 'tank';
     const frame = vehicle ? vehicleFrame : personFrame;
     this.halfWidth = (vehicle ? 16 : 6) * pixelScale;

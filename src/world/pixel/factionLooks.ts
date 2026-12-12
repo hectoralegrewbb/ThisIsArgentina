@@ -1,9 +1,9 @@
 import type { FactionId } from '../../factions';
 
-export type Headgear = 'hair' | 'bandana' | 'cap' | 'helmet' | 'beret';
+export type Headgear = 'hair' | 'bandana' | 'cap' | 'helmet' | 'beret' | 'galera' | 'headphones';
 export type MeleeProp = 'fist' | 'sign' | 'baton' | 'shield';
 export type RangedProp = 'flag' | 'megaphone' | 'briefcase' | 'rifle' | 'mic';
-export type Vehicle = 'bus' | 'truck' | 'tank' | 'van';
+export type Vehicle = 'bus' | 'truck' | 'tank' | 'van' | 'ambulance' | 'bulldozer' | 'suv' | 'apc' | 'screen';
 
 /** Silueta de cada facción: lo que la distingue a simple vista además del color. */
 export interface FactionLook {

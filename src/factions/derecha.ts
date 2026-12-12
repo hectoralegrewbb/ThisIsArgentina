@@ -18,6 +18,11 @@ export const derecha: FactionDef = {
     tank: makeUnit('tank', 'tanqueDeAsalto', 'Tanque de Asalto', 'Lento, mucha armadura', { hp: 600, dmg: 40, speed: 0.5, buildTime: 32 }),
     structure: buildings[0],
   },
+  extras: {
+    melee: makeUnit('melee', 'grupoAntidisturbios', 'Grupo Antidisturbios', 'Escudo de línea: recibe 35% menos de daño', { hp: 210, dmg: 9, speed: 0.9, cost: 75, buildTime: 11 }),
+    ranged: makeUnit('ranged', 'artilleroDeMortero', 'Artillero de Mortero', 'Fuego indirecto con daño en área, el de más alcance del juego', { hp: 60, dmg: 20, range: 7, speed: 0.7, cost: 100, buildTime: 15 }),
+    tank: makeUnit('tank', 'blindadoDeEscolta', 'Blindado de Escolta', 'Escolta: los aliados cerca reciben 12% menos de daño', { hp: 480, dmg: 20, range: 3, speed: 0.75, cost: 165, buildTime: 26 }),
+  },
   motto: '"Primero, el orden." Lentos, blindados y de fuego pesado.',
   aiMix: { melee: 0.45, ranged: 0.3, tank: 0.25 },
   buildings,

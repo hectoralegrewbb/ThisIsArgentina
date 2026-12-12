@@ -17,7 +17,7 @@ const touchHelp: Array<[string, string]> = [
 const pointerHelp: Array<[string, string]> = [
   ['Clic / arrastrar', 'elige una tropa o un grupo (Shift suma)'],
   ['Clic derecho', 'mueve, ataca o repara según lo que haya debajo'],
-  ['U · I · O · C', 'producir unidades y construir'],
+  ['U I O · J K L · C V N', 'producir tropas (las de J K L se abren con el nivel) y construir'],
   ['M A D G P R B S', 'órdenes; Q W E habilidades; T mejoras'],
   ['Ctrl+1..9 / 1..9', 'arma y llama grupos'],
   ['Flechas / borde', 'mueven la cámara; Esc pausa'],

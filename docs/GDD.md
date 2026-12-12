@@ -91,7 +91,7 @@ Cada facción suma **una tropa terrestre, una de distancia y un blindado**. Se m
 | Unidad | Rol | Vida | Daño | Rango | Vel. | Costo | Tiempo | Pasiva |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Camionero del Gremio | terrestre | 200 | 15 | 1 | 0,95 | 90 | 12 | Pecho grande: recibe 20% menos de daño y frena al que golpea |
-| Murguero del Bombo | distancia | 75 | 8 | 3,5 | 1 | 70 | 11 | El bombo arenga: +15% de daño a los aliados cerca |
+| Murguero del Bombo | distancia | 80 | 10 | 3,5 | 1 | 70 | 11 | El bombo arenga: +15% de daño a los aliados cerca |
 | Ambulancia de la Obra Social | blindado | 380 | 10 | 3 | 0,9 | 160 | 24 | Cada vez que actúa cura 14 de vida al aliado más golpeado |
 
 Lore: la columna sindical abre paso, la murga marca el ritmo y la obra social levanta a los caídos.
@@ -102,7 +102,7 @@ Lore: la columna sindical abre paso, la murga marca el ritmo y la obra social le
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Estudiante de la Toma | terrestre | 105 | 10 | 1 | 1,45 | 45 | 7 | Barata y rápida; donde pega, frena al rival |
 | Hondero del Barrio | distancia | 65 | 15 | 5,5 | 1,05 | 70 | 11 | La gomera que más lejos tira de la facción |
-| Topadora de la Fábrica Recuperada | blindado | 560 | 34 | 1,5 | 0,55 | 175 | 28 | Embiste: daño en área alrededor del golpe y blindaje |
+| Topadora de la Fábrica Recuperada | blindado | 520 | 32 | 1,5 | 0,55 | 175 | 28 | Embiste: daño en área alrededor del golpe y blindaje |
 
 Lore: la facultad tomada se mueve rápido, el barrio tira desde lejos y la fábrica que volvió a funcionar pone la topadora.
 
@@ -131,14 +131,14 @@ Lore: la línea de escudos, el mortero que respalda desde atrás y el blindado q
 | Unidad | Rol | Vida | Daño | Rango | Vel. | Costo | Tiempo | Pasiva |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Joven de la Agrupación | terrestre | 115 | 12 | 1 | 1,35 | 50 | 8 | En barra pega más: +7% de daño por aliado cerca |
-| Tuitero de Guardia | distancia | 60 | 9 | 5 | 1 | 65 | 10 | Tendencia: los rivales alrededor del blanco reciben 15% más de daño 4 s |
+| Tuitero de Guardia | distancia | 65 | 12 | 5 | 1 | 65 | 10 | Tendencia: los rivales alrededor del blanco reciben 15% más de daño 4 s |
 | Pantalla Gigante Móvil | blindado | 420 | 20 | 3 | 0,8 | 160 | 24 | La transmisión contagia: aliados cerca 20% más rápidos |
 
 Lore: la juventud militante, la guardia en redes y el acto transmitido en pantalla grande.
 
 #### Balance
 
-- Con la fórmula de eficiencia, cada unidad nueva queda entre 0,6 y 1,5 veces el promedio de su rol, contando sus pasivas (el blindaje suma vida efectiva; curas, auras y debuffs suman como daño de apoyo). Un test lo verifica.
+- Con la fórmula de eficiencia, cada unidad nueva queda entre 0,6 y 1,5 veces el promedio de su rol, contando sus pasivas (el blindaje suma vida efectiva; curas, auras y debuffs suman como daño de apoyo; velocidad y alcance pesan poco). Un test lo verifica.
 - Las unidades de apoyo (Murguero, Ambulancia, Tuitero, Pantalla) pegan poco solas y rinden en grupo, para premiar armar ejércitos mixtos.
 - La IA también las produce, según la mezcla de cada facción y su nivel.
 

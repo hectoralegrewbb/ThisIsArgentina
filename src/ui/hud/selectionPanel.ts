@@ -75,14 +75,14 @@ export function createSelectionPanel(ctx: HudContext): HudComponent {
   const renderSingle = (unit: SelectedUnit): void => {
     const found = findUnitDef(unit.defId);
     if (!found) return renderFaction();
-    const { unit: def, faction } = found;
+    const { unit: def, faction, kind } = found;
     const bar = hpBar(unit.hpRatio);
     const quick = quickStats(def);
     const status = h('p', { class: 'unitPanel__status', text: unit.status });
     const sheet = sheetDetails(def);
     sheet.hidden = true;
     el.dataset.sheet = 'closed';
-    const avatar = h('div', { class: 'avatar avatar--portrait', 'aria-hidden': 'true' }, [unitPortrait(faction.id, def.role)]);
+    const avatar = h('div', { class: 'avatar avatar--portrait', 'aria-hidden': 'true' }, [unitPortrait(faction.id, kind)]);
     avatar.style.setProperty('--avatarColor', faction.palette.primary);
     body.replaceChildren(
       avatar,
@@ -117,7 +117,7 @@ export function createSelectionPanel(ctx: HudContext): HudComponent {
       const bar = hpBar(unit.hpRatio);
       tileBars.push(bar);
       const tile = h('button', { class: 'squad__tile', type: 'button', role: 'listitem', 'aria-label': `${found.unit.name}: dejar solo esta` }, [
-        unitPortrait(found.faction.id, found.unit.role),
+        unitPortrait(found.faction.id, found.kind),
         bar,
       ]);
       attachRipple(tile);

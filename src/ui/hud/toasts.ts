@@ -1,3 +1,4 @@
+import { troopDef, troopKinds, unlockLevel } from '../../units/troops';
 import { h } from '../dom';
 import type { HudComponent, HudContext } from './context';
 
@@ -16,17 +17,19 @@ export function createToasts(ctx: HudContext): HudComponent {
   };
 
   const unsubs = [
-    ctx.events.on('levelUp', ({ level, abilityName }) =>
+    ctx.events.on('levelUp', ({ level, abilityName }) => {
+      const opened = troopKinds.filter((kind) => unlockLevel[kind] === level).map((kind) => troopDef(ctx.faction, kind).name);
       show(
         'toast--level',
         [
           h('span', { class: 'toast__sun', 'aria-hidden': 'true' }),
           h('span', { class: 'toast__eyebrow', text: `¡Nivel ${level}!` }),
           h('strong', { class: 'toast__title', text: `${abilityName} desbloqueada` }),
+          ...(opened.length ? [h('span', { class: 'toast__extra', text: `Nueva tropa: ${opened.join(' y ')}` })] : []),
         ],
-        2800,
-      ),
-    ),
+        opened.length ? 3400 : 2800,
+      );
+    }),
     ctx.events.on('abilityCast', ({ slot }) =>
       show('toast--ability', [h('strong', { text: ctx.faction.abilities[slot]?.name ?? '' })], 1300),
     ),

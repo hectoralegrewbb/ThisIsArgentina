@@ -18,6 +18,11 @@ export const zurdos: FactionDef = {
     tank: makeUnit('tank', 'camionDeLogistica', 'Camión de Logística Blindado', 'Rápido, poca armadura', { hp: 300, speed: 1 }),
     structure: buildings[0],
   },
+  extras: {
+    melee: makeUnit('melee', 'estudianteDeLaToma', 'Estudiante de la Toma', 'Barata y rápida; donde pega, frena al rival', { hp: 105, dmg: 10, speed: 1.45, cost: 45, buildTime: 7 }),
+    ranged: makeUnit('ranged', 'honderoDelBarrio', 'Hondero del Barrio', 'La gomera que más lejos tira de la facción', { hp: 65, dmg: 15, range: 5.5, speed: 1.05, cost: 70, buildTime: 11 }),
+    tank: makeUnit('tank', 'topadoraDeLaFabrica', 'Topadora de la Fábrica Recuperada', 'Embiste: daño en área alrededor del golpe y blindaje', { hp: 520, dmg: 32, range: 1.5, speed: 0.55, cost: 175, buildTime: 28 }),
+  },
   motto: '"Si no hay pan, hay piquete." Rápidos, en grupo y cortando todo.',
   aiMix: { melee: 0.5, ranged: 0.35, tank: 0.15 },
   buildings,

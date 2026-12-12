@@ -5,7 +5,7 @@ import { PixelCanvas } from './pixelCanvas';
  * Proyectiles e íconos chiquitos con color propio (no se tiñen):
  * cada facción tira algo que cuenta su historia (monedas, gomas, volantes, señal...).
  */
-export type WeaponTexture = 'ammoCoin' | 'ammoBill' | 'ammoTire' | 'ammoShell' | 'ammoTracer' | 'ammoFlyer' | 'ammoDrop' | 'ammoNote' | 'ammoWave';
+export type WeaponTexture = 'ammoCoin' | 'ammoBill' | 'ammoTire' | 'ammoShell' | 'ammoTracer' | 'ammoFlyer' | 'ammoDrop' | 'ammoNote' | 'ammoWave' | 'ammoStone' | 'ammoBubble' | 'ammoChart';
 
 export type StatusIcon = 'iconWrench' | 'iconAlert' | 'iconStar' | 'iconFlame' | 'iconHammer';
 
@@ -44,6 +44,17 @@ export const weaponTextures: Record<WeaponTexture, () => PixelCanvas> = {
       .outline(ink),
   ammoDrop: () => new PixelCanvas(4, 5).rect(1, 0, 2, 5, 0x9fd4ff).rect(0, 2, 4, 3, 0x9fd4ff).set(1, 2, white),
   ammoNote: () => new PixelCanvas(6, 8).rect(4, 0, 1, 6, white).rect(4, 0, 2, 1, white).ellipse(2, 6, 2, 1.4, white).outline(ink),
+  ammoStone: () => new PixelCanvas(5, 4).rect(1, 0, 3, 4, 0x8a8f99).rect(0, 1, 5, 2, 0x8a8f99).set(1, 1, 0xc8ccd6).set(3, 3, 0x5b6170).outline(ink),
+  ammoBubble: () =>
+    new PixelCanvas(8, 7)
+      .rect(0, 0, 8, 5, white)
+      .rect(1, 5, 2, 1, white)
+      .set(1, 6, white)
+      .rect(2, 2, 1, 1, 0x4f7df0)
+      .rect(4, 2, 1, 1, 0x4f7df0)
+      .rect(6, 2, 1, 1, 0x4f7df0)
+      .outline(ink),
+  ammoChart: () => new PixelCanvas(7, 7).rect(0, 0, 7, 7, 0xf4f1e8).rect(1, 4, 1, 2, 0xe2453c).rect(3, 3, 1, 3, 0xe2453c).rect(5, 1, 1, 5, 0x5aa65a).outline(ink),
   ammoWave: () => new PixelCanvas(5, 11).rect(0, 0, 2, 1, white).rect(2, 1, 1, 2, white).rect(3, 3, 1, 5, white).rect(2, 8, 1, 2, white).rect(0, 10, 2, 1, white),
 };
 
