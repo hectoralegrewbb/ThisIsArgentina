@@ -5,6 +5,7 @@ import type { PropKind } from '../maps/types';
 import { drawDot, drawMarkerArrow, drawMarkerCross, drawMarkerRing, drawPaper, drawProjectile, drawSelectionRing, drawShadow, drawShieldBubble, drawSpark } from '../world/pixel/fxArt';
 import { drawBarricadeArt, drawBaseArt, drawOutpostArt, drawPointFlag, drawProp } from '../world/pixel/mapArt';
 import { PixelCanvas } from '../world/pixel/pixelCanvas';
+import { statusIcons, weaponTextures } from '../world/pixel/weaponArt';
 import { preloadFxSprites, registerFxAnims } from '../world/fxSprites';
 import { drawPersonStrip, drawVehicleStrip, personFrame, unitFrameNames, vehicleFrame, type UnitPalette } from '../world/pixel/unitArt';
 import { registerCanvas, registerStrip, registerUnitAnims, textureKeys } from '../world/textureFactory';
@@ -50,6 +51,7 @@ export class BootScene extends Phaser.Scene {
     registerCanvas(this, textureKeys.shadowLarge, drawShadow(30));
     registerCanvas(this, textureKeys.ringSmall, drawSelectionRing(20));
     registerCanvas(this, textureKeys.ringLarge, drawSelectionRing(36));
+    Object.entries({ ...weaponTextures, ...statusIcons }).forEach(([key, draw]) => registerCanvas(this, key, draw()));
   }
 
   private makeFaction(faction: FactionDef): void {
