@@ -11,9 +11,9 @@
   bottom: calc(100% + 12px);
   z-index: 5;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  width: min(calc(100vw - 2 * var(--edge)), 340px);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: min(calc(100vw - 2 * var(--edge)), 432px);
   padding: 10px;
   background: linear-gradient(180deg, var(--panelTop) 0 50%, var(--panelBottom) 50% 100%);
   box-shadow: var(--pixelFrame), var(--pixelBevel), var(--pixelDrop);
@@ -39,9 +39,9 @@
   grid-template-columns: auto 1fr;
   grid-template-rows: auto auto;
   align-items: center;
-  column-gap: 8px;
+  column-gap: 6px;
   min-height: 56px;
-  padding: 6px 10px;
+  padding: 6px 6px 6px 4px;
   border: 0;
   color: var(--text);
   font: inherit;
@@ -75,8 +75,70 @@
 }
 
 .trayOption__name {
+  display: -webkit-box;
+  overflow: hidden;
   font-weight: 700;
   line-height: 1.1;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+/* Retrato pixel de la tropa en lugar del ícono genérico. */
+.trayOption__icon--portrait {
+  display: grid;
+  place-items: end center;
+  width: 28px;
+  height: 36px;
+}
+
+.trayOption__icon--portrait .portrait {
+  width: 100%;
+  max-height: 100%;
+  margin: 0;
+  image-rendering: pixelated;
+}
+
+.trayOption__icon--portrait .portrait--tall {
+  width: 78%;
+}
+
+/* Tropas nuevas: con candado hasta su nivel. */
+.trayOption__lock {
+  display: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--textDim);
+}
+
+.trayOption__lock .pixelSvg {
+  width: 12px;
+  height: 12px;
+}
+
+.trayOption.is-locked .trayOption__cost {
+  display: none;
+}
+
+.trayOption.is-locked .trayOption__lock {
+  display: flex;
+}
+
+.trayOption.is-locked .trayOption__icon--portrait {
+  filter: brightness(0) opacity(0.55);
+}
+
+.trayOption.is-unlocked {
+  animation: trayUnlock 700ms var(--easeOutBack);
+}
+
+@keyframes trayUnlock {
+  0% {
+    transform: scale(0.9);
+    filter: brightness(2);
+  }
+  60% {
+    transform: scale(1.06);
+  }
 }
 
 .trayOption__cost {
@@ -112,7 +174,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .trayOption.is-discounted .trayOption__cost {
+  .trayOption.is-discounted .trayOption__cost,
+  .trayOption.is-unlocked {
     animation: none;
   }
 }

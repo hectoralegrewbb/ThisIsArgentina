@@ -4,7 +4,7 @@ import { matchRules, type Difficulty } from '../match/rules';
 import { offerFor, roman, shopBonuses, upgradeById, type UpgradeId } from '../match/shop';
 import { dailyChallenge, dailyMet, dayKey, recordDaily } from '../match/dailyChallenge';
 import { getChapter } from '../story/chapters';
-import type { CombatRole } from '../units/battleSim';
+import { isUnlocked, troopDef, unlockLevel, type TroopKind } from '../units/troops';
 import type { EventBus, GameEvents } from './events';
 import { GameClock } from './gameClock';
 import {
@@ -93,10 +93,14 @@ export class GameActions {
   }
 
   /** Paga y encola una unidad en el Centro de Mando (la población se reserva ya). */
-  produce(role: CombatRole): boolean {
+  produce(kind: TroopKind): boolean {
     const state = this.store.getState();
     if (!isPlaying(state)) return false;
-    const unit = getFaction(state.factionId).units[role];
+    const unit = troopDef(getFaction(state.factionId), kind);
+    if (!isUnlocked(kind, state.level)) {
+      this.deny(`${unit.name}: se abre en el nivel ${unlockLevel[kind]}`);
+      return false;
+    }
     if (state.production.queue.length >= matchRules.queueLimit) {
       this.deny('La cola está llena');
       return false;
@@ -111,9 +115,9 @@ export class GameActions {
       this.deny(`Necesitás ${cost} de Influencia`);
       return false;
     }
-    this.store.setState({ ...patch, population: state.population + 1, production: { ...state.production, queue: [...state.production.queue, role] } });
+    this.store.setState({ ...patch, population: state.population + 1, production: { ...state.production, queue: [...state.production.queue, kind] } });
     this.haptics.play('confirm');
-    this.events.emit('productionQueued', { role });
+    this.events.emit('productionQueued', { kind });
     return true;
   }
 

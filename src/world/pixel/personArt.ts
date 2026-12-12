@@ -1,5 +1,7 @@
 import { factionLooks, ink, skinTones, type FactionLook } from './factionLooks';
 import { PixelCanvas, shade, type Rgb } from './pixelCanvas';
+import { drawBackProp, drawBigShield, drawExtraHeadgear, drawFrontProp, drawGroundProp } from './troopProps';
+import type { TroopProp } from './troopLooks';
 import { personFrame, poses, unitFrameNames, type Pose, type UnitPalette } from './unitArt';
 
 /**
@@ -34,10 +36,15 @@ export const personFootY = 25;
 /** Tira horizontal con los frames de una persona con un cuerpo dado. */
 export function drawPersonStrip(factionId: keyof typeof factionLooks, role: 'melee' | 'ranged', palette: UnitPalette, body: BodyType = bodyTypes[0]): PixelCanvas {
   const look = factionLooks[factionId];
+  return drawTroopStrip(look, role === 'melee' ? look.meleeProp : look.rangedProp, palette, body);
+}
+
+/** Igual que drawPersonStrip pero con look y prop elegidos (las tropas de M3 traen los suyos). */
+export function drawTroopStrip(look: FactionLook, prop: TroopProp, palette: UnitPalette, body: BodyType = bodyTypes[0]): PixelCanvas {
   const strip = new PixelCanvas(personFrame.width * unitFrameNames.length, personFrame.height);
   unitFrameNames.forEach((name, i) => {
     const frame = new PixelCanvas(personFrame.width, personFrame.height);
-    drawPerson(frame, look, role, palette, poses[name], body);
+    drawPerson(frame, look, prop, palette, poses[name], body);
     frame.outline(ink);
     strip.stamp(frame, i * personFrame.width, 0);
   });
@@ -45,7 +52,7 @@ export function drawPersonStrip(factionId: keyof typeof factionLooks, role: 'mel
 }
 
 /** Piernas en el lienzo final (largas o cortas según el cuerpo) y el resto encima, corrido hacia arriba o abajo. */
-function drawPerson(pc: PixelCanvas, look: FactionLook, role: 'melee' | 'ranged', palette: UnitPalette, pose: Pose, body: BodyType): void {
+function drawPerson(pc: PixelCanvas, look: FactionLook, prop: TroopProp, palette: UnitPalette, pose: Pose, body: BodyType): void {
   const top = personFootY - 23 - body.rise;
   const legTop = top + 19;
   const w = body.wide;
@@ -57,22 +64,23 @@ function drawPerson(pc: PixelCanvas, look: FactionLook, role: 'melee' | 'ranged'
     pc.set(x + step + 1, legTop, shade(look.pants, -0.25));
   });
   const upper = new PixelCanvas(personFrame.width, 26);
-  drawUpperBody(upper, look, role, palette, pose, body);
+  drawUpperBody(upper, look, prop, palette, pose, body);
+  drawGroundProp(upper, prop, pose, body.wide);
   pc.stamp(upper, 0, top);
 }
 
-function drawUpperBody(pc: PixelCanvas, look: FactionLook, role: 'melee' | 'ranged', palette: UnitPalette, pose: Pose, body: BodyType): void {
+function drawUpperBody(pc: PixelCanvas, look: FactionLook, prop: TroopProp, palette: UnitPalette, pose: Pose, body: BodyType): void {
   const b = pose.bob;
   const w = body.wide;
   const skin = skinTones[body.skin % skinTones.length];
   const shirt = palette.primary;
   const shirtDark = shade(shirt, -0.28);
   const skinDark = shade(skin, -0.2);
-  const prop = role === 'melee' ? look.meleeProp : look.rangedProp;
 
   // prop detrás del cuerpo
   if (prop === 'flag') drawFlag(pc, palette, b, pose.wave, w);
   if (prop === 'sign') drawSign(pc, palette, b, pose.arm === 'forward' ? 2 : 0, w);
+  drawBackProp(pc, prop, palette, b, w);
   if (body.female) drawLongHair(pc, look, b);
 
   // brazo de atrás
@@ -94,10 +102,11 @@ function drawUpperBody(pc: PixelCanvas, look: FactionLook, role: 'melee' | 'rang
   pc.set(13, 8 + b, ink);
   if (body.female) pc.set(14, 7 + b, ink).set(13, 10 + b, 0xc8565a);
   else pc.set(14, 10 + b, skinDark);
-  drawHeadgear(pc, look, palette, b, body.female);
+  if (!drawExtraHeadgear(pc, look, palette, b)) drawHeadgear(pc, look, palette, b, body.female);
 
   // brazo de adelante y prop en la mano
-  drawFrontArm(pc, pose, b, shirt, skin, prop, w);
+  if (prop === 'bigShield') drawBigShield(pc, b, (pose.arm === 'forward' ? 1 : 0) + w);
+  else if (!drawFrontProp(pc, prop, pose, b, shirt, skin, palette, w)) drawFrontArm(pc, pose, b, shirt, skin, prop, w);
   if (prop === 'shield') drawShield(pc, b, (pose.arm === 'forward' ? 1 : 0) + w);
 }
 

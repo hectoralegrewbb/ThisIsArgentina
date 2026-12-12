@@ -2,7 +2,7 @@ import { basePopulationCap, noUpgrades, type OwnedUpgrades } from '../match/shop
 import type { AbilityDef, FactionId } from '../factions';
 import type { Difficulty } from '../match/rules';
 import { matchRules } from '../match/rules';
-import type { CombatRole } from '../units/battleSim';
+import type { TroopKind } from '../units/troops';
 import type { TargetedOrderKind } from '../units/orders';
 import type { UnitRole } from '../units/types';
 import { computeLevel } from './progression';
@@ -71,7 +71,7 @@ export interface PlacementSnapshot {
 }
 
 export interface ProductionSnapshot {
-  queue: CombatRole[];
+  queue: TroopKind[];
   /** 0..1 de la primera de la cola. */
   progress: number;
   /** Cuántos edificios más se pueden levantar (máximo por partida menos los que hay). */

@@ -683,8 +683,14 @@ body[data-input='touch'] .hud__joystick {
 }
 
 .toast__eyebrow,
-.toast__title {
+.toast__title,
+.toast__extra {
   position: relative;
+}
+
+.toast__extra {
+  font-size: var(--textXs);
+  font-weight: 700;
 }
 
 .toast__eyebrow {

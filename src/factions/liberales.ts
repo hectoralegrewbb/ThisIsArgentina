@@ -18,6 +18,11 @@ export const liberales: FactionDef = {
     tank: makeUnit('tank', 'tanqueDeInversion', 'Tanque de Inversión', 'Más caro, más daño', { cost: 180, dmg: 40 }),
     structure: buildings[0],
   },
+  extras: {
+    melee: makeUnit('melee', 'repartidorDeApp', 'Repartidor de App', 'La tropa más rápida del juego y la más barata', { hp: 85, dmg: 10, speed: 1.75, cost: 40, buildTime: 6 }),
+    ranged: makeUnit('ranged', 'consultorExterno', 'Consultor Externo', 'Recorte de presupuesto: frena a los rivales alrededor del blanco', { hp: 60, dmg: 24, range: 5, speed: 0.9, cost: 95, buildTime: 13 }),
+    tank: makeUnit('tank', 'cuatroPorCuatroBlindada', '4x4 Blindada de Country', 'Rápida y blindada: recibe 15% menos de daño', { hp: 340, dmg: 26, range: 3, speed: 1.25, cost: 150, buildTime: 20 }),
+  },
   motto: '"El mercado se autorregula." Caros, eficientes y con plata extra.',
   aiMix: { melee: 0.35, ranged: 0.35, tank: 0.3 },
   buildings,

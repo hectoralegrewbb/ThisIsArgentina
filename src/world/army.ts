@@ -7,6 +7,7 @@ import type { FactionDef } from '../factions';
 import type { GridPoint } from '../maps/types';
 import type { Footprint } from '../maps/layout';
 import { BattleSim, type CombatRole, type SimEvent, type SimUnit } from '../units/battleSim';
+import { kindRole, kindsOfRole, troopDef, type TroopKind } from '../units/troops';
 import type { BuffStat } from '../units/traits';
 import type { UnitDef } from '../units/types';
 import { describeOrder, type Order, type OrderKind } from '../units/orders';
@@ -17,7 +18,7 @@ import { StructureView } from './structureView';
 import { UnitView } from './unitView';
 import { pixelScale } from './textureFactory';
 import { WeaponFx } from './weaponFx';
-import { shotFor, structureShot, weaponKits } from './weaponStyles';
+import { shotFor, structureShot, swingFor } from './weaponStyles';
 import type { WorldFx } from './worldFx';
 
 export interface ArmyConfig {
@@ -75,7 +76,7 @@ export class Army {
   private readonly structures = new Map<string, StructureView>();
   private readonly temporary = new Set<string>();
   /** Definiciones mejoradas por nivel (N2 unidad básica, N3 tanque). */
-  private readonly defs: Record<Team, Partial<Record<CombatRole, UnitDef>>> = { player: {}, enemy: {} };
+  private readonly defs: Record<Team, Partial<Record<TroopKind, UnitDef>>> = { player: {}, enemy: {} };
   private counter = 0;
   /** Último aviso de "reparado" por edificio (varias unidades terminan juntas). */
   private readonly repairedAt = new Map<string, number>();
@@ -92,23 +93,25 @@ export class Army {
     this.weapons = new WeaponFx(scene, config.fx, config.reducedMotion);
   }
 
-  /** Definición vigente de un rol (con las mejoras de nivel). */
-  unitDef(team: Team, role: CombatRole): UnitDef {
-    return this.defs[team][role] ?? this.config.factions[team].units[role];
+  /** Definición vigente de una tropa (con las mejoras de nivel). */
+  unitDef(team: Team, kind: TroopKind): UnitDef {
+    return this.defs[team][kind] ?? troopDef(this.config.factions[team], kind);
   }
 
-  spawn(team: Team, role: CombatRole, pos: GridPoint, order?: Order, elite = 1): UnitView {
+  spawn(team: Team, kind: TroopKind, pos: GridPoint, order?: Order, elite = 1): UnitView {
     const faction = this.config.factions[team];
     this.counter += 1;
     const id = `${team}-${this.counter}`;
-    const base = this.unitDef(team, role);
+    const role = kindRole(kind);
+    const base = this.unitDef(team, kind);
     const def = elite === 1 ? base : { ...base, hp: Math.round(base.hp * elite), dmg: Math.round(base.dmg * elite) };
     const sim = this.sim.addUnit({ id, team, def, pos, order });
     const p = gridToWorld(sim.pos.col, sim.pos.row);
     const view = new UnitView(this.scene, {
       id,
-      defId: faction.units[role].id,
+      defId: base.id,
       role,
+      kind,
       team,
       factionId: faction.id,
       x: p.x,
@@ -122,7 +125,7 @@ export class Army {
   }
 
   /** Refuerzo de habilidad: aparece con un salto, se va solo y no ocupa población. */
-  spawnTemporary(team: Team, role: CombatRole, anchor: GridPoint, seconds: number, elite = 1): UnitView {
+  spawnTemporary(team: Team, role: TroopKind, anchor: GridPoint, seconds: number, elite = 1): UnitView {
     const view = this.spawn(team, role, anchor, { kind: 'guard', anchor }, elite);
     this.temporary.add(view.unitId);
     view.popIn();
@@ -144,9 +147,11 @@ export class Army {
 
   /** Mejora de nivel para un rol: las que nacen y las que ya están en el mapa. */
   upgradeRole(team: Team, role: CombatRole, hpMult: number, dmgMult: number): void {
-    const def = this.unitDef(team, role);
-    this.defs[team][role] = { ...def, hp: Math.round(def.hp * hpMult), dmg: Math.round(def.dmg * dmgMult) };
-    this.sim.upgrade(team, def.id, hpMult, dmgMult);
+    kindsOfRole(role).forEach((kind) => {
+      const def = this.unitDef(team, kind);
+      this.defs[team][kind] = { ...def, hp: Math.round(def.hp * hpMult), dmg: Math.round(def.dmg * dmgMult) };
+      this.sim.upgrade(team, def.id, hpMult, dmgMult);
+    });
     this.views.forEach((view) => {
       if (view.team !== team || view.role !== role) return;
       view.showBuff(true, 0xf6c445);
@@ -386,10 +391,10 @@ export class Army {
     const aim = target.isStructure ? target.bodyCenter : { x: target.x, y: target.y - 24 };
     const factionId = this.config.factions[attacker.team].id;
     if (attacker instanceof UnitView) {
-      const style = ranged ? shotFor(factionId, attacker.role) : null;
+      const style = ranged ? shotFor(factionId, attacker.role, attacker.defId) : null;
       attacker.attack(style ? style.recoil : 3);
       if (!style) {
-        const swing = weaponKits[factionId].melee;
+        const swing = swingFor(factionId, attacker.defId);
         this.scene.time.delayedCall(90, () => target.active && this.weapons.strike(swing, aim, attacker.facing, tint));
         this.cue('swing', attacker.x, attacker.y);
         return;

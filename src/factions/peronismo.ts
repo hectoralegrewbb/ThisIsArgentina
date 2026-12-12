@@ -18,6 +18,11 @@ export const peronismo: FactionDef = {
     tank: makeUnit('tank', 'colectivoBlindado', 'Colectivo Blindado', 'Transporte con cañón de agua', { dmg: 35 }),
     structure: buildings[0],
   },
+  extras: {
+    melee: makeUnit('melee', 'camioneroDelGremio', 'Camionero del Gremio', 'Pecho grande: recibe 20% menos de daño y frena al que golpea', { hp: 200, dmg: 15, speed: 0.95, cost: 90, buildTime: 12 }),
+    ranged: makeUnit('ranged', 'murgueroDelBombo', 'Murguero del Bombo', 'El bombo arenga: +15% de daño a los aliados cerca', { hp: 80, dmg: 10, range: 3.5, speed: 1, cost: 70, buildTime: 11 }),
+    tank: makeUnit('tank', 'ambulanciaDeLaObraSocial', 'Ambulancia de la Obra Social', 'Cada vez que actúa cura 14 de vida al aliado más golpeado', { hp: 380, dmg: 10, range: 3, speed: 0.9, cost: 160, buildTime: 24 }),
+  },
   motto: '"La organización vence al tiempo." Muchos, juntos y curándose en la Unidad Básica.',
   aiMix: { melee: 0.6, ranged: 0.25, tank: 0.15 },
   buildings,

@@ -57,7 +57,10 @@ test.describe('HUD responsive', () => {
     await hud.locator('.action--primary').click();
     const tray = hud.locator('.productionTray');
     await expect(tray).toBeVisible();
-    await expect(tray.locator('.trayOption')).toHaveCount(6);
+    await expect(tray.locator('.trayOption')).toHaveCount(9);
+    // Las tropas nuevas arrancan con candado y dicen en qué nivel se abren.
+    await expect(tray.locator('.trayOption[data-key="J"]')).toHaveClass(/is-locked/);
+    await expect(tray.locator('.trayOption[data-key="L"] .trayOption__lock')).toContainText('Nivel 2');
     const trayProblems = await page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>('.trayOption'))
         .map((el) => ({ label: el.getAttribute('aria-label'), rect: el.getBoundingClientRect() }))
@@ -65,6 +68,9 @@ test.describe('HUD responsive', () => {
         .map(({ label }) => label),
     );
     expect(trayProblems).toEqual([]);
+    await tray.locator('.trayOption[data-key="J"]').click();
+    await expect(hud.locator('.toast--denied')).toContainText('se abre en el nivel 1');
+    await testInfo.attach(`tray-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     await tray.locator('.trayOption[data-key="U"]').click();
     await expect.poll(population).toBe(before + 1);
     await expect(hud.locator('.action__badge--queue')).toHaveText('1');

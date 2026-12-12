@@ -3,6 +3,7 @@ import type { UpgradeId } from './shop';
 import type { GridPoint } from '../maps/types';
 import { distance, type CombatRole } from '../units/battleSim';
 import type { DifficultyProfile } from './rules';
+import { isUnlocked } from '../units/troops';
 
 export interface AiUnit {
   id: string;
@@ -21,6 +22,10 @@ export interface AiWorld {
   populationCap: number;
   queueLength: number;
   costs: Record<CombatRole, number>;
+  /** Precio de las tropas nuevas de M3 (si faltan, la IA no las produce). */
+  altCosts?: Record<CombatRole, number>;
+  /** Nivel de la facción: abre las tropas nuevas. */
+  level?: number;
   structureCost: number;
   canBuild: boolean;
   structures: number;
@@ -42,7 +47,7 @@ export interface AiWorld {
 }
 
 export type AiCommand =
-  | { type: 'produce'; role: CombatRole }
+  | { type: 'produce'; role: CombatRole; alt?: true }
   | { type: 'build' }
   | { type: 'cast'; slot: number }
   | { type: 'upgrade'; id: UpgradeId }
@@ -75,6 +80,8 @@ export class EnemyAi {
   private squads = new Map<number, string[]>();
   /** Los que fueron a la Casa Rosada: no se los distrae mientras sigan vivos. */
   private holders: string[] = [];
+  /** Cuántas veces eligió cada rol: alterna entre la tropa de siempre y la nueva. */
+  private madeOf: Record<CombatRole, number> = { melee: 0, ranged: 0, tank: 0 };
 
   constructor(
     private readonly profile: DifficultyProfile,
@@ -109,8 +116,8 @@ export class EnemyAi {
     const budget = { influence: world.influence };
     const produce = this.pickProduction(world, budget.influence);
     if (produce) {
-      commands.push({ type: 'produce', role: produce });
-      budget.influence -= world.costs[produce];
+      commands.push(produce.alt ? { type: 'produce', role: produce.role, alt: true } : { type: 'produce', role: produce.role });
+      budget.influence -= produce.cost;
     }
     if (world.canBuild && world.structures < this.profile.maxStructures && world.time >= this.profile.buildAfter && budget.influence >= world.structureCost) {
       commands.push({ type: 'build' });
@@ -132,7 +139,22 @@ export class EnemyAi {
     return [...commands, ...this.capture(world), ...this.wave(world)];
   }
 
-  private pickProduction(world: AiWorld, influence: number): CombatRole | null {
+  /**
+   * Qué producir: el rol más lejos de su mezcla y, si la tropa nueva de ese rol ya está abierta,
+   * una de cada dos sale de las nuevas (así la IA también juega con ellas).
+   */
+  private pickProduction(world: AiWorld, influence: number): { role: CombatRole; alt: boolean; cost: number } | null {
+    const role = this.pickRole(world, influence);
+    if (!role) return null;
+    const altKind = `${role}Alt` as const;
+    const altCost = world.altCosts?.[role];
+    const wantsAlt = altCost !== undefined && isUnlocked(altKind, world.level ?? 0) && this.madeOf[role] % 2 === 1;
+    this.madeOf[role] += 1;
+    if (wantsAlt && influence >= altCost) return { role, alt: true, cost: altCost };
+    return { role, alt: false, cost: world.costs[role] };
+  }
+
+  private pickRole(world: AiWorld, influence: number): CombatRole | null {
     if (world.queueLength >= 2 || world.population + world.queueLength >= world.populationCap) return null;
     const counts: Record<CombatRole, number> = { melee: 0, ranged: 0, tank: 0 };
     world.units.forEach((unit) => (counts[unit.role] += 1));

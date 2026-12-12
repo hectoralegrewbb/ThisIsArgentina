@@ -1,12 +1,12 @@
 import type { GameActions } from '../core/actions';
 import type { GameState } from '../core/gameState';
 import type { Store } from '../core/store';
-import type { CombatRole } from '../units/battleSim';
+import type { TroopKind } from '../units/troops';
 import { orderInfo, orderKinds, type OrderKind } from '../units/orders';
 
 const orderByKey = new Map<string, OrderKind>(orderKinds.map((kind) => [orderInfo[kind].key.toLowerCase(), kind]));
 const abilityByCode: Record<string, number> = { KeyQ: 0, KeyW: 1, KeyE: 2 };
-const produceByKey: Record<string, CombatRole> = { u: 'melee', i: 'ranged', o: 'tank' };
+const produceByKey: Record<string, TroopKind> = { u: 'melee', i: 'ranged', o: 'tank', j: 'meleeAlt', k: 'rangedAlt', l: 'tankAlt' };
 
 /** Ilumina el botón del HUD que corresponde a la tecla, para que el atajo se "sienta". */
 function pressFeedback(key: string): void {
@@ -18,7 +18,7 @@ function pressFeedback(key: string): void {
 
 /**
  * Atajos de PC estilo RTS:
- * Q/W/E habilidades · U/I/O producir · C construir · M A D G P B S órdenes · Ctrl o Shift + 1..9 arma grupo,
+ * Q/W/E habilidades · U/I/O y J/K/L producir · C construir · M A D G P B S órdenes · Ctrl o Shift + 1..9 arma grupo,
  * 1..9 lo llama (dos veces centra) · Ctrl+A todo el ejército · Esc cancela o suelta
  * · T abre la tienda de mejoras · R repara · Espacio centra · H oculta el HUD · Esc o Pausa pausan
  * · flechas mueven la cámara (las maneja Phaser). En pausa solo responden Esc y Pausa.
@@ -74,6 +74,9 @@ export function bindKeyboard(actions: GameActions, store: Store<GameState>): () 
       case 'u':
       case 'i':
       case 'o':
+      case 'j':
+      case 'k':
+      case 'l':
         pressFeedback(key.toUpperCase());
         actions.produce(produceByKey[key]);
         break;

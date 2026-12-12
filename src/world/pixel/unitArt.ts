@@ -34,15 +34,15 @@ export const poses: Record<UnitFrameName, Pose> = {
 };
 
 /** Tira de frames de un vehículo: ruedas que giran, rebote y disparo. */
-export function drawVehicleStrip(factionId: keyof typeof factionLooks, palette: UnitPalette): PixelCanvas {
-  const look = factionLooks[factionId];
+export function drawVehicleStrip(factionId: keyof typeof factionLooks, palette: UnitPalette, vehicle?: FactionLook['vehicle']): PixelCanvas {
+  const kind = vehicle ?? factionLooks[factionId].vehicle;
   const strip = new PixelCanvas(vehicleFrame.width * unitFrameNames.length, vehicleFrame.height);
   unitFrameNames.forEach((name, i) => {
     const frame = new PixelCanvas(vehicleFrame.width, vehicleFrame.height);
     const pose = poses[name];
     const spin = name.startsWith('walk') ? Number(name.at(-1)) : 0;
     const bob = name.startsWith('idle') ? pose.bob : name === 'attack2' ? 1 : spin % 2;
-    drawVehicle(frame, look.vehicle, palette, bob, spin, name === 'attack1');
+    drawVehicle(frame, kind, palette, bob, spin, name === 'attack1');
     frame.outline(ink);
     strip.stamp(frame, i * vehicleFrame.width, 0);
   });
@@ -75,6 +75,45 @@ function drawVehicle(pc: PixelCanvas, kind: FactionLook['vehicle'], palette: Uni
       pc.rect(12, y - 2, 1, 5, 0x9aa1b0).ellipse(12, y - 3, 3, 1, 0xe8ecf2).set(12, y - 3, palette.accent);
       if (firing) [[15, y - 6], [17, y - 8], [19, y - 6]].forEach(([fx, fy]) => pc.set(fx, fy, palette.accent));
       break;
+    case 'ambulance':
+      pc.rect(3, y + 2, 32, 13, 0xf4f6fb).rect(3, y + 12, 32, 3, 0xc8ccd6).rect(3, y + 8, 32, 2, body);
+      pc.rect(13, y + 3, 2, 6, 0xe2453c).rect(11, y + 5, 6, 2, 0xe2453c);
+      pc.rect(29, y + 4, 5, 4, glass).rect(20, y + 4, 4, 3, glass);
+      pc.rect(16, y, 5, 2, spin % 2 || bob ? 0xe2453c : 0x4f7df0).set(18, y - 1, 0xffffff);
+      if (firing) [[20, y - 4], [23, y - 5], [26, y - 4]].forEach(([fx, fy]) => pc.set(fx, fy, 0x7dff8a));
+      break;
+    case 'bulldozer':
+      pc.rect(4, y + 8, 27, 7, dark).rect(6, y + 6, 23, 3, palette.accent);
+      pc.rect(11, y - 1, 12, 8, body).rect(13, y, 8, 4, glass).rect(11, y - 1, 12, 1, shade(body, 0.3));
+      pc.rect(7, y - 3, 2, 6, 0x3b3b46).set(7, y - 4, 0x8a90a0);
+      pc.line(27, y + 10, 32, y + 8, 0x5b6170);
+      pc.rect(33, y + 3, 4, 13, 0x9aa1b0).rect(33, y + 3, 1, 13, 0xdde7f0).rect(36, y + 3, 1, 13, 0x5b6170);
+      if (firing) pc.set(38, y + 14, 0xd3c4a3).set(39, y + 12, 0xd3c4a3).set(38, y + 10, 0xb9a782);
+      break;
+    case 'suv':
+      pc.rect(4, y + 4, 30, 10, body).rect(4, y + 11, 30, 3, dark).rect(4, y + 8, 30, 1, palette.secondary);
+      pc.rect(8, y, 20, 5, body).rect(10, y + 1, 7, 3, 0x2b3244).rect(19, y + 1, 7, 3, 0x2b3244).set(10, y + 1, 0x5b6a88);
+      pc.rect(34, y + 6, 2, 7, 0x9aa1b0).rect(31, y + 6, 3, 2, 0xfff1a8);
+      pc.rect(17, y - 2, 3, 2, 0x5b6170);
+      if (firing) pc.rect(20, y - 3, 3, 1, 0xfff1a8).set(23, y - 3, 0xf6c445);
+      break;
+    case 'apc':
+      pc.rect(3, y + 5, 32, 10, body).rect(3, y + 12, 32, 3, dark);
+      pc.polygon([{ x: 30, y: y + 5 }, { x: 37, y: y + 9 }, { x: 37, y: y + 15 }, { x: 30, y: y + 15 }], shade(body, -0.12));
+      pc.rect(5, y + 7, 24, 1, palette.secondary).rect(8, y + 9, 3, 2, glass).rect(14, y + 9, 3, 2, glass);
+      pc.rect(13, y + 1, 9, 4, dark).rect(22, y + 2, 9, 1, 0x5b6170).set(15, y, spin % 2 ? 0x4f7df0 : 0xe2453c);
+      if (firing) pc.rect(31, y + 1, 3, 3, 0xfff1a8).set(34, y + 2, 0xf6c445);
+      break;
+    case 'screen': {
+      pc.rect(3, y + 10, 25, 5, dark).rect(27, y + 5, 9, 10, body).rect(31, y + 6, 4, 4, glass);
+      pc.rect(13, y + 6, 2, 4, 0x5b6170);
+      pc.rect(4, y - 5, 21, 12, 0x2b2b38);
+      const lit = firing ? 0xffffff : palette.secondary;
+      pc.rect(5, y - 4, 19, 10, lit);
+      if (!firing) for (let i = 0; i < 4; i += 1) pc.rect(5 + ((i * 5 + spin * 2) % 19), y - 2 + (i % 2) * 3, 3, 2, i % 2 ? palette.primary : palette.accent);
+      pc.set(6, y - 3, 0xe2453c);
+      break;
+    }
     default:
       pc.rect(3, y + 6, 32, 9, dark).rect(5, y + 4, 28, 3, body);
       pc.rect(12, y, 14, 6, body).rect(13, y, 12, 1, shade(body, 0.3));
@@ -85,10 +124,11 @@ function drawVehicle(pc: PixelCanvas, kind: FactionLook['vehicle'], palette: Uni
   }
   // ruedas u orugas
   const wheelY = y + 16;
-  const wheels = kind === 'tank' ? [7, 13, 19, 25, 31] : [9, 28];
+  const tracks = kind === 'tank' || kind === 'bulldozer';
+  const wheels = tracks ? [7, 13, 19, 25, 31] : kind === 'apc' ? [8, 18, 29] : [9, 28];
   wheels.forEach((wx, i) => {
-    pc.ellipse(wx, wheelY, kind === 'tank' ? 2 : 3, 2, 0x2b2f3a);
+    pc.ellipse(wx, wheelY, tracks ? 2 : 3, 2, 0x2b2f3a);
     pc.set(wx + ((spin + i) % 2 ? 1 : -1), wheelY, 0x8a90a0);
   });
-  if (kind === 'tank') pc.rect(4, wheelY - 3, 31, 1, 0x3b3b46);
+  if (tracks) pc.rect(4, wheelY - 3, 31, 1, 0x3b3b46);
 }

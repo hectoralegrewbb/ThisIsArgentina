@@ -81,7 +81,19 @@ describe('acciones', () => {
     expect(after.influence).toBe(before.influence - getFaction('peronismo').units.ranged.cost);
     expect(after.population).toBe(before.population + 1);
     expect(after.production.queue).toEqual(['ranged']);
-    expect(queued).toHaveBeenCalledWith({ role: 'ranged' });
+    expect(queued).toHaveBeenCalledWith({ kind: 'ranged' });
+  });
+
+  it('las tropas nuevas se abren con el nivel', () => {
+    const { actions, store, events } = setup();
+    const onDenied = vi.fn();
+    events.on('denied', onDenied);
+    expect(actions.produce('meleeAlt')).toBe(false);
+    expect(onDenied).toHaveBeenCalledWith({ reason: 'Camionero del Gremio: se abre en el nivel 1' });
+    store.setState({ level: 1 });
+    expect(actions.produce('meleeAlt')).toBe(true);
+    expect(actions.produce('tankAlt')).toBe(false);
+    expect(store.getState().production.queue).toEqual(['meleeAlt']);
   });
 
   it('no produce sin Influencia ni con la cola llena', () => {

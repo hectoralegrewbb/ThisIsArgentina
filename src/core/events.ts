@@ -1,6 +1,6 @@
 import type { Difficulty } from '../match/rules';
 import type { UpgradeId } from '../match/shop';
-import type { CombatRole } from '../units/battleSim';
+import type { TroopKind } from '../units/troops';
 import type { OrderKind } from '../units/orders';
 import type { EndPhase, MatchReason, Team } from './gameState';
 
@@ -9,7 +9,7 @@ export interface GameEvents {
   abilityCast: { abilityId: string; slot: number };
   levelUp: { level: number; abilityName: string };
   /** Se pagó y entró a la cola del Centro de Mando. */
-  productionQueued: { role: CombatRole };
+  productionQueued: { kind: TroopKind };
   /** Se pagó un edificio en un lugar elegido: la escena arranca la obra ahí. */
   buildRequested: { buildingId: string; col: number; row: number };
   /** Botón "Colocar aquí" del HUD (táctil): la escena confirma el lugar marcado. */

@@ -10,6 +10,7 @@ import { hexToNumber } from '../factions/types';
 import type { Footprint, MapLayout } from '../maps/layout';
 import type { GridPoint, MapDef } from '../maps/types';
 import { distance, type CombatRole } from '../units/battleSim';
+import { troopDef, type TroopKind } from '../units/troops';
 import { makeUnit, type UnitDef } from '../units/types';
 import type { Army, ArmyDeath } from '../world/army';
 import { gridToWorld } from '../world/isoMath';
@@ -145,7 +146,7 @@ export class MatchDirector {
       announce: (text, tone) => deps.actions.alert(text, tone),
     });
     this.unsubs.push(
-      deps.events.on('productionQueued', ({ role }) => this.sides.player.queue.enqueue(role, factions.player.units[role].buildTime)),
+      deps.events.on('productionQueued', ({ kind }) => this.sides.player.queue.enqueue(kind, troopDef(factions.player, kind).buildTime)),
       deps.events.on('buildRequested', ({ buildingId, col, row }) => this.startBuilding('player', footprintAt({ col, row }), getBuilding(factions.player.id, buildingId))),
       deps.events.on('abilityCast', ({ abilityId }) => this.abilities.cast('player', abilityId)),
       deps.events.on('upgradeBought', () => {
@@ -353,13 +354,13 @@ export class MatchDirector {
   // ── Producción ─────────────────────────────────────────────────────
 
   private stepProduction(team: Team, dt: number): void {
-    this.sides[team].queue.step(dt, this.productionSpeed(team)).forEach((role) => this.spawnFromBase(team, role));
+    this.sides[team].queue.step(dt, this.productionSpeed(team)).forEach((kind) => this.spawnFromBase(team, kind));
   }
 
-  private spawnFromBase(team: Team, role: CombatRole): void {
+  private spawnFromBase(team: Team, kind: TroopKind): void {
     const { army, layout, fx, teamColors } = this.deps;
     const exit = layout.rally[team];
-    const view = army.spawn(team, role, { col: exit.col + (team === 'player' ? -1 : 0.5), row: exit.row + (team === 'player' ? 0.5 : -1) });
+    const view = army.spawn(team, kind, { col: exit.col + (team === 'player' ? -1 : 0.5), row: exit.row + (team === 'player' ? 0.5 : -1) });
     view.popIn();
     fx.puff(view.x, view.y, 0xe8e2d4, 0.8);
     fx.sparkle(view.x, view.y - 24, teamColors[team], 0.8);
@@ -509,6 +510,8 @@ export class MatchDirector {
       population: enemyUnits.filter((unit) => !this.deps.army.isTemporary(unit.id)).length,
       populationCap: this.shop('enemy').populationCap,
       queueLength: side.queue.length,
+      level: side.level,
+      altCosts: { melee: Math.round(faction.extras.melee.cost * this.costScale('enemy')), ranged: Math.round(faction.extras.ranged.cost * this.costScale('enemy')), tank: Math.round(faction.extras.tank.cost * this.costScale('enemy')) },
       costs: { melee: Math.round(faction.units.melee.cost * this.costScale('enemy')), ranged: Math.round(faction.units.ranged.cost * this.costScale('enemy')), tank: Math.round(faction.units.tank.cost * this.costScale('enemy')) },
       structureCost: Math.round(this.nextEnemyBuilding().cost * this.costScale('enemy')),
       canBuild: this.freeSlots('enemy') > 0,
@@ -539,11 +542,12 @@ export class MatchDirector {
     if (command.type === 'cast') return this.enemyCast(command.slot);
     if (command.type === 'upgrade') return this.enemyUpgrade(command.id);
     if (command.type === 'produce') {
-      const def = faction.units[command.role];
+      const kind: TroopKind = command.alt ? `${command.role}Alt` : command.role;
+      const def = troopDef(faction, kind);
       const cost = Math.round(def.cost * this.costScale('enemy'));
       if (side.wallet < cost) return;
       side.wallet -= cost;
-      side.queue.enqueue(command.role, def.buildTime);
+      side.queue.enqueue(kind, def.buildTime);
       return;
     }
     if (command.type === 'build') {
@@ -610,7 +614,7 @@ export class MatchDirector {
         bases: { player: this.baseRatio('player'), enemy: this.baseRatio('enemy') },
         stats: { ...this.stats },
       },
-      production: { queue: queue.roles, progress: queue.progress, buildSlotsFree: this.freeSlots('player'), paused: this.abilities.isPaused('player') },
+      production: { queue: queue.kinds, progress: queue.progress, buildSlotsFree: this.freeSlots('player'), paused: this.abilities.isPaused('player') },
       costScale: this.costScale('player'),
       cooldownScale: this.cooldownScale('player'),
     });
