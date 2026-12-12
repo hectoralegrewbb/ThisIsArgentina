@@ -2,6 +2,7 @@ import type { Team } from '../core/gameState';
 import { findPath, isWalkablePoint, nearestWalkable, type NavGrid } from '../core/pathfinding';
 import type { GridPoint } from '../maps/types';
 import { counterMult } from './counters';
+import { canRetaliate, helpRadius, isFresh, retaliateReach } from './retaliation';
 import { assignSlots, formationSlots } from './formation';
 import type { Order, OrderKind } from './orders';
 import { modProduct, passiveMult, pushMod, traitsOf, type BuffStat, type TimedMod, type TraitUnit } from './traits';
@@ -50,6 +51,9 @@ export interface SimUnit {
   readonly repairRate: number;
   /** Último momento (reloj de la sim) en que recibió daño. */
   lastHurt: number;
+  /** Quién le pegó (o a quién le pegó a un compañero cerca) y cuándo: para devolver el golpe. */
+  provokedBy: string | null;
+  provokedAt: number;
 }
 
 export type SimEvent =
@@ -149,6 +153,8 @@ export class BattleSim {
       disabled: 0,
       repairRate: repairPerSecondByRole[role],
       lastHurt: -Infinity,
+      provokedBy: null,
+      provokedAt: -Infinity,
     };
     this.units.set(unit.id, unit);
     return unit;
@@ -184,6 +190,8 @@ export class BattleSim {
       disabled: 0,
       repairRate: 0,
       lastHurt: this.time,
+      provokedBy: null,
+      provokedAt: -Infinity,
     };
     this.units.set(unit.id, unit);
     return unit;
@@ -416,12 +424,15 @@ export class BattleSim {
     }
 
     const profile = this.profile(unit);
+    const provoker = this.provoker(unit);
+    if (!target) target = provoker;
     if (!target && profile.aggro > 0) target = this.nearestEnemy(unit, profile.aggro);
-    if (target && profile.anchor && edgeDistance(profile.anchor, target) > profile.leash + unit.range) target = undefined;
+    const retaliating = Boolean(target && target === provoker);
+    if (target && !retaliating && profile.anchor && edgeDistance(profile.anchor, target) > profile.leash + unit.range) target = undefined;
     unit.targetId = target?.id ?? null;
 
     if (target) {
-      this.engage(unit, target, profile, dt, events);
+      this.engage(unit, target, retaliating ? { ...profile, chase: true } : profile, dt, events);
       return;
     }
     this.followOrder(unit, dt, events);
@@ -504,6 +515,32 @@ export class BattleSim {
     this.advance(unit, dt);
   }
 
+  /** Agresor reciente al que todavía puede alcanzar (si su orden lo deja salir a responder). */
+  private provoker(unit: SimUnit): SimUnit | undefined {
+    if (!unit.provokedBy) return undefined;
+    const attacker = this.validTarget(unit.provokedBy);
+    if (!attacker || attacker.team === unit.team || !canRetaliate(unit.order) || !isFresh(unit.provokedAt, this.time) || edgeDistance(unit.pos, attacker) > retaliateReach) {
+      unit.provokedBy = null;
+      return undefined;
+    }
+    return attacker;
+  }
+
+  /** La víctima se entera de quién le pega y los compañeros cercanos sin pelea vienen a ayudar. */
+  private provoke(victim: SimUnit, attacker: SimUnit): void {
+    if (victim.team === attacker.team) return;
+    const mark = (unit: SimUnit) => {
+      unit.provokedBy = attacker.id;
+      unit.provokedAt = this.time;
+    };
+    if (!victim.isStatic) mark(victim);
+    for (const ally of this.units.values()) {
+      if (ally === victim || ally.team !== victim.team || ally.isStatic || ally.hp <= 0 || ally.targetId) continue;
+      if (!canRetaliate(ally.order) || distance(ally.pos, victim.pos) > helpRadius + victim.radius) continue;
+      mark(ally);
+    }
+  }
+
   private traitView(unit: SimUnit): TraitUnit {
     return { id: unit.id, team: unit.team, defId: unit.defId, pos: unit.pos, hp: unit.hp, isStatic: unit.isStatic, dormant: unit.dormant || unit.disabled > 0 };
   }
@@ -529,6 +566,7 @@ export class BattleSim {
     events.push({ type: 'attack', attackerId: unit.id, targetId: target.id, ranged: unit.range > 1.5 });
     const counter = counterMult(unit.role, target.role);
     this.hurt(target, dealt * counter * this.takenMult(target), events, counter > 1);
+    this.provoke(target, unit);
     this.applyHitTraits(unit, target, dealt, events);
   }
 
@@ -540,6 +578,7 @@ export class BattleSim {
       for (const other of this.units.values()) {
         if (other === target || other.team !== target.team || other.hp <= 0 || edgeDistance(target.pos, other) > traits.splash.radius) continue;
         this.hurt(other, dealt * traits.splash.ratio * this.takenMult(other), events);
+        this.provoke(other, unit);
       }
     }
     if (traits.onHit) {
