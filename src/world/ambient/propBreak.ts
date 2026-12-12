@@ -33,6 +33,7 @@ export const propBreak: Record<PropKind, PropBreak> = {
   // Del campo: el fardo vuela en paja; el silo aguanta.
   fardo: 'shatter',
   silo: 'none',
+  hospital: 'none',
 };
 
 /** Lo roto deja libre la casilla, salvo los cascos de los vehículos. */

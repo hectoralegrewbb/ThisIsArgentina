@@ -251,6 +251,10 @@ Rosada" (escaramuzas contra la IA) sigue disponible como "Más historias".
    de a poco a los de alrededor), hospital público (cura fuerte mientras lo tenés y devuelve de a una
    las tropas caídas), kiosco y milanesa o choripán (se agarran una vez y curan a los de cerca).
    Están en el camino, nunca en la línea de llegada, para que curarse sea una decisión.
+   Implementado como peligro `cure` del guion: reglas puras en `src/story/cureField.ts` (hospital
+   7%/s en 2,6 casillas y una caída de vuelta cada 9 s ocupado; kiosco 35% y vuelve a tener a los
+   40 s; milanesa 60%; choripán 45%) y escena en `src/match/missionCures.ts` (anillo verde y barrita
+   de vuelta en el hospital, comida que flota y late). Un test chequea que toda misión tenga cura.
 3. **Misiones largas y con desafío.** Una misión dura entre 6 y 12 minutos. Mapa más largo que una
    pantalla, por lo menos tres pasos, refuerzos rivales que llegan durante el recorrido y un punto
    donde la columna arriesga (cruce, cordón, jefe). La dificultad sube dentro del capítulo y la

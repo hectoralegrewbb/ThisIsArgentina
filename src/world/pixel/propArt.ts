@@ -168,6 +168,23 @@ const painters: Record<PropKind, Painter> = {
     [[-8, -11], [-5, -4], [-2, -12], [-7, -7]].forEach(([dx, dy]) => pc.set(base.x + dx, base.y + dy, 0xf3dc94));
     pc.line(base.x - 9, base.y - 13, base.x - 1, base.y - 13, 0xb8893a);
   },
+  // Hospital público: guardia blanca con la cruz roja, el cartel y la ambulancia en la puerta.
+  hospital: (pc, base) => {
+    const box = centeredBox(pc, base, 1.3, 1.1, 24, { top: 0xe8e4da, left: 0xf4f1ea, right: 0xcfcabd });
+    const front = onFace(box.west, box.south, 0.5, 18);
+    pc.rect(front.x - 4, front.y - 2, 9, 3, 0xe2453c).rect(front.x - 1, front.y - 5, 3, 9, 0xe2453c);
+    [0.2, 0.8].forEach((t) => {
+      const w = onFace(box.west, box.south, t, 9);
+      pc.rect(w.x - 2, w.y, 4, 3, 0x9fd4ff).set(w.x - 1, w.y, 0xdff1ff);
+    });
+    const door = onFace(box.west, box.south, 0.5, 1);
+    pc.rect(door.x - 3, door.y - 8, 6, 8, 0x74acdf).rect(door.x - 3, door.y - 10, 6, 2, 0x2f6b9a);
+    const side = onFace(box.south, box.east, 0.5, 14);
+    pc.rect(side.x - 4, side.y, 8, 3, 0x2f6b9a).line(side.x - 3, side.y + 1, side.x + 2, side.y + 1, 0xf4f1ea);
+    const top = { x: base.x, y: base.y - 24 - 9 };
+    pc.rect(top.x, top.y - 9, 1, 9, 0x8e93a3);
+    [0x74acdf, 0xffffff, 0x74acdf].forEach((color, i) => pc.rect(top.x + 1, top.y - 9 + i * 2, 7, 2, color));
+  },
   // Silo de chapa con su techo de cono y la escalerita al costado.
   silo: (pc, base) => {
     pc.ellipse(base.x, base.y - 2, 9, 4, 0x8e93a3).rect(base.x - 9, base.y - 34, 18, 32, 0xc9ced9);

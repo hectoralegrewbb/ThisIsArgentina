@@ -46,6 +46,9 @@ export const diciembreNegro: ChapterDef[] = [
       defeat: [{ ...rulo, text: 'Nos desparramaron, pero el barrio no se rinde. Juntemos a la gente antes de ir al puente.' }],
       script: {
         level: 1,
+        hazards: [
+          { kind: 'cure', cure: 'kiosk', at: { u: 0.66, v: 0.66 } },
+        ],
         player: [
           rulos({ u: 0.8, v: 0.82 }),
           { at: { u: 0.76, v: 0.86 }, troops: [{ kind: 'melee', count: 4 }, { kind: 'ranged', count: 2 }] },
@@ -141,6 +144,8 @@ export const diciembreNegro: ChapterDef[] = [
           { at: { u: 0.55, v: 0.7 }, troops: [{ kind: 'melee', count: 2 }], unit: agente, stance: 'guard' },
         ],
         hazards: [
+          { kind: 'cure', cure: 'kiosk', at: { u: 0.74, v: 0.7 } },
+          { kind: 'cure', cure: 'choripan', at: { u: 0.46, v: 0.4 } },
           { kind: 'gas', at: { u: 0.72, v: 0.72 }, radius: 1.8, on: 4, off: 3, tag: 'gas' },
           { kind: 'gas', at: { u: 0.62, v: 0.68 }, radius: 1.6, on: 3.5, off: 3.5, tag: 'gas' },
           { kind: 'cover', at: { u: 0.68, v: 0.76 } },
@@ -203,6 +208,10 @@ export const diciembreNegro: ChapterDef[] = [
       defeat: [{ ...rulo, text: 'Nos sacaron de la Plaza. Repartí mejor la gente: un grupo por lugar y la Barricada donde más aprieta.' }],
       script: {
         level: 2,
+        hazards: [
+          { kind: 'cure', cure: 'hospital', at: { u: 0.84, v: 0.7 } },
+          { kind: 'cure', cure: 'milanesa', at: { u: 0.45, v: 0.75 } },
+        ],
         player: [
           rulos({ u: 0.86, v: 0.86 }),
           { at: { u: 0.9, v: 0.82 }, troops: [{ kind: 'melee', count: 5 }, { kind: 'ranged', count: 3 }] },
@@ -281,6 +290,10 @@ export const diciembreNegro: ChapterDef[] = [
       defeat: [{ ...rulo, text: 'La puerta sigue cerrada. Respirá, juntá a la gente y probá por el costado de las vallas.' }],
       script: {
         level: 3,
+        hazards: [
+          { kind: 'cure', cure: 'kiosk', at: { u: 0.66, v: 0.8 } },
+          { kind: 'cure', cure: 'choripan', at: { u: 0.52, v: 0.62 } },
+        ],
         player: [
           rulos({ u: 0.66, v: 0.66 }),
           { at: { u: 0.72, v: 0.62 }, troops: [{ kind: 'melee', count: 5 }, { kind: 'ranged', count: 3 }] },

@@ -25,11 +25,12 @@ export type PropKind =
   | 'olla'
   | 'etiquetas'
   | 'fardo'
-  | 'silo';
+  | 'silo'
+  | 'hospital';
 
 export const propKinds: PropKind[] = [
   'tree', 'bench', 'lamp', 'monument', 'bombo', 'piramide', 'statue', 'palm', 'fountain',
-  'bus', 'taxi', 'column', 'desk', 'plant', 'flagpole', 'kiosk', 'gold', 'olla', 'etiquetas', 'fardo', 'silo',
+  'bus', 'taxi', 'column', 'desk', 'plant', 'flagpole', 'kiosk', 'gold', 'olla', 'etiquetas', 'fardo', 'silo', 'hospital',
 ];
 
 /** Lo que se pisa: cada tipo tiene su pixel art y algunos frenan el paso (agua). */

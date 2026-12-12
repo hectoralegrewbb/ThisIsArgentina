@@ -67,6 +67,8 @@ export const campo: ChapterDef[] = [
           { at: { point: 'Ruta sur' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: contrapiquete, stance: 'guard' },
         ],
         hazards: [
+          { kind: 'cure', cure: 'choripan', at: { u: 0.5, v: 0.6 } },
+          { kind: 'cure', cure: 'kiosk', at: { point: 'Pueblo' } },
           { kind: 'mud', at: { point: 'Tranquera' }, radius: 2, tag: 'barro' },
           { kind: 'mud', at: { u: 0.62, v: 0.66 }, radius: 1.6, tag: 'barro' },
         ],
@@ -154,6 +156,8 @@ export const campo: ChapterDef[] = [
           { at: { point: 'Pueblo' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 2 }], unit: vocero, stance: 'guard' },
         ],
         hazards: [
+          { kind: 'cure', cure: 'hospital', at: { point: 'Pueblo' } },
+          { kind: 'cure', cure: 'milanesa', at: { u: 0.35, v: 0.62 } },
           { kind: 'mud', at: { point: 'Tranquera' }, radius: 2.2, tag: 'barro' },
           { kind: 'mud', at: { u: 0.62, v: 0.66 }, radius: 1.8, tag: 'barro' },
           { kind: 'mud', at: { u: 0.8, v: 0.66 }, radius: 1.6, tag: 'barro' },
@@ -221,6 +225,10 @@ export const campo: ChapterDef[] = [
       defeat: [{ ...patronaSilo, text: 'Nos sacaron de la plaza. Tené un tractor en cada lugar y la gente pegada a ellos.' }],
       script: {
         level: 3,
+        hazards: [
+          { kind: 'cure', cure: 'hospital', at: { u: 0.76, v: 0.66 } },
+          { kind: 'cure', cure: 'kiosk', at: { u: 0.55, v: 0.42 } },
+        ],
         player: [
           ...tractores({ point: 'Costanera' }, 2),
           { at: { u: 0.86, v: 0.8 }, troops: [{ kind: 'melee', count: 1 }], unit: ruloUnit, tag: 'rulo' },

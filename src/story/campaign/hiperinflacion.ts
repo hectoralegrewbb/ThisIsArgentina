@@ -49,6 +49,9 @@ export const hiperinflacion: ChapterDef[] = [
       script: {
         level: 1,
         prices: { item: 'Kilo de pan', start: 1200, rise: 1.3, every: 20, limit: 12000, freezeOnCollect: 12 },
+        hazards: [
+          { kind: 'cure', cure: 'kiosk', at: { u: 0.7, v: 0.6 } },
+        ],
         player: [
           rulitos({ u: 0.86, v: 0.86 }),
           { at: { u: 0.82, v: 0.88 }, troops: [{ kind: 'melee', count: 5 }, { kind: 'ranged', count: 3 }] },
@@ -134,7 +137,11 @@ export const hiperinflacion: ChapterDef[] = [
           { at: { point: 'Plaza España' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: seguridad, stance: 'guard' },
           { at: { u: 0.3, v: 0.3 }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 1 }], unit: seguridad, stance: 'guard' },
         ],
-        hazards: [{ kind: 'heal', at: { u: 0.8, v: 0.8 }, radius: 2.2, perSecond: 0.03, tag: 'ollaBase' }],
+        hazards: [
+          { kind: 'heal', at: { u: 0.8, v: 0.8 }, radius: 2.2, perSecond: 0.03, tag: 'ollaBase' },
+          { kind: 'cure', cure: 'milanesa', at: { u: 0.5, v: 0.52 } },
+          { kind: 'cure', cure: 'kiosk', at: { u: 0.32, v: 0.7 } },
+        ],
         steps: [
           {
             title: 'Tomá los supermercados',
@@ -203,7 +210,11 @@ export const hiperinflacion: ChapterDef[] = [
           { at: { u: 0.3, v: 0.3 }, troops: [{ kind: 'ranged', count: 1 }], unit: remarcadorUnit, gear: 'labeler', stance: 'hold', tag: 'remarcador' },
         ],
         structures: [{ team: 'enemy', at: { u: 0.42, v: 0.42 }, name: 'Camión de etiquetas', hp: 520, tag: 'camion', art: { prop: 'etiquetas' } }],
-        hazards: [{ kind: 'heal', at: { u: 0.82, v: 0.82 }, radius: 2.4, perSecond: 0.035, tag: 'olla' }],
+        hazards: [
+          { kind: 'heal', at: { u: 0.82, v: 0.82 }, radius: 2.4, perSecond: 0.035, tag: 'olla' },
+          { kind: 'cure', cure: 'hospital', at: { u: 0.62, v: 0.78 } },
+          { kind: 'cure', cure: 'choripan', at: { u: 0.45, v: 0.52 } },
+        ],
         steps: [
           {
             title: 'Rompé el camión de etiquetas',

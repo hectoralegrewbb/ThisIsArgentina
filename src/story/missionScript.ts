@@ -3,6 +3,7 @@ import type { PropKind } from '../maps/types';
 import type { MissionVehicle } from '../units/customUnits';
 import type { HeroId } from '../world/pixel/heroLooks';
 import type { TroopKind } from '../units/troops';
+import type { CureKind } from './cureField';
 import type { PriceRules } from './priceMeter';
 
 /**
@@ -103,12 +104,14 @@ export interface MissionRecruit {
  * - cover: colectivo cruzado que corta el paso y protege a los que se arriman (reciben menos daño).
  * - heal: olla popular: cura de a poco a la tropa propia de alrededor (`perSecond`, fracción de la vida).
  * - mud: barro del camino de tierra: frena a todos, de los dos bandos, salvo a los tractores.
+ * - cure: curas con cosas nuestras (hospital público, kiosco, milanesa, choripán; ver `cureField.ts`).
  */
 export type MissionHazard =
   | { kind: 'gas'; at: MissionAnchor; radius: number; on?: number; off?: number; tag?: string }
   | { kind: 'cover'; at: MissionAnchor; tag?: string }
   | { kind: 'heal'; at: MissionAnchor; radius: number; perSecond: number; tag?: string }
-  | { kind: 'mud'; at: MissionAnchor; radius: number; tag?: string };
+  | { kind: 'mud'; at: MissionAnchor; radius: number; tag?: string }
+  | { kind: 'cure'; cure: CureKind; at: MissionAnchor; tag?: string };
 
 /** Estructura fija del guion (vallado, puesto, camión): no dispara y corta el paso. */
 export interface MissionStructure {
