@@ -25,7 +25,7 @@ import { gridToWorld, mapWorldBounds, worldToGrid } from '../world/isoMath';
 import { PlacementGhost } from '../world/placementGhost';
 import { SelectionInput, type SelectionIntents } from '../world/selectionInput';
 import { StrategicPoint } from '../world/strategicPoint';
-import { textureKeys } from '../world/textureFactory';
+import { pixelScale, textureKeys } from '../world/textureFactory';
 import { buildWorld } from '../world/worldBuilder';
 import { MapLife } from '../world/ambient/mapLife';
 import { WorldFx } from '../world/worldFx';
@@ -44,6 +44,10 @@ export interface BattleDebug {
   finish(phase: 'won' | 'lost'): void;
   /** Con el modo construcción abierto, coloca en el primer lugar válido. */
   placeAnywhere(): void;
+  /** Hace explotar algo rompible del mapa; false si no queda nada. */
+  boom(): boolean;
+  /** Vecinos, autos y cosas rotas del mapa. */
+  life(): { civilians: number; cars: number; broken: number };
 }
 
 const syncEveryMs = 150;
@@ -145,8 +149,11 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       layout: this.layout,
       props,
       troops: () => this.army.simUnits().filter((unit) => !unit.isStatic).map((unit) => unit.pos),
+      fx: this.fx,
       reducedMotion: this.reducedMotion,
+      onBreak: (x, y, vehicle) => this.playCue(vehicle ? 'vehicleDeath' : 'structureHit', x, y),
     });
+    this.fx.onExplosion = (x, y, power) => this.life.blast(x, y, power);
     this.director = new MatchDirector({
       scene: this,
       army: this.army,
@@ -167,6 +174,12 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         const cell = validCells(this.director.placementWorld('player'))[0];
         if (cell && this.isPlacing()) this.tryPlace({ ...cell, w: 1, d: 1 });
       },
+      boom: () => {
+        const at = this.life.firstBreakable();
+        if (at) this.fx.explosion(at.x, at.y, pixelScale);
+        return Boolean(at);
+      },
+      life: () => this.life.stats(),
     });
     const rally = this.layout.rally;
     startingSquad.forEach(([role, dc, dr]) => this.army.spawn('player', role, { col: rally.player.col + dc, row: rally.player.row + dr }));
@@ -220,10 +233,14 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   // ── Sonido del mundo y pausa de impacto ─────────────────────────────
 
   private onWorldCue(cue: WorldCue, x: number, y: number): void {
-    const { pan, gain } = spatialize({ x, y }, this.cameras.main.worldView);
-    this.services.sound?.play(cue, { pan, gain });
+    this.playCue(cue, x, y);
     this.life.onCue(cue, x, y);
     if (cue === 'vehicleDeath' || cue === 'collapse') this.freeze(hitStopMs[cue]);
+  }
+
+  private playCue(cue: WorldCue, x: number, y: number): void {
+    const { pan, gain } = spatialize({ x, y }, this.cameras.main.worldView);
+    this.services.sound?.play(cue, { pan, gain });
   }
 
   private freeze(durationMs: number): void {

@@ -57,7 +57,7 @@ document.addEventListener('visibilitychange', () => {
   sound.setSuspended(document.hidden);
 });
 
-const debug: BattleDebug = { finish: () => undefined, placeAnywhere: () => undefined };
+const debug: BattleDebug = { finish: () => undefined, placeAnywhere: () => undefined, boom: () => false, life: () => ({ civilians: 0, cars: 0, broken: 0 }) };
 
 let markReady: () => void = () => undefined;
 const gameReady = new Promise<void>((resolve) => {
@@ -102,6 +102,8 @@ async function start(): Promise<void> {
   gain: (amount: number) => actions.gainResources(amount),
   finish: (phase: 'won' | 'lost') => debug.finish(phase),
   placeAnywhere: () => debug.placeAnywhere(),
+  boom: () => debug.boom(),
+  life: () => debug.life(),
 };
 
 void start();

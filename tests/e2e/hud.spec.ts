@@ -561,4 +561,22 @@ test.describe('HUD responsive', () => {
     await expect(tip).toContainText('desafío');
     expect(errors).toEqual([]);
   });
+
+  test('mapa con vida: vecinos, autos y cosas que se rompen con una explosión', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    type Life = { civilians: number; cars: number; broken: number };
+    type Tia = { life(): Life; boom(): boolean };
+    const life = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.life());
+    expect((await life()).civilians).toBeGreaterThan(0);
+    await expect.poll(async () => (await life()).cars, { timeout: 12_000 }).toBeGreaterThan(0);
+    expect(await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.boom())).toBe(true);
+    await expect.poll(async () => (await life()).broken).toBeGreaterThan(0);
+    await page.waitForTimeout(800);
+    await testInfo.attach(`life-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    expect(errors).toEqual([]);
+  });
 });
