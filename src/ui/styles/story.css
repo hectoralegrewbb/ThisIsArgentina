@@ -50,7 +50,8 @@
   overflow-y: auto;
   background:
     radial-gradient(120% 80% at 50% 0%, rgba(246, 180, 14, 0.22), transparent 70%),
-    rgba(8, 10, 20, 0.86);
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px),
+    #0b0e1c;
 }
 
 .story[hidden],

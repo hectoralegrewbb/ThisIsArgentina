@@ -7,6 +7,8 @@ export function createToasts(ctx: HudContext): HudComponent {
   const el = h('div', { class: 'hud__toasts toasts', 'aria-live': 'assertive' });
 
   const show = (className: string, children: Array<Node | string>, lifeMs: number): void => {
+    // Detrás del menú de inicio, de la historia o del final no se avisa nada: no se vería y ensucia.
+    if (ctx.store.getState().match.phase !== 'playing') return;
     const toast = h('div', { class: `toast ${className}` }, children);
     el.append(toast);
     while (el.children.length > 3) el.firstElementChild?.remove();
@@ -17,6 +19,7 @@ export function createToasts(ctx: HudContext): HudComponent {
   };
 
   const unsubs = [
+    ctx.store.select((s) => s.match.phase, (phase) => phase !== 'playing' && el.replaceChildren()),
     ctx.events.on('levelUp', ({ level, abilityName }) => {
       const opened = troopKinds.filter((kind) => unlockLevel[kind] === level).map((kind) => troopDef(ctx.faction, kind).name);
       show(
