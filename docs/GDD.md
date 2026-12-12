@@ -1,0 +1,147 @@
+# This Is Argentina · GDD vivo
+
+Documento de diseño del juego, versionado en la repo. La v0.1 original es la de Hector; acá queda resumida para tener a mano lo que guía el código, y cada actualización grande suma su sección abajo.
+
+## 1. Resumen (v0.1)
+
+- **Género:** RTS ligero, partidas de 8 a 15 minutos, 1v1 contra la IA (fase 1), escaramuzas 1v1 y 2v2 (fase 2).
+- **Plataforma:** web, full responsive de 360 px a 1440 px o más. PC con mouse y teclado, móvil táctil (joystick virtual, pinch).
+- **Cámara:** isométrica 2.5D en pixel art.
+- **Objetivo:** tomar la Casa Rosada. Se gana derribando el Centro de Mando rival (1200 HP) o sosteniendo el objetivo del mapa 30 s.
+- **Tono:** sátira estructural con cariño, sin ataques personales. Líderes, unidades e historia usan nombres paródicos, sin nombres ni caras reales: "no queremos ofender a nadie".
+- **Sensación buscada:** diseño agradable, ameno y disfrutable; sensaciones positivas, retención, efectos, haptics y full responsive siempre.
+
+## 2. Facciones (v0.1)
+
+| Facción | Colores | Cuerpo a cuerpo | Distancia | Blindado | Estructura |
+| --- | --- | --- | --- | --- | --- |
+| Peronismo | rojo, blanco, amarillo | Militante de Base | Agitador de Tribuna | Colectivo Blindado | Unidad Básica |
+| Zurdos | violeta, negro, rojo | Piquetero | Militante de Organización | Camión de Logística Blindado | Centro Social |
+| Liberales | verde, blanco, azul | Seguridad Privada | Analista de Mercado | Tanque de Inversión | Fondo de Inversión |
+| Derecha | azul, blanco, dorado | Infantería de Línea | Francotirador de Elite | Tanque de Asalto | Bunker |
+| K | celeste, blanco, amarillo | Militante de Red | Vocero | Móvil de Comunicaciones | Centro de Comunicación |
+
+Cada facción tiene 3 habilidades (N1, N2, N3), 3 edificios de lore y 3 líderes paródicos.
+
+## 3. Progresión y economía (v0.1)
+
+- Recurso único: **Influencia**. Entra sola, sube con puntos estratégicos y bajas rivales.
+- Niveles por Influencia **acumulada** y 2 puntos estratégicos: N1 500, N2 1200, N3 2500.
+- Costos base: cuerpo a cuerpo 50, distancia 60, blindado 150, estructura 100.
+- Fórmula de balance: **Eficiencia ≈ (DPS × HP) / (Costo^0.7 × Tiempo^0.3)**.
+- Triángulo de roles: cuerpo a cuerpo le gana a distancia, distancia al blindado, blindado al cuerpo a cuerpo (+30%).
+
+## 4. Mapas (v0.1 y M2)
+
+Plaza de Mayo, 9 de Julio, Casa Rosada por dentro, Monumento a la Bandera, Córdoba y el bonus Banco Central. Cada mapa: puntos de spawn, cuellos de botella, cobertura, objetivo y props.
+
+## 5. Hitos
+
+M0 repo, CI y HUD · M1 una facción, un mapa, IA básica · M2 cinco facciones, mapas, líderes, historia, sonido · **M3 cámara y unidades nuevas (esta sección)** · M4 multijugador y ranking.
+
+---
+
+## 6. Actualización M3 (diciembre 2026): cámara, vista doble, rotación y 3 unidades por facción
+
+Pedido de Hector, 12 de diciembre de 2026. Cuatro frentes:
+
+### 6.1 Zoom suave y mapa siempre a la vista
+
+**Problema:** el zoom salta por pasos y se puede arrastrar la cámara hasta perder el mapa.
+
+**Diseño:**
+
+- El zoom se interpola con una curva exponencial que no depende de los cuadros por segundo (llega al 90% en unos 180 ms). Siempre termina en un zoom entero para que el pixel art no se deforme.
+- La rueda acerca **hacia el puntero**, no hacia el centro: lo que señalás queda debajo del mouse. Teclas `+` y `-` hacen lo mismo hacia el centro.
+- La inercia del arrastre también es independiente de los cuadros por segundo.
+- **Límites:** el centro de la cámara no puede salir del rombo del mapa más un margen de 1,5 casillas. Si un arrastre o la inercia lo pasan, la cámara vuelve con un resorte suave, sin golpe seco.
+- El zoom más lejano es el que muestra el mapa entero en la pantalla, así nunca queda chiquito en un rincón.
+
+### 6.2 Seguir tropas lejanas: recuadro de seguimiento
+
+**Opciones evaluadas:** pantalla dividida en dos o un recuadro chico (picture in picture).
+
+**Elegido: el recuadro.** En un celular vertical de 360 px, partir la pantalla deja dos franjas de unos 300 px donde no se distingue nada y el HUD tapa la mitad de cada una. El recuadro ocupa cerca de un tercio del ancho, se ubica donde no tapa el HUD, y en PC crece. Es el mismo gesto en las dos plataformas.
+
+**Cómo funciona:**
+
+- Cuando mandás tropas a un destino fuera de la pantalla, se abre solo un recuadro que las sigue (con un aviso corto y una vibración suave).
+- El recuadro muestra el grupo en movimiento y su vida; se cierra solo cuando llegan y se quedan quietas unos segundos, o con su botón ✕.
+- **Tocar el recuadro intercambia las vistas:** la cámara principal salta a las tropas y el recuadro pasa a mostrar el lugar donde estabas. Así se trabaja en dos partes del mapa a la vez, ida y vuelta con un toque.
+- Botón 📌 para fijarlo y que no se cierre solo. Tecla `F` abre, intercambia o cierra.
+- Si las tropas seguidas mueren, el recuadro muestra un aviso y se cierra.
+
+### 6.3 Rotar el mundo
+
+**Diseño:**
+
+- Cuatro orientaciones, de a 90°. Botones ⟲ y ⟳ junto al minimapa, teclas `Z` y `X`, y en móvil el mismo botón.
+- **Efecto:** la cámara gira unos 20° con un leve alejamiento y un destello del color de la facción; a mitad de camino el mundo cambia de orientación y la cámara termina de asentarse con un rebote corto. Suena un barrido y vibra una vez. Con movimiento reducido es un fundido corto.
+- La simulación no cambia: solo cambia cómo se dibuja. Unidades, edificios, efectos, selección, órdenes y el minimapa giran juntos, y la cámara queda mirando el mismo punto del mapa.
+- Los edificios de las manzanas y los monumentos se ven desde el otro lado (espejados) en las orientaciones de 90° y 270°, igual que en los isométricos clásicos.
+
+### 6.4 Tres unidades nuevas por facción
+
+Cada facción suma **una tropa terrestre, una de distancia y un blindado**. Se mantiene el triángulo de roles (la tropa terrestre es cuerpo a cuerpo, la de distancia es distancia, el blindado es blindado), pero cada una hace algo que la facción no tenía.
+
+**Cuándo se abren:** la tropa terrestre y la de distancia con **N1**, el blindado nuevo con **N2**. Así cada subida de nivel trae algo nuevo para probar. En la bandeja de producción aparecen con candado y dicen en qué nivel se abren. Teclas: `J` tropa terrestre, `K` distancia, `L` blindado.
+
+#### Peronismo: organización y aguante
+
+| Unidad | Rol | Vida | Daño | Rango | Vel. | Costo | Tiempo | Pasiva |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Camionero del Gremio | terrestre | 200 | 15 | 1 | 0,95 | 90 | 12 | Pecho grande: recibe 20% menos de daño y frena al que golpea |
+| Murguero del Bombo | distancia | 75 | 8 | 3,5 | 1 | 70 | 11 | El bombo arenga: +15% de daño a los aliados cerca |
+| Ambulancia de la Obra Social | blindado | 380 | 10 | 3 | 0,9 | 160 | 24 | Cada vez que actúa cura 14 de vida al aliado más golpeado |
+
+Lore: la columna sindical abre paso, la murga marca el ritmo y la obra social levanta a los caídos.
+
+#### Zurdos: velocidad y fábrica recuperada
+
+| Unidad | Rol | Vida | Daño | Rango | Vel. | Costo | Tiempo | Pasiva |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Estudiante de la Toma | terrestre | 105 | 10 | 1 | 1,45 | 45 | 7 | Barata y rápida; donde pega, frena al rival |
+| Hondero del Barrio | distancia | 65 | 15 | 5,5 | 1,05 | 70 | 11 | La gomera que más lejos tira de la facción |
+| Topadora de la Fábrica Recuperada | blindado | 560 | 34 | 1,5 | 0,55 | 175 | 28 | Embiste: daño en área alrededor del golpe y blindaje |
+
+Lore: la facultad tomada se mueve rápido, el barrio tira desde lejos y la fábrica que volvió a funcionar pone la topadora.
+
+#### Liberales: el mercado llega primero
+
+| Unidad | Rol | Vida | Daño | Rango | Vel. | Costo | Tiempo | Pasiva |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Repartidor de App | terrestre | 85 | 10 | 1 | 1,75 | 40 | 6 | La tropa más rápida del juego y la más barata |
+| Consultor Externo | distancia | 60 | 24 | 5 | 0,9 | 95 | 13 | Recorte de presupuesto: frena a los rivales alrededor del blanco |
+| 4x4 Blindada de Country | blindado | 340 | 26 | 3 | 1,25 | 150 | 20 | Rápida y blindada: recibe 15% menos de daño |
+
+Lore: la economía de plataformas, el informe que cobra caro y la camioneta del barrio cerrado.
+
+#### Derecha: orden y escolta
+
+| Unidad | Rol | Vida | Daño | Rango | Vel. | Costo | Tiempo | Pasiva |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Grupo Antidisturbios | terrestre | 210 | 9 | 1 | 0,9 | 75 | 11 | Escudo de línea: recibe 35% menos de daño |
+| Artillero de Mortero | distancia | 60 | 20 | 7 | 0,7 | 100 | 15 | Fuego indirecto con daño en área, el de más alcance del juego |
+| Blindado de Escolta | blindado | 480 | 20 | 3 | 0,75 | 165 | 26 | Escolta: los aliados cerca reciben 12% menos de daño |
+
+Lore: la línea de escudos, el mortero que respalda desde atrás y el blindado que cuida la columna.
+
+#### K: la transmisión no para
+
+| Unidad | Rol | Vida | Daño | Rango | Vel. | Costo | Tiempo | Pasiva |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Joven de la Agrupación | terrestre | 115 | 12 | 1 | 1,35 | 50 | 8 | En barra pega más: +7% de daño por aliado cerca |
+| Tuitero de Guardia | distancia | 60 | 9 | 5 | 1 | 65 | 10 | Tendencia: los rivales alrededor del blanco reciben 15% más de daño 4 s |
+| Pantalla Gigante Móvil | blindado | 420 | 20 | 3 | 0,8 | 160 | 24 | La transmisión contagia: aliados cerca 20% más rápidos |
+
+Lore: la juventud militante, la guardia en redes y el acto transmitido en pantalla grande.
+
+#### Balance
+
+- Con la fórmula de eficiencia, cada unidad nueva queda entre 0,6 y 1,5 veces el promedio de su rol, contando sus pasivas (el blindaje suma vida efectiva; curas, auras y debuffs suman como daño de apoyo). Un test lo verifica.
+- Las unidades de apoyo (Murguero, Ambulancia, Tuitero, Pantalla) pegan poco solas y rinden en grupo, para premiar armar ejércitos mixtos.
+- La IA también las produce, según la mezcla de cada facción y su nivel.
+
+#### Arte
+
+Pixel art por código, como el resto: cada persona nueva tiene su prop (bombo, gomera, mochila de reparto, notebook, escudo largo, mortero, celular) y algunas siluetas fijas (el camionero siempre es grandote). Cada blindado nuevo tiene su vehículo propio (ambulancia, topadora, 4x4, blindado de escolta, camión con pantalla), con disparo y efecto de impacto acordes.
