@@ -25,7 +25,7 @@ export const roleLabels: Record<UnitRole, string> = {
 export const baseStats: Record<UnitRole, Omit<UnitDef, 'id' | 'name' | 'role' | 'passive'>> = {
   melee: { hp: 120, dmg: 12, range: 1, speed: 1.2, cost: 50, buildTime: 8 },
   ranged: { hp: 80, dmg: 14, range: 4, speed: 1, cost: 60, buildTime: 10 },
-  tank: { hp: 450, dmg: 30, range: 3, speed: 0.7, cost: 150, buildTime: 25 },
+  tank: { hp: 450, dmg: 44, range: 3, speed: 0.7, cost: 150, buildTime: 25 },
   structure: { hp: 600, dmg: 0, range: 0, speed: 0, cost: 100, buildTime: 20 },
 };
 

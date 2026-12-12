@@ -89,7 +89,11 @@ interface Profile {
   anchor: GridPoint | null;
 }
 
-const attackEveryByRole: Record<UnitRole, number> = { melee: 0.9, ranged: 1.3, tank: 1.8, structure: 1.2 };
+/**
+ * Segundos entre golpes por rol. Los vehículos pegan fuerte pero lento (3 s): da tiempo a reaccionar
+ * y su daño por segundo queda 13% abajo del de antes (GDD §6.6).
+ */
+export const attackEveryByRole: Record<UnitRole, number> = { melee: 0.9, ranged: 1.3, tank: 3, structure: 1.2 };
 /** Vida por segundo que repara cada rol (los vehículos no bajan a martillar). */
 export const repairPerSecondByRole: Record<UnitRole, number> = { melee: 12, ranged: 8, tank: 0, structure: 0 };
 /** Un edificio que pasa este tiempo sin recibir daño empieza a repararse solo. */

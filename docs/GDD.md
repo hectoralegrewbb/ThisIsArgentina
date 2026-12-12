@@ -150,3 +150,18 @@ Pixel art por código, como el resto: cada persona nueva tiene su prop (bombo, g
 
 - Tocar un edificio sin tropas elegidas lo elige y el panel de selección muestra su ficha: vida, estado (en pie, en obra con su %, bajo ataque, reparándose), **para qué sirve** en una frase, **lo que aporta** mientras está en pie (Influencia por segundo, cura, producción, recarga, torreta) y **qué podés hacer**.
 - Tu Centro de Mando trae los botones **Producir** y **Mejoras**. Un edificio golpeado explica cómo repararlo; uno rival, cómo atacarlo. Con tropas elegidas, tocar un edificio rival lo sigue atacando y uno propio golpeado lo sigue reparando.
+
+### 6.6 Vehículos: golpe fuerte y lento
+
+Los vehículos se sentían imposibles de frenar. Ahora pegan más fuerte por disparo pero tardan más entre disparos, así hay tiempo para reaccionar y rodearlos.
+
+| | Antes | Ahora |
+|---|---|---|
+| Daño base por disparo | 30 | 44 (×1,45) |
+| Segundos entre disparos | 1,8 | 3,0 |
+| Daño por segundo base | 16,7 | 14,7 (−13%) |
+
+- Todos los vehículos de las cinco facciones suben su daño ×1,45 (redondeado): Tanque de Asalto 58, Blindado de Escolta 29, Camión de Logística 44, Topadora 46, Colectivo Blindado 51, Ambulancia 15 (cura 20 por acción), Móvil de Comunicaciones 26, Pantalla Gigante 29, Tanque de Inversión 58, 4x4 Blindada 38.
+- Como todos los vehículos cambian igual, la eficiencia (DPS × HP) / (Costo^0,7 × Tiempo^0,3) baja 13% para el rol entero y la relación entre ellos no cambia (siguen entre 0,6 y 1,5 del promedio del rol).
+- La vida no cambia: el tanque sigue siendo el que aguanta, pero ya no gana solo una pelea pareja contra cuerpo a cuerpo, que le hace +30% por el triángulo de roles.
+
