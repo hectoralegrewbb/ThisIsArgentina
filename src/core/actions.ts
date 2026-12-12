@@ -2,7 +2,7 @@ import { getFaction } from '../factions';
 import type { EventBus, GameEvents } from './events';
 import { applyAbilityCast, applyResourceGain, applySpend, type GameState, type Selection } from './gameState';
 import type { Haptics } from './haptics';
-import { savePreferences } from './preferences';
+import { safeStorage, savePreferences } from './preferences';
 import type { Store } from './store';
 
 /**
@@ -94,7 +94,7 @@ export class GameActions {
     this.haptics.setEnabled(enabled);
     const preferences = { ...this.store.getState().preferences, haptics: enabled };
     this.store.setState({ preferences });
-    savePreferences(globalThis.localStorage, preferences);
+    savePreferences(safeStorage(), preferences);
     if (enabled) this.haptics.play('confirm');
   }
 

@@ -9,7 +9,7 @@ import { GameActions } from './core/actions';
 import { createGameEvents } from './core/events';
 import { createInitialState } from './core/gameState';
 import { createHaptics } from './core/haptics';
-import { loadPreferences } from './core/preferences';
+import { loadPreferences, safeStorage } from './core/preferences';
 import { createStore } from './core/store';
 import { getFaction, type FactionId } from './factions';
 import { plazaDeMayo } from './maps/plazaDeMayo';
@@ -23,7 +23,7 @@ const playerFactionId: FactionId = 'peronismo';
 const enemyFactionId: FactionId = 'derecha';
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const preferences = loadPreferences(window.localStorage, prefersReducedMotion);
+const preferences = loadPreferences(safeStorage(), prefersReducedMotion);
 const store = createStore(createInitialState(playerFactionId, preferences));
 const events = createGameEvents();
 const haptics = createHaptics(navigator, preferences.haptics);

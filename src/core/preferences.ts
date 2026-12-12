@@ -6,6 +6,15 @@ export interface Preferences {
 
 const storageKey = 'tia.preferences';
 
+/** En iframes con sandbox, el solo hecho de leer window.localStorage puede tirar error. */
+export function safeStorage(): Storage | undefined {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return undefined;
+  }
+}
+
 export function loadPreferences(storage: Storage | undefined, prefersReducedMotion: boolean): Preferences {
   const defaults: Preferences = { haptics: true, reducedMotion: prefersReducedMotion };
   try {
