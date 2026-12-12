@@ -261,6 +261,7 @@ body[data-input='pointer'] .trayOption__key {
     '. .'
     'collapse collapse'
     'unit unit'
+    'orders orders'
     'joy actions'
     'joy abilities';
 }
@@ -276,7 +277,7 @@ body[data-bp='md'] .hud {
     '. . .'
     '. collapse .'
     'joy unit actions'
-    'joy unit abilities';
+    'joy orders abilities';
 }
 
 body[data-bp='md'] .hud__match {
@@ -288,6 +289,7 @@ body[data-bp='xl'] .hud {
   grid-template-areas:
     'top top top top'
     'joy match match .'
+    'orders orders orders orders'
     'collapse collapse collapse collapse'
     'minimap unit actions abilities';
 }
