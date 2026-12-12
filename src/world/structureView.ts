@@ -28,10 +28,11 @@ const ringTint: Record<Team, number> = { player: 0x7dff8a, enemy: 0xff5a5a };
 export class StructureView extends Phaser.GameObjects.Container implements WorldEntity {
   readonly unitId: string;
   readonly defId: string;
-  readonly team: Team;
+  team: Team;
   readonly isStructure = true;
   hpRatio = 1;
   private progress: number;
+  private teamColor: number;
   private selected = false;
   private readonly image: Phaser.GameObjects.Image;
   private readonly scaffold: Phaser.GameObjects.Graphics;
@@ -50,6 +51,7 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.defId = config.defId;
     this.team = config.team;
     this.progress = config.progress;
+    this.teamColor = config.teamColor;
 
     const size = anchoredSize(scene, config.textureKey);
     const north = gridToWorld(f.col, f.row);
@@ -121,6 +123,43 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.scene.tweens.add({ targets: this.ring, alpha: { from: 1, to: 0 }, duration: 160, yoyo: true, repeat: 2, onComplete: () => this.ring.setAlpha(0) });
   }
 
+  popIn(): void {
+    this.setScale(0.2);
+    this.scene.tweens.add({ targets: this, scale: 1, duration: 360, ease: 'Back.easeOut' });
+  }
+
+  /** Privatización: cambia el color de su bando mientras dura. */
+  setOwner(team: Team, teamColor: number): void {
+    const flipped = team !== this.config.team;
+    this.team = team;
+    this.teamColor = teamColor;
+    this.image.setTint(flipped ? 0xc8ffd9 : 0xffffff);
+    if (!flipped) this.image.clearTint();
+    this.drawHp();
+    if (this.config.reducedMotion) return;
+    this.scene.tweens.add({ targets: this.image, scaleX: { from: pixelScale * 0.85, to: pixelScale }, duration: 260, ease: 'Back.easeOut' });
+  }
+
+  /** Sabotaje: gris y con chispas un rato. */
+  showSabotage(durationMs: number): void {
+    this.image.setTint(0x8f93a8);
+    const sparks = this.scene.add.particles(0, this.top * 0.6, 'spark', {
+      x: { min: -this.halfWidth * 0.5, max: this.halfWidth * 0.5 },
+      speedY: { min: -90, max: -40 },
+      speedX: { min: -30, max: 30 },
+      gravityY: 240,
+      lifespan: 500,
+      frequency: this.config.reducedMotion ? 600 : 160,
+      scale: { start: pixelScale * 0.6, end: 0 },
+      tint: [0xf6c445, 0xffffff],
+    });
+    this.add(sparks);
+    this.scene.time.delayedCall(durationMs, () => {
+      sparks.destroy();
+      if (this.image.active && this.hpRatio > 0) this.image.clearTint();
+    });
+  }
+
   /** Se hunde en escombros oscuros: queda como recuerdo en el mapa. */
   collapse(onDone: () => void): void {
     this.hpBar.setVisible(false);
@@ -174,6 +213,6 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.hpBar.fillStyle(0x3a4155, 1).fillRect(x, y, width, pixelScale * 2);
     this.hpBar.fillStyle(fill, 1).fillRect(x, y, filled, pixelScale * 2);
     this.hpBar.fillStyle(0xffffff, 0.35).fillRect(x, y, filled, pixelScale);
-    this.hpBar.fillStyle(this.config.teamColor, 1).fillRect(x - pixelScale, y - pixelScale, pixelScale, pixelScale * 4);
+    this.hpBar.fillStyle(this.teamColor, 1).fillRect(x - pixelScale, y - pixelScale, pixelScale, pixelScale * 4);
   }
 }

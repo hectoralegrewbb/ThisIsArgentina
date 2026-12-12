@@ -88,6 +88,31 @@
   height: 14px;
 }
 
+/* Ajuste: precio en verde que late mientras dura el descuento. */
+.trayOption.is-discounted .trayOption__cost {
+  color: #7dff9a;
+  animation: discountPulse 900ms steps(2, end) infinite;
+}
+
+@keyframes discountPulse {
+  50% {
+    filter: brightness(1.35);
+  }
+}
+
+/* Huelga o Sabotaje rival: el botón de producir se ve frenado. */
+.action.is-paused .action__progress {
+  height: calc(var(--px) * 2);
+  background: repeating-linear-gradient(135deg, #e2453c 0 6px, #2a1a1f 6px 12px);
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trayOption.is-discounted .trayOption__cost {
+    animation: none;
+  }
+}
+
 .trayOption__key {
   position: absolute;
   top: 4px;
@@ -486,6 +511,23 @@ body[data-bp='xl'] .hud__match {
   background: linear-gradient(180deg, color-mix(in srgb, var(--faction) 92%, white) 0 50%, color-mix(in srgb, var(--faction) 80%, black) 50% 100%);
   font-size: var(--textLg);
   font-weight: 800;
+}
+
+.endScreen__change {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  color: var(--celesteSoft);
+  font: inherit;
+  font-size: var(--textSm);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  background: none;
+  cursor: pointer;
+}
+
+.endScreen__change:focus-visible {
+  outline: var(--px) solid var(--sol);
 }
 
 .endScreen__chip:active,

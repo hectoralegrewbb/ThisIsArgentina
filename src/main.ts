@@ -6,27 +6,30 @@ import './ui/styles/hudLayout.css';
 import './ui/styles/hudAnimations.css';
 import './ui/styles/pixelTheme.css';
 import './ui/styles/match.css';
+import './ui/styles/picker.css';
 import Phaser from 'phaser';
 import { GameActions } from './core/actions';
 import { createGameEvents } from './core/events';
 import { createInitialState } from './core/gameState';
 import { createHaptics } from './core/haptics';
-import { loadPreferences, safeStorage } from './core/preferences';
+import { loadLastSetup, loadPreferences, safeStorage } from './core/preferences';
 import { createStore } from './core/store';
-import { getFaction, type FactionId } from './factions';
+import { getFaction } from './factions';
 import { plazaDeMayo } from './maps/plazaDeMayo';
 import { BattleScene } from './scenes/battleScene';
 import { BootScene } from './scenes/bootScene';
 import { mountHud } from './ui/hud/hud';
 import { bindKeyboard } from './ui/keyboard';
 import { runLoader } from './ui/loader';
-
-const playerFactionId: FactionId = 'peronismo';
-const enemyFactionId: FactionId = 'derecha';
+import { createFactionPicker } from './ui/setup/factionPicker';
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const preferences = loadPreferences(safeStorage(), prefersReducedMotion);
-const store = createStore(createInitialState(playerFactionId, preferences));
+const lastSetup = loadLastSetup(safeStorage());
+// Arranca en la pantalla de elección; detrás se ve la plaza con la última facción jugada.
+const startFaction = lastSetup.factionId ?? 'peronismo';
+const backdropRival = lastSetup.enemyFactionId ?? (startFaction === 'derecha' ? 'peronismo' : 'derecha');
+const store = createStore(createInitialState(startFaction, preferences, { difficulty: lastSetup.difficulty, enemyFactionId: backdropRival, phase: 'setup' }));
 const events = createGameEvents();
 const haptics = createHaptics(navigator, preferences.haptics);
 const actions = new GameActions(store, events, haptics);
@@ -51,10 +54,20 @@ async function start(): Promise<void> {
     roundPixels: true,
     render: { antialias: false, powerPreference: 'high-performance' },
     input: { activePointers: 3 },
-    scene: [new BootScene(markReady), new BattleScene({ store, actions, events, map: plazaDeMayo, enemyFactionId, registerDebug: (api) => Object.assign(debug, api) })],
+    scene: [new BootScene(markReady), new BattleScene({ store, actions, events, map: plazaDeMayo, registerDebug: (api) => Object.assign(debug, api) })],
   });
 
-  mountHud(document.getElementById('ui')!, { store, actions, events, faction: getFaction(playerFactionId) });
+  const ui = document.getElementById('ui')!;
+  // El HUD se arma para una facción: si cambia, se desmonta y se vuelve a montar.
+  let unmountHud = mountHud(ui, { store, actions, events, faction: getFaction(store.getState().factionId) });
+  store.select(
+    (state) => state.factionId,
+    (factionId) => {
+      unmountHud();
+      unmountHud = mountHud(ui, { store, actions, events, faction: getFaction(factionId) });
+    },
+  );
+  ui.append(createFactionPicker(store, actions, lastSetup).el);
   bindKeyboard(actions, store);
   await runLoader(gameReady);
   document.body.classList.add('is-playing');

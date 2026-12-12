@@ -30,20 +30,28 @@ export interface AiWorld {
   foeHome: GridPoint;
   objective: GridPoint;
   objectiveHolder: Team | null;
+  /** Una entrada por habilidad de la facción (N1, N2, N3). */
+  abilities: Array<{ ready: boolean; use: 'combat' | 'anytime' }>;
+  /** Unidades propias peleando contra unidades (no edificios). */
+  engaged: number;
 }
 
 export type AiCommand =
   | { type: 'produce'; role: CombatRole }
   | { type: 'build' }
+  | { type: 'cast'; slot: number }
   | { type: 'order'; ids: string[]; point: GridPoint; reason: 'defend' | 'capture' | 'wave' | 'objective' };
 
-const mix: Record<CombatRole, number> = { melee: 0.5, ranged: 0.3, tank: 0.2 };
+const defaultMix: Record<CombatRole, number> = { melee: 0.5, ranged: 0.3, tank: 0.2 };
+/** Con cuántos peleando vale gastar una habilidad de combate. */
+const castWhenEngaged = 3;
 const threatRadius = 7;
 const objectiveCooldown = 4;
 const defendCooldown = 3;
 
 /**
- * IA rival básica y pura (sin Phaser): junta Influencia, produce con una mezcla fija,
+ * IA rival básica y pura (sin Phaser): junta Influencia, produce con la mezcla de su facción,
+ * usa habilidades cuando pelea,
  * manda escuadras a tomar puntos, defiende la base y ataca por oleadas que crecen.
  */
 export class EnemyAi {
@@ -59,7 +67,10 @@ export class EnemyAi {
   /** Los que fueron a la Casa Rosada: no se los distrae mientras sigan vivos. */
   private holders: string[] = [];
 
-  constructor(private readonly profile: DifficultyProfile) {
+  constructor(
+    private readonly profile: DifficultyProfile,
+    private readonly mix: Record<CombatRole, number> = defaultMix,
+  ) {
     this.nextWaveAt = profile.firstWaveAt;
     this.waveSize = profile.waveSize;
   }
@@ -96,6 +107,9 @@ export class EnemyAi {
       commands.push({ type: 'build' });
     }
 
+    const cast = world.abilities.findIndex((ability) => ability.ready && (ability.use === 'anytime' || world.engaged >= castWhenEngaged));
+    if (cast >= 0) commands.push({ type: 'cast', slot: cast });
+
     const defense = this.defend(world);
     if (defense) return [...commands, defense];
     const rush = this.rushObjective(world);
@@ -108,7 +122,7 @@ export class EnemyAi {
     const counts: Record<CombatRole, number> = { melee: 0, ranged: 0, tank: 0 };
     world.units.forEach((unit) => (counts[unit.role] += 1));
     const total = Math.max(1, world.units.length);
-    const roles = (Object.keys(mix) as CombatRole[]).sort((a, b) => counts[a] / total - mix[a] - (counts[b] / total - mix[b]));
+    const roles = (Object.keys(this.mix) as CombatRole[]).sort((a, b) => counts[a] / total - this.mix[a] - (counts[b] / total - this.mix[b]));
     const wanted = roles[0];
     // Si no alcanza, ahorra para esa (así el tanque llega en algún momento).
     return influence >= world.costs[wanted] ? wanted : null;

@@ -168,6 +168,20 @@ export function drawOutpostArt(primary: Rgb, accent: Rgb, turret: boolean): IsoA
   return { canvas: pc, anchor: north };
 }
 
+/** Barricada de una casilla: vallas cruzadas, cubiertas y un cartel. */
+export function drawBarricadeArt(): IsoArt {
+  const { pc, north } = createIsoArt(1, 1, 8);
+  const y = north.y + 7;
+  pc.polygon([{ x: north.x - 10, y: y + 2 }, { x: north.x, y: y - 3 }, { x: north.x + 10, y: y + 2 }, { x: north.x, y: y + 7 }], 0x3a4155);
+  [-6, 0, 6].forEach((dx, i) => {
+    pc.line(north.x + dx - 4, y + 3, north.x + dx + 4, y - 5, 0x8a6a48).line(north.x + dx - 4, y - 5, north.x + dx + 4, y + 3, 0xa0714c);
+    pc.rect(north.x + dx - 4, y - 2, 9, 2, i === 1 ? 0xf6c445 : 0xe2453c).rect(north.x + dx - 4, y - 2, 9, 1, 0xf4f1ea);
+  });
+  pc.ellipse(north.x - 7, y + 3, 3, 2, 0x2c2c34).ellipse(north.x + 7, y + 3, 3, 2, 0x2c2c34);
+  pc.outline(ink);
+  return { canvas: pc, anchor: north };
+}
+
 export function drawHedge(): IsoArt {
   const { pc, north } = createIsoArt(1, 1, 6);
   isoBox(pc, { x: north.x, y: north.y + 1 }, 0.9, 0.9, 6, { top: 0x5f9e4f, left: 0x4a7f3d, right: 0x3d6c33 });

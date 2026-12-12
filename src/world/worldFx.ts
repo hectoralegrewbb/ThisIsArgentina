@@ -122,6 +122,34 @@ export class WorldFx {
     this.scene.time.delayedCall(800, () => emitter.destroy());
   }
 
+  /** Salpicadura de un golpe en área: anillo corto y chispas bajas. */
+  splash(x: number, y: number, radius: number, color: number): void {
+    const ring = this.scene.add.image(x, y, 'markerRing').setTint(color).setDepth(99998).setScale(pixelScale).setAlpha(0.9);
+    this.scene.tweens.add({ targets: ring, scale: pixelScale * (1 + radius * 2.2), alpha: 0, duration: 380, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    this.burst(x, y - 8, [color, 0xf6c445, 0xffffff], 8, 'softDot');
+  }
+
+  /** Andanada de artillería: silbido (caída) y explosión con humo. */
+  artillery(x: number, y: number, delayMs: number, onImpact: () => void): void {
+    const shell = this.scene.add.image(x + 60, y - 260, 'spark').setScale(pixelScale).setTint(0xffe7a3).setDepth(100000);
+    this.scene.tweens.add({
+      targets: shell,
+      x,
+      y,
+      delay: delayMs,
+      duration: 360,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        shell.destroy();
+        this.shockwave(x, y, 0xf6c445);
+        this.burst(x, y - 10, [0xffffff, 0xf6c445, 0xe2453c], 18);
+        this.debris(x, y - 6, 8);
+        this.shake(0.006);
+        onImpact();
+      },
+    });
+  }
+
   /** Crucecitas verdes que suben: alguien se curó. */
   heal(x: number, y: number): void {
     if (this.reducedMotion()) return;

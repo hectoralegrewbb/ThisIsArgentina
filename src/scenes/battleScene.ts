@@ -11,7 +11,7 @@ import type { GridPoint, MapDef } from '../maps/types';
 import { MatchDirector } from '../match/matchDirector';
 import type { CombatRole } from '../units/battleSim';
 import type { OrderKind } from '../units/orders';
-import { Army } from '../world/army';
+import { Army, type ArmyDeath } from '../world/army';
 import { CameraController } from '../world/cameraController';
 import type { WorldEntity } from '../world/entity';
 import { gridToWorld, mapWorldBounds, worldToGrid } from '../world/isoMath';
@@ -25,14 +25,12 @@ export interface BattleServices {
   actions: GameActions;
   events: EventBus<GameEvents>;
   map: MapDef;
-  enemyFactionId: FactionDef['id'];
   /** Ganchito para depurar y para el E2E (terminar la partida al instante). */
   registerDebug?(api: { finish(phase: 'won' | 'lost'): void }): void;
 }
 
 const syncEveryMs = 150;
 const doubleRecallMs = 400;
-const temporaryUnitMs = 10000;
 
 /** Color de cada orden en el mapa (marcadores y anillos). */
 const orderColors: Record<OrderKind, number> = {
@@ -72,7 +70,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   }
 
   private get factions(): Record<Team, FactionDef> {
-    return { player: getFaction(this.services.store.getState().factionId), enemy: getFaction(this.services.enemyFactionId) };
+    const state = this.services.store.getState();
+    return { player: getFaction(state.factionId), enemy: getFaction(state.enemyFactionId) };
   }
 
   private reducedMotion = (): boolean => this.services.store.getState().preferences.reducedMotion;
@@ -101,7 +100,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       teamColors: this.teamColors,
       fx: this.fx,
       reducedMotion: this.reducedMotion,
-      onDeath: (id, team, structure, killerTeam, at) => this.onUnitGone(id, team, structure, killerTeam, at),
+      onDeath: (death) => this.onUnitGone(death),
     });
     this.director = new MatchDirector({
       scene: this,
@@ -115,6 +114,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       teamColors: this.teamColors,
       fx: this.fx,
       points: this.points,
+      focus: (team) => this.armyFocus(team),
     });
     this.services.registerDebug?.({ finish: (phase) => this.director.forceEnd(phase) });
     startingPlayer.forEach(([role, col, row]) => this.army.spawn('player', role, { col, row }));
@@ -252,10 +252,11 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.services.actions.setSelection(this.army.snapshot(this.selected), feedback);
   }
 
-  private onUnitGone(id: string, team: Team, structure: boolean, killerTeam: Team | null, at: { x: number; y: number }): void {
-    this.director.onDeath(id, team, structure, killerTeam, at);
+  private onUnitGone(death: ArmyDeath): void {
+    const { id, team, structure, temporary } = death;
+    this.director.onDeath(death);
     if (structure) return;
-    if (team === 'player') this.services.store.setState((state) => ({ population: Math.max(0, state.population - 1) }));
+    if (team === 'player' && !temporary) this.services.store.setState((state) => ({ population: Math.max(0, state.population - 1) }));
     this.groups = pruneGroups(this.groups, [id]);
     if (this.selected.includes(id)) {
       this.selected = this.selected.filter((other) => other !== id);
@@ -304,7 +305,6 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         actions.notify(`Grupo ${slot}: ${own.length} ${own.length === 1 ? 'unidad' : 'unidades'}`);
       }),
       events.on('groupRecall', ({ slot }) => this.recallGroup(slot)),
-      events.on('abilityCast', ({ abilityId, slot }) => this.playAbility(abilityId, slot)),
       events.on('levelUp', () => {
         this.fx.confetti();
         this.fx.flash(0xffffff);
@@ -348,33 +348,18 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     }
   }
 
-  /** Cada habilidad tiene su firma visual; las de otras facciones caen en el genérico por slot. */
-  private playAbility(abilityId: string, slot: number): void {
-    const own = this.selected.filter((id) => this.army.get(id)?.team === 'player');
-    const rally = this.army.centerOf(own.length ? own : this.army.ids('player')) ?? gridToWorld(this.layout.rally.player.col, this.layout.rally.player.row);
-    const palette = [this.teamColors.player, 0xffffff, hexToNumber(this.factions.player.palette.accent)];
-    this.fx.shockwave(rally.x, rally.y, palette[slot % palette.length]);
-    this.fx.burst(rally.x, rally.y - 20, palette, 30);
-
-    if (abilityId === 'movilizacion' || slot === 0) {
-      const grid = worldToGrid(rally.x, rally.y);
-      for (let i = 0; i < 5; i += 1) {
-        const anchor = { col: grid.col - 2 + i, row: grid.row + 1.5 };
-        const temp = this.army.spawn('player', 'melee', anchor, { kind: 'guard', anchor });
-        temp.popIn();
-        temp.setAlpha(0.85);
-        this.time.delayedCall(temporaryUnitMs + i * 120, () => this.army.dismiss(temp.unitId));
-      }
-      this.services.store.setState((state) => ({ population: state.population + 5 }));
-    } else if (abilityId === 'lealtad' || slot === 1) {
-      this.army.shield('player', 4500);
-    } else {
-      this.fx.sunburst(rally.x, rally.y - 30);
-      this.fx.confetti();
-      this.fx.shake(0.01);
-      return;
-    }
-    this.fx.shake();
+  /**
+   * Dónde caen las habilidades de un bando: la selección del jugador manda; si no,
+   * el centro de quienes están peleando, y si nadie pelea, el de todo el ejército.
+   */
+  private armyFocus(team: Team): GridPoint {
+    const mobile = this.army.simUnits().filter((unit) => unit.team === team && !unit.isStatic && unit.hp > 0);
+    const chosen = team === 'player' ? mobile.filter((unit) => this.selected.includes(unit.id)) : [];
+    const engaged = mobile.filter((unit) => unit.targetId);
+    const pool = chosen.length ? chosen : engaged.length ? engaged : mobile;
+    if (!pool.length) return this.layout.rally[team];
+    const sum = pool.reduce((acc, unit) => ({ col: acc.col + unit.pos.col, row: acc.row + unit.pos.row }), { col: 0, row: 0 });
+    return { col: sum.col / pool.length, row: sum.row / pool.length };
   }
 
   private pushMinimap(): void {

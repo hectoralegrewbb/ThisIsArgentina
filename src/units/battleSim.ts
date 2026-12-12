@@ -3,6 +3,7 @@ import { findPath, isWalkablePoint, nearestWalkable, type NavGrid } from '../cor
 import type { GridPoint } from '../maps/types';
 import { assignSlots, formationSlots } from './formation';
 import type { Order, OrderKind } from './orders';
+import { modProduct, passiveMult, pushMod, traitsOf, type BuffStat, type TimedMod, type TraitUnit } from './traits';
 import type { UnitDef, UnitRole } from './types';
 
 export type CombatRole = Exclude<UnitRole, 'structure'>;
@@ -10,7 +11,8 @@ export type Activity = 'idle' | 'moving' | 'attacking';
 
 export interface SimUnit {
   readonly id: string;
-  readonly team: Team;
+  /** Mutable solo por Privatización (un edificio cambia de dueño un rato). */
+  team: Team;
   readonly defId: string;
   readonly role: UnitRole;
   /** Edificio: no se mueve ni recibe órdenes; se lo ataca desde su borde. */
@@ -22,8 +24,9 @@ export interface SimUnit {
   healTick: number;
   pos: GridPoint;
   hp: number;
-  readonly maxHp: number;
-  readonly dmg: number;
+  /** Suben con las mejoras de nivel (N2 unidad básica, N3 tanque). */
+  maxHp: number;
+  dmg: number;
   readonly range: number;
   /** Casillas por segundo. */
   readonly speed: number;
@@ -36,8 +39,12 @@ export interface SimUnit {
   /** 1 mira a la derecha de la pantalla, -1 a la izquierda. */
   facing: 1 | -1;
   repathIn: number;
-  /** Segundos de escudo restantes (habilidad Lealtad): recibe la mitad de daño. */
-  shield: number;
+  /** Buffs y debuffs con vencimiento (habilidades y pasivas). */
+  mods: TimedMod[];
+  /** Edificio en obra o saboteado: no dispara, no cura ni irradia auras. */
+  dormant: boolean;
+  /** Segundos de sabotaje restantes. */
+  disabled: number;
 }
 
 export type SimEvent =
@@ -45,6 +52,8 @@ export type SimEvent =
   | { type: 'damage'; unitId: string; amount: number; hpRatio: number }
   | { type: 'death'; unitId: string; team: Team; structure: boolean }
   | { type: 'heal'; sourceId: string; unitIds: string[] }
+  | { type: 'splash'; at: GridPoint; radius: number; team: Team }
+  | { type: 'debuff'; unitIds: string[]; stat: BuffStat }
   | { type: 'arrived'; unitId: string };
 
 export interface StructureSpec {
@@ -71,7 +80,6 @@ interface Profile {
 const attackEveryByRole: Record<UnitRole, number> = { melee: 0.9, ranged: 1.3, tank: 1.8, structure: 1.2 };
 const speedScale = 1.6;
 const defendDamageTaken = 0.7;
-const shieldDamageTaken = 0.5;
 const separationRadius = 0.55;
 const repathEvery = 0.45;
 
@@ -86,6 +94,9 @@ export const edgeDistance = (from: GridPoint, to: { pos: GridPoint; radius: numb
  */
 export class BattleSim {
   private readonly units = new Map<string, SimUnit>();
+  private time = 0;
+  /** Foto liviana de todos para las pasivas, se arma una vez por step. */
+  private traitFrame: TraitUnit[] = [];
 
   constructor(
     private readonly nav: NavGrid,
@@ -118,7 +129,9 @@ export class BattleSim {
       activity: 'idle',
       facing: spec.team === 'player' ? 1 : -1,
       repathIn: 0,
-      shield: 0,
+      mods: [],
+      dormant: false,
+      disabled: 0,
     };
     this.units.set(unit.id, unit);
     return unit;
@@ -149,7 +162,9 @@ export class BattleSim {
       activity: 'idle',
       facing: 1,
       repathIn: 0,
-      shield: 0,
+      mods: [],
+      dormant: false,
+      disabled: 0,
     };
     this.units.set(unit.id, unit);
     return unit;
@@ -179,12 +194,70 @@ export class BattleSim {
     return [...this.units.values()];
   }
 
-  /** Escudo temporal para varias unidades. */
+  /** Segundos de simulación (los modificadores vencen contra este reloj). */
+  get now(): number {
+    return this.time;
+  }
+
+  /** Escudo temporal para varias unidades: reciben la mitad de daño. */
   shieldUnits(ids: string[], seconds: number): void {
+    this.buff(ids, 'taken', 0.5, seconds, 'shield');
+  }
+
+  /** Buff o debuff temporal a unas unidades (misma fuente: se renueva, no se apila). */
+  buff(ids: string[], stat: BuffStat, mult: number, seconds: number, source: string): void {
     ids.forEach((id) => {
       const unit = this.units.get(id);
-      if (unit) unit.shield = Math.max(unit.shield, seconds);
+      if (unit && unit.hp > 0) unit.mods = pushMod(unit.mods, { stat, mult, until: this.time + seconds, source }, this.time);
     });
+  }
+
+  /** Ids vivos de un bando (con o sin edificios). */
+  teamIds(team: Team, withStructures = false): string[] {
+    return this.all()
+      .filter((unit) => unit.team === team && unit.hp > 0 && (withStructures || !unit.isStatic))
+      .map((unit) => unit.id);
+  }
+
+  /** Daño en área de un bando sobre el otro; las bajas salen en el próximo step. */
+  damageArea(byTeam: Team, center: GridPoint, radius: number, amount: number): SimEvent[] {
+    const events: SimEvent[] = [{ type: 'splash', at: { ...center }, radius, team: byTeam }];
+    for (const unit of this.units.values()) {
+      if (unit.team === byTeam || unit.hp <= 0 || edgeDistance(center, unit) > radius) continue;
+      this.hurt(unit, amount * this.takenMult(unit), events);
+    }
+    return events;
+  }
+
+  /** Sabotaje: el edificio queda dormido unos segundos. */
+  disable(id: string, seconds: number): void {
+    const unit = this.units.get(id);
+    if (unit?.isStatic) unit.disabled = Math.max(unit.disabled, seconds);
+  }
+
+  /** Obra en curso (true) o terminada (false). */
+  setDormant(id: string, dormant: boolean): void {
+    const unit = this.units.get(id);
+    if (unit) unit.dormant = dormant;
+  }
+
+  /** Privatización: el edificio pelea para otro bando. */
+  setTeam(id: string, team: Team): void {
+    const unit = this.units.get(id);
+    if (!unit) return;
+    unit.team = team;
+    unit.targetId = null;
+  }
+
+  /** Mejora de nivel: sube vida y daño de un tipo de unidad (las vivas también). */
+  upgrade(team: Team, defId: string, hpMult: number, dmgMult: number): void {
+    for (const unit of this.units.values()) {
+      if (unit.team !== team || unit.defId !== defId || unit.hp <= 0) continue;
+      const ratio = unit.hp / unit.maxHp;
+      unit.maxHp = Math.round(unit.maxHp * hpMult);
+      unit.hp = Math.round(unit.maxHp * ratio);
+      unit.dmg = Math.round(unit.dmg * dmgMult);
+    }
   }
 
   /** Da una orden a un grupo. Devuelve cuántas unidades la recibieron. */
@@ -238,6 +311,8 @@ export class BattleSim {
   step(dt: number): SimEvent[] {
     const events: SimEvent[] = [];
     const delta = Math.min(dt, 0.05);
+    this.time += delta;
+    this.traitFrame = [...this.units.values()].map((unit) => this.traitView(unit));
     for (const unit of this.units.values()) {
       if (unit.hp > 0) this.stepUnit(unit, delta, events);
     }
@@ -277,7 +352,8 @@ export class BattleSim {
 
   private stepUnit(unit: SimUnit, dt: number, events: SimEvent[]): void {
     unit.cooldown = Math.max(0, unit.cooldown - dt);
-    unit.shield = Math.max(0, unit.shield - dt);
+    unit.disabled = Math.max(0, unit.disabled - dt);
+    if (unit.mods.length && unit.mods.some((mod) => mod.until <= this.time)) unit.mods = unit.mods.filter((mod) => mod.until > this.time);
     unit.repathIn -= dt;
     let target = this.validTarget(unit.targetId);
 
@@ -305,6 +381,11 @@ export class BattleSim {
 
   /** Torreta: tira a lo que entre en rango. Aura: cura de a pulsos de 1 s. */
   private stepStructure(unit: SimUnit, current: SimUnit | undefined, dt: number, events: SimEvent[]): void {
+    if (unit.dormant || unit.disabled > 0) {
+      unit.targetId = null;
+      unit.activity = 'idle';
+      return;
+    }
     if (unit.dmg > 0) {
       const reach = unit.range + unit.radius;
       const target = current && edgeDistance(unit.pos, current) <= reach ? current : this.nearestEnemy(unit, reach);
@@ -348,13 +429,59 @@ export class BattleSim {
     this.advance(unit, dt);
   }
 
+  private traitView(unit: SimUnit): TraitUnit {
+    return { id: unit.id, team: unit.team, defId: unit.defId, pos: unit.pos, hp: unit.hp, isStatic: unit.isStatic, dormant: unit.dormant || unit.disabled > 0 };
+  }
+
+  private statMult(unit: SimUnit, stat: BuffStat): number {
+    return modProduct(unit.mods, stat, this.time) * passiveMult(this.traitView(unit), stat, this.traitFrame);
+  }
+
+  private takenMult(unit: SimUnit): number {
+    return (unit.order.kind === 'defend' ? defendDamageTaken : 1) * this.statMult(unit, 'taken');
+  }
+
+  private hurt(target: SimUnit, raw: number, events: SimEvent[]): void {
+    const amount = Math.max(1, Math.round(raw));
+    target.hp = Math.max(0, target.hp - amount);
+    events.push({ type: 'damage', unitId: target.id, amount, hpRatio: target.hp / target.maxHp });
+  }
+
   private attack(unit: SimUnit, target: SimUnit, events: SimEvent[]): void {
     unit.cooldown = unit.attackEvery;
-    const taken = (target.order.kind === 'defend' ? defendDamageTaken : 1) * (target.shield > 0 ? shieldDamageTaken : 1);
-    const amount = Math.round(unit.dmg * taken);
-    target.hp = Math.max(0, target.hp - amount);
+    const dealt = unit.dmg * this.statMult(unit, 'dmg');
     events.push({ type: 'attack', attackerId: unit.id, targetId: target.id, ranged: unit.range > 1.5 });
-    events.push({ type: 'damage', unitId: target.id, amount, hpRatio: target.hp / target.maxHp });
+    this.hurt(target, dealt * this.takenMult(target), events);
+    this.applyHitTraits(unit, target, dealt, events);
+  }
+
+  /** Pasivas que se disparan al pegar: salpicadura, debuffs y curación. */
+  private applyHitTraits(unit: SimUnit, target: SimUnit, dealt: number, events: SimEvent[]): void {
+    const traits = traitsOf(unit.defId);
+    if (traits.splash) {
+      events.push({ type: 'splash', at: { ...target.pos }, radius: traits.splash.radius, team: unit.team });
+      for (const other of this.units.values()) {
+        if (other === target || other.team !== target.team || other.hp <= 0 || edgeDistance(target.pos, other) > traits.splash.radius) continue;
+        this.hurt(other, dealt * traits.splash.ratio * this.takenMult(other), events);
+      }
+    }
+    if (traits.onHit) {
+      const { stat, mult, seconds, radius } = traits.onHit;
+      const hit = radius > 0 ? [...this.units.values()].filter((other) => other.team === target.team && other.hp > 0 && !other.isStatic && distance(other.pos, target.pos) <= radius) : [target];
+      const ids = hit.map((other) => other.id);
+      this.buff(ids, stat, mult, seconds, `onHit:${unit.defId}`);
+      if (ids.length) events.push({ type: 'debuff', unitIds: ids, stat });
+    }
+    if (traits.healOnAttack) {
+      const { amount, radius } = traits.healOnAttack;
+      const hurt = [...this.units.values()]
+        .filter((other) => other.team === unit.team && !other.isStatic && other.hp > 0 && other.hp < other.maxHp && distance(other.pos, unit.pos) <= radius)
+        .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+      if (hurt) {
+        hurt.hp = Math.min(hurt.maxHp, hurt.hp + amount);
+        events.push({ type: 'heal', sourceId: unit.id, unitIds: [hurt.id] });
+      }
+    }
   }
 
   private followOrder(unit: SimUnit, dt: number, events: SimEvent[]): void {
@@ -407,7 +534,7 @@ export class BattleSim {
   }
 
   private advance(unit: SimUnit, dt: number): void {
-    let budget = unit.speed * dt;
+    let budget = unit.speed * this.statMult(unit, 'speed') * dt;
     unit.activity = 'moving';
     while (budget > 0 && unit.path.length) {
       const waypoint = unit.path[0];

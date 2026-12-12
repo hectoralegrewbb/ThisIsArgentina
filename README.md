@@ -2,14 +2,29 @@
 
 RTS web ligero por facciones. Tomá la Casa Rosada. Sátira con cariño: ninguna facción tiene toda la razón.
 
-**Estado:** M1 jugable: 1v1 contra la IA en Plaza de Mayo (Peronismo vs Derecha), producción con Influencia, puntos estratégicos, construcción y destrucción de edificios, victoria y derrota con revancha.
+**Estado:** M2 en curso. 1v1 contra la IA en Plaza de Mayo con las **5 facciones** jugables (vos y la IA), cada una con sus pasivas y sus 3 habilidades, producción con Influencia, puntos estratégicos, construcción y destrucción de edificios, mejoras de nivel, victoria y derrota con revancha.
 
 ## Cómo se gana
 
 - **Derribá el Centro de Mando rival** (1200 HP, tiene torreta), o
 - **Controlá la Casa Rosada 30 s** sin tropas rivales cerca (si la disputan, el contador se pausa; si la dejás vacía, vuelve a cero).
 - La Influencia entra sola cada segundo, sube con cada punto estratégico tomado y con cada baja rival. Para subir de nivel necesitás la Influencia acumulada y **2 puntos estratégicos**.
-- La IA tiene tres dificultades (Fácil, Normal, Difícil); se elige en la pantalla final antes de la revancha.
+- La IA tiene tres dificultades (Fácil, Normal, Difícil); se elige al empezar y en la pantalla final.
+- **N2** mejora la unidad básica (+25% vida, +20% daño) y **N3** el tanque (+25% vida y daño), también para la IA.
+
+## Facciones
+
+Al abrir el juego elegís tu facción, el rival (o al azar) y la dificultad. Se recuerda la última elección.
+
+| Facción | Juega a | Pasivas destacadas | Habilidades (N1 · N2 · N3) |
+| --- | --- | --- | --- |
+| Peronismo | Muchos y juntos | Militantes pegan más en grupo, cánticos que bajan el daño rival, la Unidad Básica cura | Movilización (5 militantes 20 s) · Lealtad (mitad de daño 8 s) · 20 de junio (refuerzo masivo y +30% daño) |
+| Zurdos | Cortar al rival | Piqueteros en grupo, cócteles con daño en área, Centros Sociales que aceleran la producción | Sabotaje (apaga un edificio 10 s; si es la base, frena su producción) · Barricada (corta el paso 20 s) · Huelga General (frena la producción rival 15 s y lo hace más lento) |
+| Liberales | Economía | Analistas que marcan al blanco (+25% daño recibido), Fondo de Inversión con más Influencia por segundo | Ajuste (todo 40% más barato 10 s) · Privatización (un edificio rival pelea para vos 5 s o le sacás Influencia) · Milagro Económico (+400 y doble ingreso 20 s) |
+| Derecha | Lento y blindado | Infantería y tanques reciben menos daño, Bunker con torreta | Orden Cerrado (−40% daño recibido 10 s) · Fuego de Supresión (3 andanadas de artillería) · Operativo (5 tropas de élite 30 s) |
+| K | Moral y apoyo | Militante de Red más fuerte cerca de sus edificios, Vocero que cura al pegar, auras de daño | Cadena Nacional (el rival recibe +25% de daño y va más lento 10 s) · Relato (+35% daño 10 s) · Movilización Total (refuerzo con +25% daño y velocidad) |
+
+Las habilidades caen donde está tu selección (o tu ejército si no elegiste nada). La IA usa las suyas: las de combate cuando pelea y las de economía apenas están listas.
 
 ## Correr el proyecto
 
@@ -37,6 +52,7 @@ npm run test:e2e   # Playwright en 360 px (touch) y 1440 px (mouse); necesita `n
 | Grupos | Ctrl o Shift + 1..9, luego 1..9 | — |
 | Centrar en la base | Espacio | Botón Centrar |
 | Ocultar panel | H | Botón ⌄ |
+| Elegir facción | ← → y Enter | Tocar la facción y Jugar |
 | Revancha (pantalla final) | Enter | Botón Revancha |
 | Saltar a un punto | Clic en minimapa | Tocar minimapa |
 
@@ -45,13 +61,14 @@ npm run test:e2e   # Playwright en 360 px (touch) y 1440 px (mouse); necesita `n
 ```
 src/
   core/        estado (store propio), acciones, eventos, progresión, haptics, rng, preferencias
-  factions/    las 5 facciones como datos (unidades, paleta, habilidades)
-  units/       tipos y stats base por rol
+  factions/    las 5 facciones como datos (unidades, paleta, habilidades, mezcla de la IA)
+  abilities/   las 15 habilidades como funciones chicas sobre un host (testeables sin Phaser)
+  units/       tipos, stats base por rol, pasivas y simulación de combate
   maps/        definición de mapas (Plaza de Mayo) y layout de bases y slots de construcción
-  match/       reglas de partida: captura, objetivo, cola de producción, IA rival, director de la partida
+  match/       reglas de partida: captura, objetivo, cola de producción, IA rival, habilidades en vivo, director
   world/       render isométrico, cámara RTS, unidades, puntos estratégicos, FX
   scenes/      boot (texturas procedurales) y batalla de prueba
-  ui/          HUD en DOM, loader, teclado, estilos
+  ui/          HUD en DOM, elección de facción, loader, teclado, estilos
   assets/      (vacío en M0: todo es procedural)
 tests/         Vitest + e2e/ con Playwright
 .github/workflows/ci.yml   tipos, tests, build, E2E y deploy a GitHub Pages desde main
