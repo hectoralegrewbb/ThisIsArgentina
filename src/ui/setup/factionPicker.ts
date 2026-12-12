@@ -103,8 +103,9 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
     next.hidden = !to || step === 'home';
     play.hidden = step !== 'map';
     if (to && to !== 'home') next.querySelector('.picker__nextText')!.textContent = `Siguiente: ${stepNames[to as keyof typeof stepNames]}`;
-    summary.hidden = step === 'faction';
-    summary.textContent = step === 'leader' ? faction.name : `${faction.name} · ${getLeader(draft.factionId, draft.leaderId).name}`;
+    // El bando ya está arriba en el paso del líder; el resumen acompaña al Jugar.
+    summary.hidden = step !== 'map';
+    summary.textContent = `${faction.name} · ${getLeader(draft.factionId, draft.leaderId).name}`;
   }
 
   /** Cambia de pantalla con un deslizamiento hacia adelante o hacia atrás. */
