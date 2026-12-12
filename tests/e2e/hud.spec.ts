@@ -94,6 +94,17 @@ test.describe('HUD responsive', () => {
     );
     expect(problems).toEqual([]);
 
+    // La botonera vive abajo, junto a la selección: nunca tapa el centro del campo.
+    const offCenter = () =>
+      page.evaluate(() => {
+        const rect = document.querySelector('.commandCard')!.getBoundingClientRect();
+        const cx = window.innerWidth / 2;
+        const cy = window.innerHeight / 2;
+        const coversCenter = rect.left <= cx && rect.right >= cx && rect.top <= cy && rect.bottom >= cy;
+        return !coversCenter && rect.top >= window.innerHeight * 0.5 && rect.bottom <= window.innerHeight + 1;
+      });
+    expect(await offCenter()).toBe(true);
+
     const pending = () => page.evaluate(() => (window as unknown as { __tia: { getState(): { pendingOrder: string | null } } }).__tia.getState().pendingOrder);
     await card.locator('[data-order="move"]').click();
     await expect.poll(pending).toBe('move');
@@ -106,6 +117,30 @@ test.describe('HUD responsive', () => {
 
     await testInfo.attach(`orders-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     expect(errors).toEqual([]);
+  });
+
+  test('la botonera queda abajo en tablet y celular apaisado', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'se prueba cambiando el tamaño desde escritorio');
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    await page.locator('#hud .action--all').click();
+    for (const size of [{ width: 1024, height: 768 }, { width: 844, height: 390 }, { width: 800, height: 1100 }]) {
+      await page.setViewportSize(size);
+      const card = page.locator('#hud .commandCard');
+      await expect(card).toBeVisible();
+      const report = await page.evaluate(() => {
+        const rect = document.querySelector('.commandCard')!.getBoundingClientRect();
+        const orders = Array.from(document.querySelectorAll<HTMLElement>('.commandCard .order')).map((el) => el.getBoundingClientRect());
+        return {
+          top: rect.top / window.innerHeight,
+          coversCenter: rect.left <= window.innerWidth / 2 && rect.right >= window.innerWidth / 2 && rect.top <= window.innerHeight / 2 && rect.bottom >= window.innerHeight / 2,
+          small: orders.filter((o) => o.width < 44 || o.height < 44 || o.right > window.innerWidth + 1 || o.bottom > window.innerHeight + 1).length,
+        };
+      });
+      expect(report, `${size.width}x${size.height}`).toEqual({ top: expect.any(Number), coversCenter: false, small: 0 });
+      expect(report.top, `${size.width}x${size.height}`).toBeGreaterThanOrEqual(0.5);
+    }
   });
 
   test('el panel se colapsa en móvil', async ({ page, isMobile }) => {

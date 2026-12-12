@@ -282,45 +282,12 @@ body[data-input='pointer'] .trayOption__key {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Ubicación por breakpoint ---------- */
-.hud {
-  grid-template-areas:
-    'top top'
-    'match minimap'
-    '. .'
-    'collapse collapse'
-    'unit unit'
-    'orders orders'
-    'joy actions'
-    'joy abilities';
-}
-
 body[data-bp='xs'] .matchBar__label {
   display: none;
 }
 
-body[data-bp='md'] .hud {
-  grid-template-areas:
-    'top top top'
-    '. match minimap'
-    '. . .'
-    '. collapse .'
-    'joy unit actions'
-    'joy orders abilities';
-}
-
 body[data-bp='md'] .hud__match {
   justify-self: center;
-}
-
-body[data-bp='lg'] .hud,
-body[data-bp='xl'] .hud {
-  grid-template-areas:
-    'top top top top'
-    'joy match match .'
-    'orders orders orders orders'
-    'collapse collapse collapse collapse'
-    'minimap unit actions abilities';
 }
 
 body[data-bp='lg'] .hud__match,

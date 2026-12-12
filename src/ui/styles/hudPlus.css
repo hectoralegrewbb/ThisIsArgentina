@@ -3,41 +3,6 @@
  * etiquetas de recursos y un dock más liviano. Va último: pisa lo que haga falta.
  */
 
-/* ---------- Ubicación del objetivo por breakpoint ---------- */
-.hud {
-  grid-template-rows: auto auto auto 1fr auto auto auto auto auto;
-  grid-template-areas:
-    'top top'
-    'match minimap'
-    'goal goal'
-    '. .'
-    'collapse collapse'
-    'unit unit'
-    'orders orders'
-    'joy actions'
-    'joy abilities';
-}
-
-body[data-bp='md'] .hud {
-  grid-template-areas:
-    'top top top'
-    '. match minimap'
-    '. goal .'
-    '. collapse .'
-    'joy unit actions'
-    'joy orders abilities';
-}
-
-body[data-bp='lg'] .hud,
-body[data-bp='xl'] .hud {
-  grid-template-areas:
-    'top top top top'
-    'joy match match goal'
-    'orders orders orders orders'
-    'collapse collapse collapse collapse'
-    'minimap unit actions abilities';
-}
-
 /* ---------- Objetivo guía ---------- */
 .goal {
   grid-area: goal;

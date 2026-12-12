@@ -1,41 +1,11 @@
 /* Layouts por breakpoint (md, lg, xl) y ajustes por tipo de input. */
 
 /* ---------- md (768–1023) ---------- */
-body[data-bp='md'] .hud {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-rows: auto auto 1fr auto auto auto;
-  grid-template-areas:
-    'top top top'
-    '. . minimap'
-    '. . .'
-    '. collapse .'
-    'joy unit actions'
-    'joy unit abilities';
-}
-
-body[data-bp='md'] .hud__unit {
-  align-self: end;
-  justify-self: center;
-  width: min(100%, 440px);
-}
-
 body[data-bp='md'] .minimap {
   width: 168px;
 }
 
 /* ---------- lg / xl (1024+): dock inferior ---------- */
-body[data-bp='lg'] .hud,
-body[data-bp='xl'] .hud {
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  grid-template-rows: auto 1fr auto auto;
-  grid-template-areas:
-    'top top top top'
-    'joy . . .'
-    'collapse collapse collapse collapse'
-    'minimap unit actions abilities';
-  align-items: end;
-}
-
 body[data-bp='lg'] .hud__dock,
 body[data-bp='xl'] .hud__dock {
   display: block;
@@ -43,7 +13,6 @@ body[data-bp='xl'] .hud__dock {
 
 .hud__dock {
   display: none;
-  grid-row: 4;
   grid-column: 1 / -1;
   align-self: stretch;
   margin: -8px;
