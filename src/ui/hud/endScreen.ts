@@ -1,22 +1,25 @@
 import type { EndPhase, GameState, MatchReason } from '../../core/gameState';
+import { getMap } from '../../maps';
 import { difficulties, difficultyOrder, type Difficulty } from '../../match/rules';
 import { attachRipple, h, replayClass } from '../dom';
 import type { HudComponent, HudContext } from './context';
 import { formatClock } from './matchBar';
 
-const headlines: Record<EndPhase, Record<MatchReason, string>> = {
-  won: { base: 'Derribaste el Centro de Mando rival', objective: 'Sostuviste la Casa Rosada 30 segundos' },
-  lost: { base: 'Cayó tu Centro de Mando', objective: 'El rival se quedó con la Casa Rosada' },
+const headlines: Record<EndPhase, Record<MatchReason, (objective: string) => string>> = {
+  won: { base: () => 'Derribaste el Centro de Mando rival', objective: (name) => `Sostuviste ${name} 30 segundos` },
+  lost: { base: () => 'Cayó tu Centro de Mando', objective: (name) => `El rival se quedó con ${name}` },
 };
 
-const tipsFor = ({ units, abilities }: HudContext['faction']): string[] => [
+const tipsFor = ({ units, abilities }: HudContext['faction'], objective: string): string[] => [
   'Cada punto estratégico suma +2 de Influencia por segundo.',
   `${units.structure.name}: ${units.structure.passive.toLowerCase()}.`,
   `Mezclá tropas: ${units.ranged.name} pega desde atrás de ${units.melee.name}.`,
-  'Si el rival entra a la Casa Rosada, meté una tropa adentro: con los dos se frena la cuenta.',
+  `Si el rival se planta en ${objective}, meté una tropa al lado: con los dos se frena la cuenta.`,
   `Con 2 puntos y 500 de Influencia desbloqueás ${abilities[0].name}.`,
   'Cada facción juega distinto: probá otra desde "Cambiar facción".',
 ];
+
+const pickTip = (tips: string[], elapsed: number): string => tips[Math.floor(elapsed) % tips.length];
 
 /** 1 estrella por ganar, +1 por ganar rápido, +1 por cuidar a la tropa. */
 export function starsFor(state: GameState): number {
@@ -31,6 +34,7 @@ export function starsFor(state: GameState): number {
  */
 export function createEndScreen(ctx: HudContext): HudComponent {
   let difficulty: Difficulty = ctx.store.getState().match.difficulty;
+  const eyebrow = h('p', { class: 'endScreen__eyebrow' });
   const title = h('h2', { class: 'endScreen__title', id: 'endTitle' });
   const subtitle = h('p', { class: 'endScreen__subtitle' });
   const stars = h('div', { class: 'endScreen__stars', role: 'img' }, [0, 1, 2].map(() => h('span', { class: 'endScreen__star', 'aria-hidden': 'true' })));
@@ -41,7 +45,6 @@ export function createEndScreen(ctx: HudContext): HudComponent {
   const change = h('button', { class: 'endScreen__change', type: 'button', text: 'Cambiar facción' });
   attachRipple(change);
   change.addEventListener('click', () => ctx.actions.openSetup());
-  const tips = tipsFor(ctx.faction);
   const chips = difficultyOrder.map((option) => {
     const chip = h('button', { class: 'endScreen__chip', type: 'button', role: 'radio', 'data-difficulty': option, text: difficulties[option].label });
     attachRipple(chip);
@@ -54,7 +57,7 @@ export function createEndScreen(ctx: HudContext): HudComponent {
   });
   const syncChips = (): void => chips.forEach((chip) => chip.setAttribute('aria-checked', String(chip.dataset.difficulty === difficulty)));
   const card = h('div', { class: 'endScreen__card' }, [
-    h('p', { class: 'endScreen__eyebrow', text: 'Plaza de Mayo' }),
+    eyebrow,
     title,
     subtitle,
     stars,
@@ -84,7 +87,9 @@ export function createEndScreen(ctx: HudContext): HudComponent {
     syncChips();
     el.dataset.phase = phase;
     title.textContent = phase === 'won' ? '¡Victoria!' : 'Esta vez no';
-    subtitle.textContent = headlines[phase][state.match.reason ?? 'base'];
+    const map = getMap(state.mapId);
+    eyebrow.textContent = map.name;
+    subtitle.textContent = headlines[phase][state.match.reason ?? 'base'](map.objective.name);
     const earned = starsFor(state);
     stars.setAttribute('aria-label', `${earned} de 3 estrellas`);
     stars.hidden = phase !== 'won';
@@ -97,7 +102,7 @@ export function createEndScreen(ctx: HudContext): HudComponent {
       stat('Producidas', String(s.produced)),
       stat('Edificios derribados', String(s.destroyed)),
     );
-    tip.textContent = phase === 'won' ? `${difficulties[state.match.difficulty].label} superado. ¿Subimos la vara?` : tips[Math.floor(state.match.elapsed) % tips.length];
+    tip.textContent = phase === 'won' ? `${difficulties[state.match.difficulty].label} superado. ¿Subimos la vara?` : pickTip(tipsFor(ctx.faction, map.objective.name), state.match.elapsed);
     rematch.firstElementChild!.textContent = phase === 'won' ? 'Jugar otra' : 'Revancha';
     el.hidden = false;
     requestAnimationFrame(() => {

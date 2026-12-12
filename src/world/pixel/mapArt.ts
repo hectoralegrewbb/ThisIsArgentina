@@ -1,85 +1,17 @@
 import { createRng } from '../../core/rng';
-import type { MapDef } from '../../maps/types';
 import { ink } from './factionLooks';
+import { tileArtHeight, tileArtWidth, type IsoArt } from './groundArt';
 import { PixelCanvas, shade, type Rgb, type Vec } from './pixelCanvas';
 
-/** Tamaño nativo de una baldosa isométrica (el juego la muestra ×3). */
-export const tileArtWidth = 32;
-export const tileArtHeight = 16;
+export { drawGroundArt, tileArtHeight, tileArtWidth, type IsoArt } from './groundArt';
+
 const halfW = tileArtWidth / 2;
 const halfH = tileArtHeight / 2;
-
-const ground = {
-  stone: [0xd9c9a7, 0xd1bf9b, 0xe0d2b3],
-  grout: 0xb9a681,
-  path: [0xeee3cc, 0xe7dbc1],
-  grass: [0x6fb35a, 0x66aa52, 0x79bd62],
-  tuft: 0x4e8c41,
-  flower: [0xfff1a8, 0xffffff, 0xf2a0b6],
-  slabLeft: 0x8a6d4f,
-  slabRight: 0x6e5640,
-};
-
-export interface IsoArt {
-  canvas: PixelCanvas;
-  /** Píxel del lienzo que se apoya en la esquina norte de la celda (col,row) del objeto. */
-  anchor: Vec;
-}
 
 export interface BoxColors {
   top: Rgb;
   left: Rgb;
   right: Rgb;
-}
-
-const iso = (col: number, row: number): Vec => ({ x: (col - row) * halfW, y: (col + row) * halfH });
-
-/** Suelo completo del mapa en un solo lienzo: baldosas, pasto, camino y espesor de la losa. */
-export function drawGroundArt(map: MapDef): IsoArt {
-  const slab = 8;
-  const width = (map.cols + map.rows) * halfW;
-  const height = (map.cols + map.rows) * halfH + slab + 1;
-  const pc = new PixelCanvas(width, height);
-  const origin = { x: map.rows * halfW, y: 0 };
-  const at = (col: number, row: number): Vec => ({ x: origin.x + iso(col, row).x, y: origin.y + iso(col, row).y });
-  const rng = createRng(map.seed);
-  const mid = Math.floor(map.cols / 2);
-
-  const west = at(0, map.rows);
-  const south = at(map.cols, map.rows);
-  const east = at(map.cols, 0);
-  pc.polygon([west, south, { x: south.x, y: south.y + slab }, { x: west.x, y: west.y + slab }], ground.slabLeft);
-  pc.polygon([south, east, { x: east.x, y: east.y + slab }, { x: south.x, y: south.y + slab }], ground.slabRight);
-  for (let x = 0; x < width; x += 3) pc.set(x, west.y + slab / 2 + ((x / 3) % 2) + (x < south.x ? (x - west.x) / 2 : (east.x - x) / 2), shade(ground.slabLeft, -0.15));
-
-  for (let row = 0; row < map.rows; row += 1) {
-    for (let col = 0; col < map.cols; col += 1) {
-      const p = at(col, row);
-      const diamond = [p, { x: p.x + halfW, y: p.y + halfH }, { x: p.x, y: p.y + tileArtHeight }, { x: p.x - halfW, y: p.y + halfH }];
-      const edge = Math.min(col, row, map.cols - 1 - col, map.rows - 1 - row);
-      const isPath = col === mid || row === mid;
-      const pick = Math.floor(rng() * 3);
-      if (edge < 2) {
-        pc.polygon(diamond, ground.grass[pick]);
-        for (let i = 0; i < 5; i += 1) speck(pc, p, rng, rng() > 0.85 ? ground.flower[Math.floor(rng() * 3)] : ground.tuft);
-      } else {
-        pc.polygon(diamond, isPath ? ground.path[pick % 2] : ground.stone[pick]);
-        pc.line(p.x - halfW + 1, p.y + halfH, p.x, p.y + 1, isPath ? ground.stone[0] : ground.grout);
-        pc.line(p.x, p.y + 1, p.x + halfW - 1, p.y + halfH, isPath ? ground.stone[0] : ground.grout);
-        if (rng() > 0.6) speck(pc, p, rng, shade(ground.stone[pick], -0.12));
-        if (map.chokePoints.some((c) => c.col === col && c.row === row)) {
-          pc.polygon(diamond.map((v) => ({ x: p.x + (v.x - p.x) * 0.5, y: p.y + halfH + (v.y - p.y - halfH) * 0.5 })), 0xf4f1ea);
-        }
-      }
-    }
-  }
-  return { canvas: pc, anchor: origin };
-}
-
-function speck(pc: PixelCanvas, tileTop: Vec, rng: () => number, color: Rgb): void {
-  const u = rng() - 0.5;
-  const v = rng() - 0.5;
-  pc.set(tileTop.x + (u - v) * halfW * 1.4, tileTop.y + halfH + (u + v) * halfH * 1.4, color);
 }
 
 /**
@@ -112,7 +44,7 @@ export function isoBox(pc: PixelCanvas, north: Vec, w: number, d: number, h: num
 }
 
 /** Punto a lo largo de una cara (t 0..1) a cierta altura: para ventanas y puertas. */
-const onFace = (a: Vec, b: Vec, t: number, lift: number): Vec => ({ x: Math.round(a.x + (b.x - a.x) * t), y: Math.round(a.y + (b.y - a.y) * t - lift) });
+export const onFace = (a: Vec, b: Vec, t: number, lift: number): Vec => ({ x: Math.round(a.x + (b.x - a.x) * t), y: Math.round(a.y + (b.y - a.y) * t - lift) });
 
 export function drawCasaRosada(): IsoArt {
   const { pc, north } = createIsoArt(3, 2, 26, 18);
@@ -190,43 +122,19 @@ export function drawHedge(): IsoArt {
   return { canvas: pc, anchor: north };
 }
 
-/** Props sueltos (árbol, farol, banco, monumento, bombo) con su sombra. */
-export function drawProp(kind: MapDef['decorativeProps'][number]['kind']): IsoArt {
-  const pc = new PixelCanvas(34, 48);
-  const base = { x: 17, y: 40 };
-  pc.ellipse(base.x, base.y, 8, 3, ink, 70);
-  switch (kind) {
-    case 'tree':
-      pc.rect(base.x - 1, base.y - 12, 3, 12, 0x6d4c35).set(base.x + 1, base.y - 6, 0x4f3526);
-      pc.ellipse(base.x, base.y - 20, 10, 9, 0x3f8040).ellipse(base.x - 2, base.y - 22, 8, 7, 0x4f9a49).ellipse(base.x - 4, base.y - 24, 4, 3, 0x67b45d);
-      [[-6, -18], [4, -26], [6, -16], [-1, -28]].forEach(([dx, dy]) => pc.set(base.x + dx, base.y + dy, 0x8fd07a));
-      break;
-    case 'lamp':
-      pc.ellipse(base.x, base.y - 24, 6, 5, 0xfff1b8, 40);
-      pc.rect(base.x, base.y - 22, 1, 22, 0x2c3344).rect(base.x - 1, base.y - 2, 3, 2, 0x2c3344);
-      pc.rect(base.x - 2, base.y - 26, 5, 4, 0x2c3344).rect(base.x - 1, base.y - 25, 3, 2, 0xfff1b8);
-      break;
-    case 'bench':
-      pc.polygon([{ x: base.x - 8, y: base.y - 4 }, { x: base.x + 2, y: base.y - 9 }, { x: base.x + 8, y: base.y - 6 }, { x: base.x - 2, y: base.y - 1 }], 0xa0714c);
-      pc.line(base.x - 7, base.y - 3, base.x - 7, base.y, 0x5b3e28).line(base.x + 7, base.y - 6, base.x + 7, base.y - 3, 0x5b3e28);
-      pc.line(base.x - 8, base.y - 7, base.x + 2, base.y - 12, 0x7d573a);
-      break;
-    case 'monument':
-      pc.rect(base.x - 6, base.y - 5, 13, 5, 0xd5d0c4).rect(base.x - 6, base.y - 6, 13, 1, 0xf4f1ea);
-      pc.polygon([{ x: base.x - 3, y: base.y - 6 }, { x: base.x + 4, y: base.y - 6 }, { x: base.x + 2, y: base.y - 30 }, { x: base.x - 1, y: base.y - 30 }], 0xf4f1ea);
-      pc.rect(base.x + 2, base.y - 30, 1, 24, 0xcfcabd);
-      pc.rect(base.x - 1, base.y - 35, 3, 5, 0xe8e4da).set(base.x, base.y - 36, 0xe8e4da);
-      break;
-    case 'bombo':
-      pc.ellipse(base.x, base.y - 6, 6, 6, 0xe2453c).ellipse(base.x, base.y - 6, 4, 5, 0xf4f1ea);
-      pc.line(base.x - 6, base.y - 6, base.x + 6, base.y - 6, 0x74acdf);
-      pc.line(base.x + 5, base.y - 14, base.x + 9, base.y - 18, 0x8a6a48);
-      break;
-    default:
-      break;
+/** Cobertura de interiores: postes dorados con cordón de terciopelo. */
+export function drawRopeArt(): IsoArt {
+  const { pc, north } = createIsoArt(1, 1, 10);
+  const y = north.y + 8;
+  const posts = [{ x: north.x - 9, y: y + 1 }, { x: north.x, y: y - 3 }, { x: north.x + 9, y: y + 1 }];
+  posts.forEach((p) => pc.ellipse(p.x, p.y + 1, 2, 1, 0x8e6a2a).rect(p.x, p.y - 8, 1, 9, 0xf6c445).ellipse(p.x, p.y - 9, 1, 1, 0xffe27a));
+  for (let i = 0; i < posts.length - 1; i += 1) {
+    const a = posts[i];
+    const b = posts[i + 1];
+    for (let t = 0; t <= 1; t += 0.1) pc.set(a.x + (b.x - a.x) * t, a.y - 7 + (b.y - a.y) * t + Math.sin(t * Math.PI) * 3, 0xb8323a);
   }
   pc.outline(ink);
-  return { canvas: pc, anchor: base };
+  return { canvas: pc, anchor: north };
 }
 
 /** Mástil con bandera ondeando (2 frames) del color del dueño. */

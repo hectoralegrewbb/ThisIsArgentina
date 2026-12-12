@@ -458,7 +458,7 @@ export class MatchDirector {
     const { state, event } = stepObjective(this.objective, presence, dt);
     this.objective = state;
     if (event === 'taken' && state.holder) {
-      this.deps.actions.alert(state.holder === 'player' ? '¡Tomaste la Casa Rosada! Aguantá 30 s' : 'El rival entró a la Casa Rosada', state.holder === 'player' ? 'good' : 'bad');
+      this.deps.actions.alert(state.holder === 'player' ? `¡Tomaste ${this.deps.map.objective.name}! Aguantá 30 s` : `El rival tomó ${this.deps.map.objective.name}`, state.holder === 'player' ? 'good' : 'bad');
     } else if (event === 'won' && state.holder) {
       this.deps.actions.endMatch(state.holder === 'player' ? 'won' : 'lost', 'objective');
       this.pushSnapshot();
