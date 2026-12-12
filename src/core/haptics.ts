@@ -9,6 +9,9 @@ export const hapticPatterns = {
   ability: [20, 30, 40],
   levelUp: [30, 50, 30, 50, 80],
   denied: [40, 30, 40],
+  boxSelect: [5, 25, 5, 25, 10],
+  order: [10, 25, 14],
+  attack: [22, 20, 32],
 } as const;
 
 export type HapticKind = keyof typeof hapticPatterns;

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { pixelScale } from './textureFactory';
 
 const argentinaColors = [0x74acdf, 0xffffff, 0xf6b40e];
 
@@ -12,12 +13,12 @@ export class WorldFx {
   floatingText(x: number, y: number, text: string, color = '#ffffff'): void {
     const label = this.scene.add
       .text(x, y, text, {
-        fontFamily: 'Rubik Variable, system-ui, sans-serif',
-        fontSize: '20px',
+        fontFamily: '"Pixelify Sans Variable", monospace',
+        fontSize: '22px',
         fontStyle: '700',
         color,
-        stroke: '#0c1220',
-        strokeThickness: 5,
+        stroke: '#1a1c2c',
+        strokeThickness: 6,
         resolution: Math.min(2, window.devicePixelRatio || 1),
       })
       .setOrigin(0.5)
@@ -41,8 +42,7 @@ export class WorldFx {
       angle: { min: 200, max: 340 },
       gravityY: 520,
       lifespan: { min: 500, max: 900 },
-      scale: { start: 0.7, end: 0 },
-      rotate: { min: 0, max: 360 },
+      scale: { start: pixelScale, end: 0 },
       tint: tints,
       emitting: false,
     });
@@ -52,10 +52,58 @@ export class WorldFx {
   }
 
   shockwave(x: number, y: number, color: number): void {
-    const ring = this.scene.add.graphics({ x, y }).setDepth(99998);
-    ring.lineStyle(6, color, 1).strokeEllipse(0, 0, 120, 60);
-    ring.setScale(0.2);
-    this.scene.tweens.add({ targets: ring, scale: 3.2, alpha: 0, duration: 700, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    const ring = this.scene.add.image(x, y, 'markerRing').setTint(color).setDepth(99998).setScale(pixelScale);
+    this.scene.tweens.add({ targets: ring, scale: pixelScale * 8, alpha: 0, duration: 700, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+  }
+
+  /** Destino de una orden: anillo que se abre y flecha (o mira) que cae y rebota. */
+  orderMarker(x: number, y: number, color: number, kind: 'move' | 'attack' | 'patrol'): void {
+    const ring = this.scene.add.image(x, y, 'markerRing').setTint(color).setDepth(y - 1).setScale(pixelScale * 0.4);
+    this.scene.tweens.add({ targets: ring, scale: pixelScale * 1.3, alpha: { from: 1, to: 0 }, duration: 520, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    const icon = this.scene.add.image(x, y - 40, kind === 'attack' ? 'markerCross' : 'markerArrow').setTint(color).setDepth(99996).setScale(pixelScale);
+    if (kind === 'attack') icon.setY(y - 12);
+    this.scene.tweens.add({
+      targets: icon,
+      y: kind === 'attack' ? y - 12 : y - 12,
+      scale: kind === 'attack' ? { from: pixelScale * 2, to: pixelScale } : pixelScale,
+      duration: 260,
+      ease: 'Bounce.easeOut',
+    });
+    this.scene.tweens.add({ targets: icon, alpha: 0, delay: 520, duration: 260, onComplete: () => icon.destroy() });
+  }
+
+  /** Proyectil en arco del atacante al blanco. */
+  projectile(from: { x: number; y: number }, to: { x: number; y: number }, tint: number, onArrive: () => void): void {
+    const shot = this.scene.add.image(from.x, from.y, 'projectile').setTint(tint).setScale(pixelScale).setDepth(99995);
+    const distance = Phaser.Math.Distance.Between(from.x, from.y, to.x, to.y);
+    const lift = Math.min(70, distance * 0.25);
+    this.scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: Math.max(140, distance * 1.4),
+      onUpdate: (tween) => {
+        const t = tween.getValue() ?? 0;
+        shot.setPosition(Phaser.Math.Linear(from.x, to.x, t), Phaser.Math.Linear(from.y, to.y, t) - Math.sin(t * Math.PI) * lift);
+      },
+      onComplete: () => {
+        shot.destroy();
+        onArrive();
+      },
+    });
+  }
+
+  /** Chispa de golpe, chica y rápida. */
+  hit(x: number, y: number, tint: number): void {
+    const emitter = this.scene.add.particles(x, y, 'softDot', {
+      speed: { min: 60, max: 160 },
+      lifespan: 260,
+      scale: { start: pixelScale * 0.8, end: 0 },
+      tint: [tint, 0xffffff],
+      emitting: false,
+    });
+    emitter.setDepth(99999);
+    emitter.explode(this.reducedMotion() ? 2 : 6);
+    this.scene.time.delayedCall(400, () => emitter.destroy());
   }
 
   sunburst(x: number, y: number): void {
@@ -81,7 +129,7 @@ export class WorldFx {
       speedX: { min: -60, max: 60 },
       lifespan: 2600,
       rotate: { start: 0, end: 540 },
-      scale: { min: 0.8, max: 1.4 },
+      scale: { min: pixelScale * 0.8, max: pixelScale * 1.4 },
       tint: argentinaColors,
       quantity: 4,
       frequency: 30,
@@ -101,7 +149,7 @@ export class WorldFx {
       speedY: { min: -6, max: 12 },
       lifespan: 7000,
       alpha: { onEmit: () => 0, onUpdate: (_particle, _key, t) => Math.sin(t * Math.PI) * 0.55 },
-      scale: { min: 0.5, max: 0.9 },
+      scale: { min: pixelScale * 0.6, max: pixelScale },
       rotate: { start: 0, end: 360 },
       tint: argentinaColors,
       frequency: 260,

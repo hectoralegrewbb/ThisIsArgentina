@@ -1,8 +1,12 @@
 import { abilityStatus, cooldownRatio, type AbilityStatus } from '../../core/gameState';
 import { attachRipple, h, replayClass } from '../dom';
+import { pixelIcon, type PixelIcon } from '../pixelIcons';
 import type { HudComponent, HudContext } from './context';
 
-/** Habilidades 1-2-3: bloqueadas por nivel, recarga radial y brillo al quedar listas. */
+export const abilityKeys = ['Q', 'W', 'E'] as const;
+const abilityIcons: PixelIcon[] = ['produce', 'defend', 'star'];
+
+/** Habilidades Q-W-E: bloqueadas por nivel, recarga por barrido y brillo al quedar listas. */
 export function createAbilityBar(ctx: HudContext): HudComponent {
   const track = h('div', { class: 'abilityBar__track', role: 'toolbar', 'aria-label': 'Habilidades' });
   const el = h('section', { class: 'hud__abilities abilityBar' }, [track]);
@@ -10,10 +14,10 @@ export function createAbilityBar(ctx: HudContext): HudComponent {
 
   const buttons = ctx.faction.abilities.map((ability, slot) => {
     const cooldownText = h('span', { class: 'ability__cooldown', 'aria-hidden': 'true' });
-    const button = h('button', { class: 'ability', type: 'button', 'data-status': 'locked', 'aria-label': `${ability.name}. ${ability.description}` }, [
-      h('span', { class: 'ability__icon', 'aria-hidden': 'true', text: ability.icon }),
+    const button = h('button', { class: 'ability', type: 'button', 'data-status': 'locked', 'data-key': abilityKeys[slot], 'aria-label': `${ability.name}. ${ability.description}` }, [
+      h('span', { class: 'ability__icon', 'aria-hidden': 'true' }, [pixelIcon(abilityIcons[slot] ?? 'star')]),
       h('span', { class: 'ability__name', text: ability.name }),
-      h('kbd', { class: 'ability__key', 'aria-hidden': 'true', text: String(slot + 1) }),
+      h('kbd', { class: 'ability__key', 'aria-hidden': 'true', text: abilityKeys[slot] ?? '' }),
       h('span', { class: 'ability__lock', 'aria-hidden': 'true', text: `N${ability.level}` }),
       cooldownText,
     ]);

@@ -49,6 +49,42 @@ test.describe('HUD responsive', () => {
     expect(errors).toEqual([]);
   });
 
+  test('elige todo el ejército y le da órdenes', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+
+    const hud = page.locator('#hud');
+    await hud.locator('.action--all').click();
+    const card = hud.locator('.commandCard');
+    await expect(card).toBeVisible();
+    await expect(card.locator('.order')).toHaveCount(7);
+    await expect(hud.locator('.unitPanel__title')).toContainText('unidades');
+
+    const problems = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('.commandCard .order, .squad__tile, .actionPad .action'))
+        .filter((el) => el.offsetParent !== null)
+        .map((el) => ({ label: el.getAttribute('aria-label'), rect: el.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.width < 44 || rect.height < 44 || rect.left < -1 || rect.right > window.innerWidth + 1 || rect.bottom > window.innerHeight + 1)
+        .map(({ label, rect }) => `${label}: ${Math.round(rect.left)},${Math.round(rect.top)} ${Math.round(rect.width)}x${Math.round(rect.height)}`),
+    );
+    expect(problems).toEqual([]);
+
+    const pending = () => page.evaluate(() => (window as unknown as { __tia: { getState(): { pendingOrder: string | null } } }).__tia.getState().pendingOrder);
+    await card.locator('[data-order="move"]').click();
+    await expect.poll(pending).toBe('move');
+    await expect(card.locator('.commandCard__hint')).toBeVisible();
+    await card.locator('.commandCard__cancel').click();
+    await expect.poll(pending).toBeNull();
+
+    await card.locator('[data-order="defend"]').click();
+    await expect(hud.locator('.unitPanel__status')).toContainText(/defend|Defend/i);
+
+    await testInfo.attach(`orders-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    expect(errors).toEqual([]);
+  });
+
   test('el panel se colapsa en móvil', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'el colapso es para touch');
     await page.goto('./');

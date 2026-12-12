@@ -1,14 +1,20 @@
 import type { AbilityDef, FactionId } from '../factions';
+import type { TargetedOrderKind } from '../units/orders';
+import type { UnitRole } from '../units/types';
 import { computeLevel } from './progression';
 import type { Preferences } from './preferences';
 
 export type Team = 'player' | 'enemy';
 
-export interface Selection {
-  unitId: string;
+/** Foto de una unidad seleccionada para el HUD (la escena la refresca mientras pelea). */
+export interface SelectedUnit {
+  id: string;
   defId: string;
   team: Team;
+  role: UnitRole;
   hpRatio: number;
+  /** Qué está haciendo, en palabras ("Patrullando"). */
+  status: string;
 }
 
 /** Posiciones normalizadas 0..1 en espacio de grilla, para el minimapa. */
@@ -28,7 +34,9 @@ export interface GameState {
   level: number;
   population: number;
   populationCap: number;
-  selection: Selection | null;
+  selection: SelectedUnit[];
+  /** Orden elegida en el HUD que espera un clic/toque en el mapa. */
+  pendingOrder: TargetedOrderKind | null;
   abilityReadyAt: [number, number, number];
   hudCollapsed: boolean;
   joystick: { x: number; y: number };
@@ -47,7 +55,8 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     level: 0,
     population: 0,
     populationCap: 20,
-    selection: null,
+    selection: [],
+    pendingOrder: null,
     abilityReadyAt: [0, 0, 0],
     hudCollapsed: false,
     joystick: { x: 0, y: 0 },
@@ -55,6 +64,14 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     preferences,
   };
 }
+
+/** Unidades propias seleccionadas (las únicas que reciben órdenes). */
+export const commandable = (state: GameState): SelectedUnit[] =>
+  state.selection.filter((unit) => unit.team === 'player' && unit.role !== 'structure');
+
+/** ¿Cambió qué está seleccionado (no solo su vida o su estado)? */
+export const sameSelectionIds = (a: SelectedUnit[], b: SelectedUnit[]): boolean =>
+  a.length === b.length && a.every((unit, i) => unit.id === b[i].id);
 
 export function applyResourceGain(state: GameState, gold: number, influence: number): Partial<GameState> {
   const influenceTotal = state.influenceTotal + Math.max(0, influence);

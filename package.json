@@ -14,7 +14,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/rubik": "^5.2.0",
+    "@fontsource-variable/pixelify-sans": "^5.3.1",
     "phaser": "^3.90.0"
   },
   "devDependencies": {

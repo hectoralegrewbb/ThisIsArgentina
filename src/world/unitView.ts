@@ -1,120 +1,188 @@
 import Phaser from 'phaser';
 import type { Team } from '../core/gameState';
-import type { UnitRole } from '../units/types';
-import { gridToWorld, worldToGrid } from './isoMath';
-
-const textureByRole: Record<Exclude<UnitRole, 'structure'>, string> = {
-  melee: 'unit-melee',
-  ranged: 'unit-ranged',
-  tank: 'unit-tank',
-};
+import type { Activity, CombatRole } from '../units/battleSim';
+import { personFrame, vehicleFrame } from './pixel/unitArt';
+import { pixelScale, textureKeys, unitAnimKey } from './textureFactory';
 
 export interface UnitViewConfig {
   id: string;
   defId: string;
-  role: Exclude<UnitRole, 'structure'>;
+  role: CombatRole;
   team: Team;
-  tint: number;
-  col: number;
-  row: number;
+  factionId: string;
+  x: number;
+  y: number;
   reducedMotion: boolean;
 }
 
-/** Vista de una unidad: sombra, cuerpo tintado, anillo de selección y respiración idle. */
+const ringTint: Record<Team, number> = { player: 0x7dff8a, enemy: 0xff5a5a };
+const hpColors = { high: 0x5ad15a, mid: 0xf6c445, low: 0xe2453c, back: 0x1a1c2c };
+
+/** Vista pixel de una unidad: sombra, anillo de selección, sprite animado, barra de vida y escudo. */
 export class UnitView extends Phaser.GameObjects.Container {
   readonly unitId: string;
   readonly defId: string;
   readonly team: Team;
+  readonly role: CombatRole;
   hpRatio = 1;
-  private readonly sprite: Phaser.GameObjects.Image;
-  private readonly ring: Phaser.GameObjects.Graphics;
-  private readonly shield: Phaser.GameObjects.Graphics;
-  private ringTween?: Phaser.Tweens.Tween;
+  private selected = false;
+  private attacking = false;
+  private activity: Activity = 'idle';
+  private readonly textureKey: string;
+  private readonly sprite: Phaser.GameObjects.Sprite;
+  private readonly ring: Phaser.GameObjects.Image;
+  private readonly hpBar: Phaser.GameObjects.Graphics;
+  private readonly shield: Phaser.GameObjects.Image;
+  private readonly halfWidth: number;
+  private readonly bodyHeight: number;
 
   constructor(scene: Phaser.Scene, config: UnitViewConfig) {
-    const p = gridToWorld(config.col, config.row);
-    super(scene, p.x, p.y);
+    super(scene, config.x, config.y);
     this.unitId = config.id;
     this.defId = config.defId;
     this.team = config.team;
+    this.role = config.role;
+    this.textureKey = textureKeys.unit(config.factionId, config.role);
+    const vehicle = config.role === 'tank';
+    const frame = vehicle ? vehicleFrame : personFrame;
+    this.halfWidth = (vehicle ? 16 : 6) * pixelScale;
+    this.bodyHeight = (vehicle ? 20 : 19) * pixelScale;
 
-    this.ring = scene.add.graphics();
-    this.ring.lineStyle(3, 0xffffff, 0.95).strokeEllipse(0, 0, 54, 26);
-    this.ring.lineStyle(6, config.tint, 0.35).strokeEllipse(0, 0, 62, 30);
-    this.ring.setVisible(false);
-
-    const shadow = scene.add.image(0, 2, 'shadow');
-    this.sprite = scene.add.image(0, 0, textureByRole[config.role]).setOrigin(0.5, 0.95).setTint(config.tint);
-    if (config.team === 'enemy') this.sprite.setFlipX(true);
-
-    this.shield = scene.add.graphics();
-    this.shield.fillStyle(0xfff3c4, 0.22).fillCircle(0, -24, 30);
-    this.shield.lineStyle(2, 0xffe08a, 0.9).strokeCircle(0, -24, 30);
-    this.shield.setVisible(false);
-
-    this.add([this.ring, shadow, this.sprite, this.shield]);
-    // En un Container el área de toque se mide desde su esquina (0,0 = -26,-28 locales).
-    this.setSize(52, 56);
-    this.setInteractive(new Phaser.Geom.Rectangle(0, -24, 52, 60), Phaser.Geom.Rectangle.Contains);
-    this.setDepth(p.y);
+    this.ring = scene.add.image(0, 0, vehicle ? textureKeys.ringLarge : textureKeys.ringSmall).setScale(pixelScale).setTint(ringTint[config.team]).setVisible(false);
+    const shadow = scene.add.image(0, 0, vehicle ? textureKeys.shadowLarge : textureKeys.shadowSmall).setScale(pixelScale);
+    this.sprite = scene.add
+      .sprite(0, 0, this.textureKey, 'idle0')
+      .setOrigin((vehicle ? 20 : 12) / frame.width, (vehicle ? 24 : 24) / frame.height)
+      .setScale(pixelScale)
+      .setFlipX(config.team === 'enemy');
+    this.hpBar = scene.add.graphics().setVisible(false);
+    this.shield = scene.add.image(0, -this.bodyHeight / 2, 'shield').setScale(pixelScale * (vehicle ? 1.6 : 1)).setVisible(false);
+    this.add([this.ring, shadow, this.sprite, this.hpBar, this.shield]);
+    this.setDepth(config.y);
     scene.add.existing(this);
 
-    if (!config.reducedMotion) {
-      scene.tweens.add({
-        targets: this.sprite,
-        scaleY: { from: 1, to: 1.05 },
-        scaleX: { from: 1, to: 0.97 },
-        duration: 900 + Math.random() * 400,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-        delay: Math.random() * 600,
-      });
+    this.sprite.on(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
+      this.attacking = false;
+      this.playState();
+    });
+    this.sprite.play({ key: unitAnimKey(this.textureKey, 'idle'), startFrame: Math.floor(Math.random() * 2) });
+    if (config.reducedMotion) this.sprite.anims.timeScale = 0.6;
+  }
+
+  /** Copia posición, mirada y actividad desde la simulación. */
+  sync(x: number, y: number, facing: 1 | -1, activity: Activity): void {
+    this.setPosition(x, y);
+    this.setDepth(y);
+    this.sprite.setFlipX(facing < 0);
+    if (activity !== this.activity) {
+      this.activity = activity;
+      if (!this.attacking) this.playState();
     }
   }
 
-  get grid(): { col: number; row: number } {
-    return worldToGrid(this.x, this.y);
+  attack(): void {
+    this.attacking = true;
+    this.sprite.play(unitAnimKey(this.textureKey, 'attack'));
+  }
+
+  hit(hpRatio: number): void {
+    this.setHp(hpRatio);
+    this.sprite.setTintFill(0xffffff);
+    this.scene.time.delayedCall(70, () => this.sprite.clearTint());
+  }
+
+  setHp(hpRatio: number): void {
+    this.hpRatio = hpRatio;
+    this.drawHp();
   }
 
   setSelected(selected: boolean): void {
-    this.ringTween?.stop();
+    if (selected === this.selected) return;
+    this.selected = selected;
     this.ring.setVisible(selected);
+    this.drawHp();
     if (!selected) return;
-    this.ring.setScale(0.4).setAlpha(0);
-    this.ringTween = this.scene.tweens.add({ targets: this.ring, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeOut' });
-    this.scene.tweens.add({ targets: this.sprite, scaleY: 1.18, scaleX: 0.88, duration: 90, yoyo: true, ease: 'Quad.easeOut' });
+    this.ring.setScale(pixelScale * 0.5).setAlpha(0);
+    this.scene.tweens.add({ targets: this.ring, scale: pixelScale, alpha: 1, duration: 220, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: this.sprite, y: -pixelScale * 2, duration: 90, yoyo: true, ease: 'Quad.easeOut' });
+  }
+
+  /** Destello rojo cuando la unidad es blanco de una orden de ataque. */
+  markTargeted(): void {
+    this.ring.setVisible(true).setTint(ringTint.enemy).setAlpha(1);
+    this.scene.tweens.add({
+      targets: this.ring,
+      alpha: { from: 1, to: 0.2 },
+      duration: 120,
+      yoyo: true,
+      repeat: 2,
+      onComplete: () => {
+        this.ring.setTint(ringTint[this.team]).setAlpha(1).setVisible(this.selected);
+      },
+    });
   }
 
   showShield(durationMs: number): void {
     this.shield.setVisible(true).setScale(0).setAlpha(1);
-    this.scene.tweens.add({ targets: this.shield, scale: 1, duration: 320, ease: 'Back.easeOut' });
-    this.scene.tweens.add({
-      targets: this.shield,
-      alpha: 0,
-      delay: durationMs,
-      duration: 400,
-      onComplete: () => this.shield.setVisible(false),
-    });
+    const scale = this.role === 'tank' ? pixelScale * 1.6 : pixelScale;
+    this.scene.tweens.add({ targets: this.shield, scale, duration: 320, ease: 'Back.easeOut' });
+    this.scene.tweens.add({ targets: this.shield, alpha: 0, delay: durationMs, duration: 400, onComplete: () => this.shield.setVisible(false) });
   }
 
-  /** Aparición con rebote: escala desde 0 y pequeño salto. */
   popIn(): void {
     this.setScale(0);
     this.scene.tweens.add({ targets: this, scale: 1, duration: 420, ease: 'Back.easeOut' });
   }
 
-  walkTo(col: number, row: number, onDone?: () => void): void {
-    const target = gridToWorld(col, row);
-    const distance = Phaser.Math.Distance.Between(this.x, this.y, target.x, target.y);
+  /** Aplasta y desvanece; quien llama se encarga del "puf" de partículas. */
+  die(onDone: () => void): void {
+    this.hpBar.setVisible(false);
+    this.ring.setVisible(false);
+    this.sprite.stop().setTintFill(0xffffff);
     this.scene.tweens.add({
       targets: this,
-      x: target.x,
-      y: target.y,
-      duration: Math.max(300, distance * 9),
-      ease: 'Sine.easeInOut',
-      onUpdate: () => this.setDepth(this.y),
-      onComplete: onDone,
+      scaleY: 0.2,
+      scaleX: 1.3,
+      alpha: 0,
+      duration: 320,
+      ease: 'Back.easeIn',
+      onComplete: () => {
+        this.destroy();
+        onDone();
+      },
     });
+  }
+
+  /** ¿El punto del mundo cae sobre el cuerpo de la unidad? */
+  hitTest(worldX: number, worldY: number, slop = 0): boolean {
+    const dx = worldX - this.x;
+    const dy = worldY - this.y;
+    return Math.abs(dx) <= this.halfWidth + slop && dy <= 3 * pixelScale + slop && dy >= -this.bodyHeight - slop;
+  }
+
+  /** Punto que cuenta para la selección por caja (el torso, no los pies). */
+  get bodyCenter(): { x: number; y: number } {
+    return { x: this.x, y: this.y - this.bodyHeight / 2 };
+  }
+
+  private playState(): void {
+    this.sprite.play(unitAnimKey(this.textureKey, this.activity === 'moving' ? 'walk' : 'idle'), true);
+  }
+
+  private drawHp(): void {
+    const visible = this.selected || this.hpRatio < 0.999;
+    this.hpBar.setVisible(visible);
+    if (!visible) return;
+    const width = (this.role === 'tank' ? 16 : 10) * pixelScale;
+    const x = -width / 2;
+    const y = -this.bodyHeight - 4 * pixelScale;
+    const ratio = Phaser.Math.Clamp(this.hpRatio, 0, 1);
+    const fill = ratio > 0.5 ? hpColors.high : ratio > 0.25 ? hpColors.mid : hpColors.low;
+    const filled = Math.max(pixelScale, Math.round((width * ratio) / pixelScale) * pixelScale);
+    this.hpBar.clear();
+    this.hpBar.fillStyle(hpColors.back, 1).fillRect(x - pixelScale, y - pixelScale, width + pixelScale * 2, pixelScale * 4);
+    this.hpBar.fillStyle(0x3a4155, 1).fillRect(x, y, width, pixelScale * 2);
+    this.hpBar.fillStyle(fill, 1).fillRect(x, y, filled, pixelScale * 2);
+    this.hpBar.fillStyle(0xffffff, 0.35).fillRect(x, y, filled, pixelScale);
   }
 }

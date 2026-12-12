@@ -1,108 +1,76 @@
 import Phaser from 'phaser';
+import { factions } from '../factions';
+import { hexToNumber, type FactionDef } from '../factions/types';
+import type { PropKind } from '../maps/types';
+import { drawDot, drawMarkerArrow, drawMarkerCross, drawMarkerRing, drawPaper, drawProjectile, drawSelectionRing, drawShadow, drawShieldBubble, drawSpark } from '../world/pixel/fxArt';
+import { drawBaseArt, drawPointFlag, drawProp } from '../world/pixel/mapArt';
+import { PixelCanvas } from '../world/pixel/pixelCanvas';
+import { drawPersonStrip, drawVehicleStrip, personFrame, unitFrameNames, vehicleFrame, type UnitPalette } from '../world/pixel/unitArt';
+import { registerCanvas, registerStrip, registerUnitAnims, textureKeys } from '../world/textureFactory';
 
-/** Genera texturas procedurales (sin assets externos en M0) y pasa a la batalla. */
+const propKinds: PropKind[] = ['tree', 'bench', 'lamp', 'monument', 'bombo'];
+const neutralFlag = 0xf4f6fb;
+
+/** Dibuja todo el arte pixel por código (sin assets externos todavía) y arranca la batalla. */
 export class BootScene extends Phaser.Scene {
   constructor(private readonly onReady: () => void) {
     super('boot');
   }
 
   create(): void {
-    this.makeSoftDot();
-    this.makeSpark();
-    this.makePaper();
-    this.makeShadow();
-    this.makePerson('unit-melee', false);
-    this.makePerson('unit-ranged', true);
-    this.makeTank();
+    this.makeFx();
+    Object.values(factions).forEach((faction) => this.makeFaction(faction));
+    propKinds.forEach((kind) => {
+      const art = drawProp(kind);
+      registerCanvas(this, textureKeys.prop(kind), art.canvas).customData = { anchor: art.anchor };
+    });
+    this.makeFlag('neutral', neutralFlag);
     this.scene.start('battle');
     this.onReady();
   }
 
-  private graphics(): Phaser.GameObjects.Graphics {
-    return this.make.graphics({}, false);
+  private makeFx(): void {
+    registerCanvas(this, 'spark', drawSpark());
+    registerCanvas(this, 'softDot', drawDot());
+    registerCanvas(this, 'paper', drawPaper());
+    registerCanvas(this, 'projectile', drawProjectile());
+    registerCanvas(this, 'shield', drawShieldBubble());
+    registerCanvas(this, 'markerRing', drawMarkerRing());
+    registerCanvas(this, 'markerArrow', drawMarkerArrow());
+    registerCanvas(this, 'markerCross', drawMarkerCross());
+    registerCanvas(this, textureKeys.shadowSmall, drawShadow(14));
+    registerCanvas(this, textureKeys.shadowLarge, drawShadow(30));
+    registerCanvas(this, textureKeys.ringSmall, drawSelectionRing(20));
+    registerCanvas(this, textureKeys.ringLarge, drawSelectionRing(36));
   }
 
-  private makeSoftDot(): void {
-    const g = this.graphics();
-    for (let r = 16; r > 0; r -= 1) {
-      g.fillStyle(0xffffff, 0.08 + (1 - r / 16) * 0.5);
-      g.fillCircle(16, 16, r);
-    }
-    g.generateTexture('softDot', 32, 32);
-    g.destroy();
+  private makeFaction(faction: FactionDef): void {
+    const palette: UnitPalette = {
+      primary: hexToNumber(faction.palette.primary),
+      secondary: hexToNumber(faction.palette.secondary),
+      accent: hexToNumber(faction.palette.accent),
+    };
+    (['melee', 'ranged'] as const).forEach((role) => {
+      const key = textureKeys.unit(faction.id, role);
+      registerStrip(this, key, drawPersonStrip(faction.id, role, palette), personFrame.width, unitFrameNames);
+      registerUnitAnims(this, key);
+    });
+    const tankKey = textureKeys.unit(faction.id, 'tank');
+    registerStrip(this, tankKey, drawVehicleStrip(faction.id, palette), vehicleFrame.width, unitFrameNames);
+    registerUnitAnims(this, tankKey);
+
+    const base = drawBaseArt(palette.primary, palette.accent);
+    registerCanvas(this, textureKeys.base(faction.id), base.canvas).customData = { anchor: base.anchor };
+    this.makeFlag(faction.id, palette.primary);
   }
 
-  private makeSpark(): void {
-    const g = this.graphics();
-    g.fillStyle(0xffffff, 1);
-    g.fillPoints(
-      [
-        new Phaser.Math.Vector2(12, 0),
-        new Phaser.Math.Vector2(15, 9),
-        new Phaser.Math.Vector2(24, 12),
-        new Phaser.Math.Vector2(15, 15),
-        new Phaser.Math.Vector2(12, 24),
-        new Phaser.Math.Vector2(9, 15),
-        new Phaser.Math.Vector2(0, 12),
-        new Phaser.Math.Vector2(9, 9),
-      ],
-      true,
-    );
-    g.generateTexture('spark', 24, 24);
-    g.destroy();
-  }
-
-  private makePaper(): void {
-    const g = this.graphics();
-    g.fillStyle(0xffffff, 1);
-    g.fillRect(0, 0, 6, 10);
-    g.generateTexture('paper', 6, 10);
-    g.destroy();
-  }
-
-  private makeShadow(): void {
-    const g = this.graphics();
-    g.fillStyle(0x000000, 0.28);
-    g.fillEllipse(24, 10, 44, 18);
-    g.generateTexture('shadow', 48, 20);
-    g.destroy();
-  }
-
-  /** Persona "peg" redondeada en blancos y grises: el tinte la pinta del color de facción. */
-  private makePerson(key: string, withFlag: boolean): void {
-    const g = this.graphics();
-    if (withFlag) {
-      g.fillStyle(0x9a9a9a, 1);
-      g.fillRect(30, 2, 3, 30);
-      g.fillStyle(0xffffff, 1);
-      g.fillTriangle(33, 3, 46, 8, 33, 14);
-    }
-    g.fillStyle(0xbdbdbd, 1);
-    g.fillRoundedRect(6, 22, 28, 26, 11);
-    g.fillStyle(0xffffff, 1);
-    g.fillRoundedRect(8, 22, 24, 22, 10);
-    g.fillStyle(0xf1d9c4, 1);
-    g.fillCircle(20, 15, 10);
-    g.fillStyle(0xffffff, 0.7);
-    g.fillCircle(16, 11, 3);
-    g.lineStyle(2, 0x1a2236, 0.35);
-    g.strokeRoundedRect(6, 22, 28, 26, 11);
-    g.generateTexture(key, 48, 50);
-    g.destroy();
-  }
-
-  private makeTank(): void {
-    const g = this.graphics();
-    g.fillStyle(0xb0b0b0, 1);
-    g.fillRoundedRect(2, 16, 60, 30, 10);
-    g.fillStyle(0xffffff, 1);
-    g.fillRoundedRect(4, 10, 56, 30, 10);
-    g.fillStyle(0x7fb5e0, 1);
-    for (let i = 0; i < 4; i += 1) g.fillRoundedRect(9 + i * 12, 15, 9, 9, 3);
-    g.fillStyle(0x2b2f3a, 1);
-    g.fillCircle(16, 44, 6);
-    g.fillCircle(48, 44, 6);
-    g.generateTexture('unit-tank', 64, 52);
-    g.destroy();
+  /** Bandera ondeando de 2 frames por dueño (facción o neutral). */
+  private makeFlag(owner: string, color: number): void {
+    const frames = [drawPointFlag(color, 0), drawPointFlag(color, 1)];
+    const strip = new PixelCanvas(frames[0].width * 2, frames[0].height);
+    frames.forEach((frame, i) => strip.stamp(frame, i * frame.width, 0));
+    const key = textureKeys.flag(owner);
+    registerStrip(this, key, strip, frames[0].width, ['f0', 'f1']);
+    if (!this.anims.exists(key)) this.anims.create({ key, frames: [{ key, frame: 'f0' }, { key, frame: 'f1' }], frameRate: 3, repeat: -1 });
   }
 }

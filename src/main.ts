@@ -1,9 +1,10 @@
-import '@fontsource-variable/rubik';
+import '@fontsource-variable/pixelify-sans';
 import './ui/styles/tokens.css';
 import './ui/styles/loader.css';
 import './ui/styles/hud.css';
 import './ui/styles/hudLayout.css';
 import './ui/styles/hudAnimations.css';
+import './ui/styles/pixelTheme.css';
 import Phaser from 'phaser';
 import { GameActions } from './core/actions';
 import { createGameEvents } from './core/events';
@@ -36,20 +37,22 @@ const gameReady = new Promise<void>((resolve) => {
 
 async function start(): Promise<void> {
   // Phaser dibuja texto en canvas: la fuente tiene que estar lista antes del primer frame.
-  await document.fonts.load('700 20px "Rubik Variable"').catch(() => undefined);
+  await document.fonts.load('700 22px "Pixelify Sans Variable"').catch(() => undefined);
 
   new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
     backgroundColor: '#16213a',
     scale: { mode: Phaser.Scale.RESIZE, width: window.innerWidth, height: window.innerHeight },
-    render: { antialias: true, powerPreference: 'high-performance' },
+    pixelArt: true,
+    roundPixels: true,
+    render: { antialias: false, powerPreference: 'high-performance' },
     input: { activePointers: 3 },
     scene: [new BootScene(markReady), new BattleScene({ store, actions, events, map: plazaDeMayo, enemyFactionId })],
   });
 
   mountHud(document.getElementById('ui')!, { store, actions, events, faction: getFaction(playerFactionId) });
-  bindKeyboard(actions);
+  bindKeyboard(actions, store);
   await runLoader(gameReady);
   document.body.classList.add('is-playing');
 }

@@ -31,6 +31,7 @@ export function createToasts(ctx: HudContext): HudComponent {
       show('toast--ability', [h('strong', { text: ctx.faction.abilities[slot]?.name ?? '' })], 1300),
     ),
     ctx.events.on('denied', ({ reason }) => show('toast--denied', [reason], 1600)),
+    ctx.events.on('notice', ({ text }) => show('toast--notice', [text], 1500)),
   ];
 
   return { el, destroy: () => unsubs.forEach((unsub) => unsub()) };

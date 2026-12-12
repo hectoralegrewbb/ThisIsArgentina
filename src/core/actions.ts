@@ -1,6 +1,7 @@
 import { getFaction } from '../factions';
+import { needsTarget, type OrderKind } from '../units/orders';
 import type { EventBus, GameEvents } from './events';
-import { applyAbilityCast, applyResourceGain, applySpend, type GameState, type Selection } from './gameState';
+import { applyAbilityCast, applyResourceGain, applySpend, commandable, sameSelectionIds, type GameState, type SelectedUnit } from './gameState';
 import type { Haptics } from './haptics';
 import { safeStorage, savePreferences } from './preferences';
 import type { Store } from './store';
@@ -62,9 +63,79 @@ export class GameActions {
     return true;
   }
 
-  select(selection: Selection | null): void {
-    this.store.setState({ selection });
-    if (selection) this.haptics.play('select');
+  /**
+   * Cambia la selección. `feedback` decide la vibración: un toque, una caja o nada
+   * (cuando la escena solo refresca vida y estado de lo ya elegido).
+   */
+  setSelection(selection: SelectedUnit[], feedback: 'single' | 'box' | 'silent' = 'single'): void {
+    const before = this.store.getState();
+    const changed = !sameSelectionIds(before.selection, selection);
+    if (!changed && !selection.length) return;
+    const pendingOrder = commandable({ ...before, selection }).length ? before.pendingOrder : null;
+    this.store.setState({ selection, pendingOrder });
+    if (feedback === 'silent' || !changed || !selection.length) return;
+    this.haptics.play(feedback === 'box' && selection.length > 1 ? 'boxSelect' : 'select');
+  }
+
+  deselect(): void {
+    this.store.setState({ selection: [], pendingOrder: null });
+  }
+
+  focusUnits(ids: string[]): void {
+    this.events.emit('selectIdsRequested', { ids });
+  }
+
+  selectAllArmy(): void {
+    this.events.emit('selectAllRequested');
+  }
+
+  /** Botón u atajo de orden: las de destino esperan un toque en el mapa, el resto sale ya. */
+  requestOrder(kind: OrderKind): boolean {
+    const state = this.store.getState();
+    if (!commandable(state).length) {
+      this.deny('Seleccioná tropas primero');
+      return false;
+    }
+    if (needsTarget(kind)) {
+      const pendingOrder = state.pendingOrder === kind ? null : kind;
+      this.store.setState({ pendingOrder });
+      this.haptics.play('tap');
+      return true;
+    }
+    this.store.setState({ pendingOrder: null });
+    this.events.emit('orderRequested', { kind });
+    return true;
+  }
+
+  /** La escena confirma que la orden salió (con su destino, si tenía). */
+  orderIssued(kind: OrderKind, count: number): void {
+    this.store.setState({ pendingOrder: null });
+    if (!count) return;
+    this.haptics.play(kind === 'attack' ? 'attack' : 'order');
+    this.events.emit('orderIssued', { kind, count });
+  }
+
+  cancelOrder(): void {
+    if (!this.store.getState().pendingOrder) return;
+    this.store.setState({ pendingOrder: null });
+    this.haptics.play('tap');
+  }
+
+  assignGroup(slot: number): void {
+    if (!commandable(this.store.getState()).length) {
+      this.deny('Seleccioná tropas para armar un grupo');
+      return;
+    }
+    this.haptics.play('confirm');
+    this.events.emit('groupAssign', { slot });
+  }
+
+  recallGroup(slot: number): void {
+    this.events.emit('groupRecall', { slot });
+  }
+
+  notify(text: string): void {
+    this.events.emit('notice', { text });
   }
 
   centerCamera(): void {
@@ -98,7 +169,7 @@ export class GameActions {
     if (enabled) this.haptics.play('confirm');
   }
 
-  private deny(reason: string): void {
+  deny(reason: string): void {
     this.haptics.play('denied');
     this.events.emit('denied', { reason });
   }
