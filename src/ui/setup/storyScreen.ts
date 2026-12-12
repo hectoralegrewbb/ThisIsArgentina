@@ -5,7 +5,7 @@ import { loadProgress, safeStorage } from '../../core/preferences';
 import type { Store } from '../../core/store';
 import { factions, getLeader } from '../../factions';
 import { getMap } from '../../maps';
-import { chapters, chapterStatus, type ChapterDef, type ChapterStatus } from '../../story/chapters';
+import { chapters, chapterStatus, getChapter, type ChapterDef, type ChapterStatus } from '../../story/chapters';
 import { attachRipple, h, replayClass } from '../dom';
 import { mapPreview } from './mapPreview';
 
@@ -60,7 +60,8 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
   const showList = (): void => {
     current = null;
     const done = cleared();
-    eyebrow.textContent = `Modo historia · ${chapters.filter((chapter) => done.includes(chapter.id)).length} de ${chapters.length}`;
+    const count = chapters.filter((chapter) => done.includes(chapter.id)).length;
+    eyebrow.textContent = count === chapters.length ? 'Modo historia · Camino completo 🏆' : `Modo historia · ${count} de ${chapters.length}`;
     title.textContent = 'Camino a la Rosada';
     list.replaceChildren(...chapters.map((chapter) => chapterCard(chapter, chapterStatus(chapter, done))));
     list.hidden = false;
@@ -102,9 +103,11 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
     el.hidden = true;
   };
 
-  const open = (): void => {
+  const open = ({ chapterId }: { chapterId: string | null } = { chapterId: null }): void => {
     el.hidden = false;
     showList();
+    const chapter = getChapter(chapterId);
+    if (chapter && chapterStatus(chapter, cleared()) === 'open') showBriefing(chapter);
     requestAnimationFrame(() => {
       el.classList.add('is-open');
       back.focus({ preventScroll: true });

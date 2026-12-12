@@ -222,9 +222,9 @@ export class GameActions {
   }
 
   /** Vuelve al menú con el modo historia abierto. */
-  openStory(): void {
+  openStory(chapterId: string | null = null): void {
     this.openSetup();
-    this.events.emit('storyRequested');
+    this.events.emit('storyRequested', { chapterId });
   }
 
   /**

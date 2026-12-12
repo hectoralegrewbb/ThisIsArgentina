@@ -1,7 +1,7 @@
 import type { EndPhase, GameState, MatchReason } from '../../core/gameState';
 import { getMap } from '../../maps';
 import { difficulties, difficultyOrder, type Difficulty } from '../../match/rules';
-import { getChapter, type StoryLine } from '../../story/chapters';
+import { getChapter, nextChapter, type StoryLine } from '../../story/chapters';
 import { attachRipple, h, replayClass } from '../dom';
 import type { HudComponent, HudContext } from './context';
 import { formatClock } from './matchBar';
@@ -78,7 +78,7 @@ export function createEndScreen(ctx: HudContext): HudComponent {
   rematch.addEventListener('click', () => {
     replayClass(rematch, 'is-pressed');
     const state = ctx.store.getState();
-    if (state.chapterId && state.match.phase === 'won') ctx.actions.openStory();
+    if (state.chapterId && state.match.phase === 'won') ctx.actions.openStory(nextChapter(state.chapterId)?.id ?? null);
     else ctx.actions.rematch(difficulty);
   });
 
@@ -117,7 +117,8 @@ export function createEndScreen(ctx: HudContext): HudComponent {
     outro.hidden = !mission;
     outro.replaceChildren(...(mission ? (phase === 'won' ? mission.victory : mission.defeat).map(storyLine) : []));
     difficultyRow.hidden = Boolean(mission);
-    rematch.firstElementChild!.textContent = mission ? (phase === 'won' ? 'Seguir la historia' : 'Reintentar') : phase === 'won' ? 'Jugar otra' : 'Revancha';
+    const storyWon = chapter && nextChapter(chapter.id) ? 'Seguir la historia' : 'Ver capítulos';
+    rematch.firstElementChild!.textContent = mission ? (phase === 'won' ? storyWon : 'Reintentar') : phase === 'won' ? 'Jugar otra' : 'Revancha';
     change.textContent = mission ? 'Menú principal' : 'Cambiar facción';
     el.hidden = false;
     requestAnimationFrame(() => {
