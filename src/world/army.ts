@@ -37,6 +37,9 @@ export interface ArmyConfig {
   onHurt?(team: Team, x: number, y: number, structure: boolean): void;
 }
 
+/** Chispa dorada cuando el golpe aprovecha la ventaja de rol (cuerpo a cuerpo a los de lejos, etc.). */
+const effectiveHitColor = 0xffd23f;
+
 export type WorldCue = 'swing' | 'shot' | 'hit' | 'structureHit' | 'death' | 'vehicleDeath' | 'collapse' | 'heal' | 'repaired' | 'splash';
 
 export interface ArmyDeath {
@@ -419,7 +422,7 @@ export class Army {
         view.hit(event.hpRatio);
         if (view.isStructure) this.hitAt.set(event.unitId, this.scene.time.now);
         if (view.isStructure) this.config.fx.debris(view.bodyCenter.x, view.bodyCenter.y, 3);
-        else this.config.fx.hit(view.x, view.y - 24, 0xffffff);
+        else this.config.fx.hit(view.x, view.y - 24, event.effective ? effectiveHitColor : 0xffffff);
         this.cue(view.isStructure ? 'structureHit' : 'hit', view.x, view.y);
         this.config.onHurt?.(view.team, view.x, view.y, view.isStructure);
         break;

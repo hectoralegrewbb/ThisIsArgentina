@@ -70,7 +70,7 @@ describe('tienda: simulación e IA', () => {
   it('el blindaje del bando baja el daño recibido', () => {
     const fight = (taken: number) => {
       const sim = new BattleSim(createNavGrid(24, 24, []), { player: { col: 3, row: 20 }, enemy: { col: 20, row: 3 } });
-      sim.addUnit({ id: 'p', team: 'player', def: peronismo.units.tank, pos: { col: 10, row: 10 }, order: { kind: 'guard', anchor: { col: 10, row: 10 } } });
+      sim.addUnit({ id: 'p', team: 'player', def: peronismo.units.ranged, pos: { col: 10, row: 10 }, order: { kind: 'guard', anchor: { col: 10, row: 10 } } });
       sim.addUnit({ id: 'e', team: 'enemy', def: peronismo.units.ranged, pos: { col: 12, row: 10 }, order: { kind: 'guard', anchor: { col: 12, row: 10 } } });
       sim.setTeamBonus('player', { dmg: 1, taken, speed: 1 });
       for (let t = 0; t < 3; t += 0.05) sim.step(0.05);

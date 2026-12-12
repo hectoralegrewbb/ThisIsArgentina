@@ -441,4 +441,55 @@ test.describe('HUD responsive', () => {
     expect((await state()).influence).toBeLessThan(beforeBuild);
     expect(errors).toEqual([]);
   });
+
+  test('cómo jugar: se pasa entera, entra en pantalla y cierra', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await page.locator('.picker__help').click();
+    const guide = page.locator('.howTo');
+    await expect(guide).toBeVisible();
+    await expect(guide.locator('.howTo__title')).toHaveText('Tomá la Casa Rosada');
+    await page.waitForTimeout(400);
+    const card = await guide.locator('.howTo__card').boundingBox();
+    const viewport = page.viewportSize()!;
+    expect(card!.x).toBeGreaterThanOrEqual(0);
+    expect(card!.x + card!.width).toBeLessThanOrEqual(viewport.width);
+    expect(card!.y + card!.height).toBeLessThanOrEqual(viewport.height);
+    const next = guide.locator('.howTo__next');
+    expect((await next.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    for (let i = 0; i < 3; i += 1) await next.click();
+    await expect(guide.locator('.howTo__title')).toHaveText('Quién le gana a quién');
+    await expect(guide.locator('.howTo__portrait')).toHaveCount(4);
+    await testInfo.attach(`howto-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    for (let i = 0; i < 2; i += 1) await next.click();
+    await expect(next).toHaveText('¡A la plaza!');
+    await next.click();
+    await expect(guide).toBeHidden();
+    await expect(page.locator('.picker')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('desafío del día: arranca la partida del día y lo marca al final', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    const daily = page.locator('.daily');
+    await expect(daily).toBeVisible();
+    await expect(daily.locator('.daily__goal')).toHaveText(/^Ganá /);
+    await testInfo.attach(`daily-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    await daily.locator('.daily__play').click();
+    await expect(page.locator('.picker')).toBeHidden();
+
+    type Tia = { getState(): { dailyKey: string | null }; finish(phase: 'won' | 'lost'): void };
+    const key = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState().dailyKey);
+    expect(key).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.finish('lost'));
+    const tip = page.locator('.endScreen__tip');
+    await expect(tip).toHaveClass(/is-daily/);
+    await expect(tip).toContainText('desafío');
+    expect(errors).toEqual([]);
+  });
 });

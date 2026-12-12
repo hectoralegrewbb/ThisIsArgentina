@@ -90,6 +90,8 @@ export interface GameState {
   enemyLeaderId: string;
   /** Capítulo del modo historia en juego (null: partida rápida). */
   chapterId: string | null;
+  /** Día del desafío diario en juego ("AAAA-MM-DD"; null: partida común). */
+  dailyKey: string | null;
   /** Influencia gastable (GDD: es el recurso de coste). */
   influence: number;
   influenceTotal: number;
@@ -133,10 +135,11 @@ export interface MatchSetup {
   leaderId?: string;
   enemyLeaderId?: string;
   chapterId?: string | null;
+  dailyKey?: string | null;
 }
 
 export function createInitialState(factionId: FactionId, preferences: Preferences, setup: MatchSetup = {}): GameState {
-  const { difficulty = 'normal', enemyFactionId = 'derecha', phase = 'playing', mapId = 'plazaDeMayo', leaderId = '', enemyLeaderId = '', chapterId = null } = setup;
+  const { difficulty = 'normal', enemyFactionId = 'derecha', phase = 'playing', mapId = 'plazaDeMayo', leaderId = '', enemyLeaderId = '', chapterId = null, dailyKey = null } = setup;
   return {
     mapId,
     factionId,
@@ -144,6 +147,7 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     leaderId,
     enemyLeaderId,
     chapterId,
+    dailyKey,
     influence: matchRules.startingInfluence,
     influenceTotal: 0,
     controlledPoints: 0,

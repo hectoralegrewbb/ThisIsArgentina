@@ -37,6 +37,8 @@ export interface GameEvents {
   rematch: { difficulty: Difficulty };
   /** Pedido de abrir el modo historia; con capítulo, abre directo su charla previa. */
   storyRequested: { chapterId: string | null };
+  /** Pedido de abrir la guía "Cómo jugar" (desde el menú o la pausa). */
+  helpRequested: undefined;
   /** Se compró un nivel de mejora en la tienda. */
   upgradeBought: { id: UpgradeId; tier: number };
 }

@@ -784,3 +784,22 @@ body[data-input='touch'] .hud__joystick {
     animation: none;
   }
 }
+
+/* ---------- Ventajas entre roles (ficha de unidad) ---------- */
+.counterChip {
+  align-items: center;
+}
+
+.counterChip__mark {
+  font-size: 0.7em;
+}
+
+.counterChip--strong {
+  background: rgba(93, 211, 158, 0.16);
+  color: #b6f09c;
+}
+
+.counterChip--weak {
+  background: rgba(255, 107, 107, 0.14);
+  color: #ffb3a7;
+}

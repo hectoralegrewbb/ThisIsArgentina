@@ -4,6 +4,7 @@ import { attachRipple, h, replayClass } from '../dom';
 import { pixelIcon } from '../pixelIcons';
 import { unitPortrait } from '../portraits';
 import { findUnitDef, type HudComponent, type HudContext } from './context';
+import { counterChips } from './counterInfo';
 
 const maxTiles = 12;
 const hpSegments = 10;
@@ -79,6 +80,7 @@ export function createSelectionPanel(ctx: HudContext): HudComponent {
           stat('Daño', def.dmg),
           stat('Rango', def.range),
           stat('Vel.', def.speed),
+          ...counterChips(def.role),
         ]),
         h('p', { class: 'unitPanel__hint', text: def.passive }),
       ]),

@@ -5,6 +5,7 @@ import type { UnitDef } from '../../units/types';
 import { attachRipple, h, replayClass } from '../dom';
 import { pixelIcon, type PixelIcon } from '../pixelIcons';
 import type { HudComponent, HudContext } from './context';
+import { counterText } from './counterInfo';
 
 /** Teclas de los tres edificios (las tropas van en U, I, O). */
 export const buildKeys = ['C', 'V', 'N'] as const;
@@ -46,7 +47,7 @@ export function createActionPad(ctx: HudContext): HudComponent {
 
   const trayButtons = options.map((option) => {
     const costText = h('span', { text: String(option.def.cost) });
-    const button = h('button', { class: option.def.role === 'structure' ? 'trayOption trayOption--building' : 'trayOption', type: 'button', 'data-key': option.key, 'aria-label': `${option.def.name}, ${option.def.cost} de Influencia`, 'data-tip-title': `${option.def.name} (${option.key})`, 'data-tip': option.def.role === 'structure' ? `${option.def.passive} Elegís dónde levantarlo, cerca de tu base.` : `Vida ${option.def.hp} · Daño ${option.def.dmg}. ${option.def.passive}` }, [
+    const button = h('button', { class: option.def.role === 'structure' ? 'trayOption trayOption--building' : 'trayOption', type: 'button', 'data-key': option.key, 'aria-label': `${option.def.name}, ${option.def.cost} de Influencia`, 'data-tip-title': `${option.def.name} (${option.key})`, 'data-tip': option.def.role === 'structure' ? `${option.def.passive} Elegís dónde levantarlo, cerca de tu base.` : `Vida ${option.def.hp} · Daño ${option.def.dmg}. ${option.def.passive} ${counterText(option.def.role)}` }, [
       h('span', { class: 'trayOption__icon', 'aria-hidden': 'true' }, [pixelIcon(option.icon)]),
       h('span', { class: 'trayOption__name', text: option.def.name }),
       h('span', { class: 'trayOption__cost', 'aria-hidden': 'true' }, [pixelIcon('influence'), costText]),

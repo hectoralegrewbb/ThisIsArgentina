@@ -1,5 +1,7 @@
 import type { EndPhase, GameState, MatchReason } from '../../core/gameState';
+import { loadProgress, safeStorage } from '../../core/preferences';
 import { getMap } from '../../maps';
+import { dailyChallenge, dailyMet, recordDaily } from '../../match/dailyChallenge';
 import { difficulties, difficultyOrder, type Difficulty } from '../../match/rules';
 import { getChapter, nextChapter, type StoryLine } from '../../story/chapters';
 import { attachRipple, h, replayClass } from '../dom';
@@ -27,6 +29,19 @@ export function starsFor(state: GameState): number {
   if (state.match.phase !== 'won') return 0;
   const { elapsed, stats } = state.match;
   return 1 + (elapsed <= 600 ? 1 : 0) + (stats.losses <= Math.max(2, stats.kills / 2) ? 1 : 0);
+}
+
+/** Resultado del desafío del día, si esta partida lo era. */
+function dailyLine(state: GameState): { text: string; met: boolean } | null {
+  if (!state.dailyKey) return null;
+  const challenge = dailyChallenge(state.dailyKey);
+  if (dailyMet(challenge, state)) {
+    // La racha se calcula igual que al guardar: anotar el mismo día dos veces no suma.
+    const { streak } = recordDaily(loadProgress(safeStorage()).daily, state.dailyKey);
+    return { text: `¡Desafío cumplido! Racha de ${streak} ${streak === 1 ? 'día' : 'días'}. Mañana hay otro.`, met: true };
+  }
+  const goal = challenge.goal.text.toLowerCase();
+  return { text: state.match.phase === 'won' ? `Ganaste, pero el desafío pedía: ${goal}. ¡Otra!` : `El desafío sigue en pie: ${goal}.`, met: false };
 }
 
 /**
@@ -113,6 +128,13 @@ export function createEndScreen(ctx: HudContext): HudComponent {
       stat('Edificios derribados', String(s.destroyed)),
     );
     tip.textContent = phase === 'won' ? `${difficulties[state.match.difficulty].label} superado. ¿Subimos la vara?` : pickTip(tipsFor(ctx.faction, map.objective.name), state.match.elapsed);
+    const daily = dailyLine(state);
+    if (daily) {
+      eyebrow.textContent = `Desafío del día · ${map.name}`;
+      tip.textContent = daily.text;
+    }
+    tip.classList.toggle('is-daily', Boolean(daily));
+    tip.classList.toggle('is-met', Boolean(daily?.met));
     tip.hidden = Boolean(mission);
     outro.hidden = !mission;
     outro.replaceChildren(...(mission ? (phase === 'won' ? mission.victory : mission.defeat).map(storyLine) : []));

@@ -2,6 +2,7 @@ import { factions, getBuilding, getFaction, getLeader, type FactionId } from '..
 import { needsTarget, type OrderKind } from '../units/orders';
 import { matchRules, type Difficulty } from '../match/rules';
 import { offerFor, roman, shopBonuses, upgradeById, type UpgradeId } from '../match/shop';
+import { dailyChallenge, dailyMet, dayKey, recordDaily } from '../match/dailyChallenge';
 import { getChapter } from '../story/chapters';
 import type { CombatRole } from '../units/battleSim';
 import type { EventBus, GameEvents } from './events';
@@ -201,7 +202,9 @@ export class GameActions {
       const storage = safeStorage();
       const progress = loadProgress(storage);
       const chapters = state.chapterId && !progress.chapters.includes(state.chapterId) ? [...progress.chapters, state.chapterId] : progress.chapters;
-      saveProgress(storage, { wins: progress.wins + 1, chapters });
+      const won = { ...state, match: { ...state.match, phase } };
+      const daily = state.dailyKey && dailyMet(dailyChallenge(state.dailyKey), won) ? recordDaily(progress.daily, state.dailyKey) : progress.daily;
+      saveProgress(storage, { wins: progress.wins + 1, chapters, daily });
     }
     this.haptics.play(phase === 'won' ? 'victory' : 'defeat');
     this.events.emit('matchEnded', { phase, reason });
@@ -210,7 +213,15 @@ export class GameActions {
   /** Partida nueva con las mismas facciones y preferencias. */
   rematch(difficulty: Difficulty): void {
     const state = this.store.getState();
-    this.begin({ factionId: state.factionId, difficulty, mapId: state.mapId, leaderId: state.leaderId, chapterId: state.chapterId }, state.enemyFactionId, state.enemyLeaderId);
+    this.begin({ factionId: state.factionId, difficulty, mapId: state.mapId, leaderId: state.leaderId, chapterId: state.chapterId, dailyKey: state.dailyKey }, state.enemyFactionId, state.enemyLeaderId);
+  }
+
+  /** Arranca el desafío del día: facción, rival, mapa y dificultad salen de la fecha. */
+  startDaily(today: Date = new Date()): void {
+    const challenge = dailyChallenge(dayKey(today));
+    const leaderId = getLeader(challenge.factionId, null).id;
+    this.begin({ factionId: challenge.factionId, difficulty: challenge.difficulty, mapId: challenge.mapId, leaderId, dailyKey: challenge.key }, challenge.enemyFactionId, challenge.enemyLeaderId);
+    this.events.emit('alert', { text: `Desafío del día: ${challenge.goal.text.toLowerCase()}`, tone: 'good' });
   }
 
   /** Arranca un capítulo del modo historia con su facción, líder, rival y mapa fijos. */
@@ -225,6 +236,13 @@ export class GameActions {
   openStory(chapterId: string | null = null): void {
     this.openSetup();
     this.events.emit('storyRequested', { chapterId });
+  }
+
+  /** Abre la guía ilustrada "Cómo jugar"; si es en partida, la deja en pausa detrás. */
+  openHelp(): void {
+    if (isPlaying(this.store.getState())) this.togglePause(true);
+    this.tapFeedback();
+    this.events.emit('helpRequested');
   }
 
   /**
@@ -243,11 +261,11 @@ export class GameActions {
   }
 
   /** La escena escucha `rematch` y se reinicia leyendo las facciones del store. */
-  private begin(choice: Omit<MatchChoice, 'rival'> & { chapterId?: string | null }, enemyFactionId: FactionId, enemyLeaderId: string): void {
+  private begin(choice: Omit<MatchChoice, 'rival'> & { chapterId?: string | null; dailyKey?: string | null }, enemyFactionId: FactionId, enemyLeaderId: string): void {
     const state = this.store.getState();
-    const { factionId, difficulty, mapId, leaderId, chapterId = null } = choice;
+    const { factionId, difficulty, mapId, leaderId, chapterId = null, dailyKey = null } = choice;
     this.clock.resume();
-    this.store.setState({ ...createInitialState(factionId, state.preferences, { difficulty, enemyFactionId, mapId, leaderId, enemyLeaderId, chapterId }), hudCollapsed: state.hudCollapsed });
+    this.store.setState({ ...createInitialState(factionId, state.preferences, { difficulty, enemyFactionId, mapId, leaderId, enemyLeaderId, chapterId, dailyKey }), hudCollapsed: state.hudCollapsed });
     this.haptics.play('confirm');
     this.events.emit('rematch', { difficulty });
   }

@@ -50,6 +50,7 @@ export function createPauseMenu(ctx: HudContext): HudComponent {
   const resume = option('play', 'Continuar', 'resume', () => ctx.actions.togglePause(false));
   const restart = option('returnBase', 'Reiniciar partida', 'restart', () => ctx.actions.rematch(ctx.store.getState().match.difficulty));
   const setup = option('flag', 'Elegir facción', 'setup', () => ctx.actions.openSetup());
+  const guide = option('check', 'Cómo jugar', 'guide', () => ctx.actions.openHelp());
   const vibration = option('vibrate', 'Vibración', 'vibration', () => ctx.actions.setHapticsEnabled(!ctx.store.getState().preferences.haptics));
 
   const volume = (channel: VolumeChannel, label: string): { el: HTMLElement; sync: () => void } => {
@@ -74,7 +75,7 @@ export function createPauseMenu(ctx: HudContext): HudComponent {
   const musicVolume = volume('musicVolume', 'Música');
 
   const help = h('details', { class: 'pauseMenu__help' }, [
-    h('summary', { text: 'Cómo se juega' }),
+    h('summary', { text: 'Controles' }),
     helpList(touchHelp, 'touch'),
     helpList(pointerHelp, 'pointer'),
   ]);
@@ -87,7 +88,7 @@ export function createPauseMenu(ctx: HudContext): HudComponent {
     resume,
     h('div', { class: 'pauseMenu__row' }, [restart, setup]),
     h('div', { class: 'pauseMenu__row pauseMenu__volumes' }, [sfxVolume.el, musicVolume.el]),
-    vibration,
+    h('div', { class: 'pauseMenu__row' }, [guide, vibration]),
     help,
   ]);
   const backdrop = h('div', { class: 'pauseMenu__backdrop', 'aria-hidden': 'true' });
