@@ -15,13 +15,13 @@ export const k: FactionDef = {
   units: {
     melee: makeUnit('melee', 'militanteDeRed', 'Militante de Red', 'Se fortalece cerca de estructuras'),
     ranged: makeUnit('ranged', 'vocero', 'Vocero', 'Cura aliados y debuffea enemigos', { dmg: 10 }),
-    tank: makeUnit('tank', 'movilDeComunicaciones', 'Móvil de Comunicaciones', 'Buffea unidades cercanas', { dmg: 18 }),
+    tank: makeUnit('tank', 'movilDeComunicaciones', 'Móvil de Comunicaciones', 'Buffea unidades cercanas', { dmg: 26 }),
     structure: buildings[0],
   },
   extras: {
     melee: makeUnit('melee', 'jovenDeLaAgrupacion', 'Joven de la Agrupación', 'En barra pega más: +7% de daño por aliado cerca', { hp: 115, dmg: 12, speed: 1.35, cost: 50, buildTime: 8 }),
     ranged: makeUnit('ranged', 'tuiteroDeGuardia', 'Tuitero de Guardia', 'Tendencia: los rivales alrededor del blanco reciben 15% más de daño 4 s', { hp: 65, dmg: 12, range: 5, speed: 1, cost: 65, buildTime: 10 }),
-    tank: makeUnit('tank', 'pantallaGiganteMovil', 'Pantalla Gigante Móvil', 'La transmisión contagia: aliados cerca 20% más rápidos', { hp: 420, dmg: 20, range: 3, speed: 0.8, cost: 160, buildTime: 24 }),
+    tank: makeUnit('tank', 'pantallaGiganteMovil', 'Pantalla Gigante Móvil', 'La transmisión contagia: aliados cerca 20% más rápidos', { hp: 420, dmg: 29, range: 3, speed: 0.8, cost: 160, buildTime: 24 }),
   },
   motto: '"La patria es el otro (y el otro, también es nuestro)." Se agrandan cerca de sus edificios y del Móvil.',
   aiMix: { melee: 0.5, ranged: 0.3, tank: 0.2 },

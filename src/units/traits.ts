@@ -51,7 +51,7 @@ export const unitTraits: Record<string, UnitTraits> = {
   // M3 (GDD §6.4)
   camioneroDelGremio: { armor: 0.8, onHit: { stat: 'speed', mult: 0.7, seconds: 2, radius: 0 } },
   murgueroDelBombo: { aura: { stat: 'dmg', mult: 1.15, radius: 3 } },
-  ambulanciaDeLaObraSocial: { healOnAttack: { amount: 14, radius: 3.5 } },
+  ambulanciaDeLaObraSocial: { healOnAttack: { amount: 20, radius: 3.5 } },
   estudianteDeLaToma: { onHit: { stat: 'speed', mult: 0.65, seconds: 2, radius: 0 } },
   topadoraDeLaFabrica: { splash: { radius: 1.3, ratio: 0.5 }, armor: 0.85 },
   consultorExterno: { onHit: { stat: 'speed', mult: 0.7, seconds: 3, radius: 1.2 } },
