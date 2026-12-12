@@ -42,7 +42,7 @@ export const campo: ChapterDef[] = [
     mission: {
       ...shared,
       difficulty: 'easy',
-      goal: 'Sumá a Rulo en el cruce y cortá la ruta en el puente, el cruce y la ruta sur a la vez.',
+      goal: 'Sumá a Rulo y a los del parador, y cortá la ruta en el puente, el cruce y la ruta sur a la vez.',
       cast: 'Tu gente: Don Cosecha, un tractor más y 7 chacareros. Enfrente: contrapiquetes y voceros.',
       briefing: [
         { ...rulo, text: '2008. Yo manejaba un camión de fideos y quedé clavado en una ruta del medio de la nada. Tres días.' },
@@ -65,8 +65,11 @@ export const campo: ChapterDef[] = [
         enemy: [
           { at: { point: 'Puente' }, troops: [{ kind: 'melee', count: 2 }], unit: contrapiquete, stance: 'guard' },
           { at: { point: 'Ruta sur' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: contrapiquete, stance: 'guard' },
+          { at: { point: 'Cruce' }, troops: [{ kind: 'melee', count: 2 }], unit: contrapiquete, stance: 'guard' },
         ],
         hazards: [
+          { kind: 'cure', cure: 'choripan', at: { u: 0.5, v: 0.6 } },
+          { kind: 'cure', cure: 'kiosk', at: { point: 'Pueblo' } },
           { kind: 'mud', at: { point: 'Tranquera' }, radius: 2, tag: 'barro' },
           { kind: 'mud', at: { u: 0.62, v: 0.66 }, radius: 1.6, tag: 'barro' },
         ],
@@ -82,7 +85,7 @@ export const campo: ChapterDef[] = [
               { ...donCosecha, text: 'Bienvenido.' },
             ],
           },
-          { at: { point: 'Parador' }, troops: [{ kind: 'melee', count: 2 }], unit: chacarero, say: [{ ...rulo, text: 'Los del parador se suman. Traen termo, por las dudas.' }] },
+          { at: { point: 'Parador' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: chacarero, tag: 'parador', say: [{ ...rulo, text: 'Los del parador se suman. Traen termo, por las dudas.' }] },
         ],
         steps: [
           {
@@ -95,11 +98,23 @@ export const campo: ChapterDef[] = [
                 { ...rulo, text: 'Pegate a los tractores: el que va al lado recibe menos golpes.' },
               ],
             },
+            waves: [
+              { after: 35, event: { alert: '¡Contrapiquetes en el camino de tierra!', squads: [{ team: 'enemy', at: { point: 'Cruce' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: contrapiquete, stance: 'advance', to: { point: 'Tranquera' } }] } },
+            ],
+          },
+          {
+            title: 'Sumá a los del parador',
+            hint: 'En el parador de la ruta hay chacareros esperando. Pasá a buscarlos.',
+            objective: { kind: 'recruit', count: 1, tag: 'parador' },
+            onStart: { say: [{ ...rulo, text: 'Para tres cortes somos pocos. En el parador hay gente con termo y ganas.' }] },
+            waves: [
+              { after: 20, event: { alert: '¡Vienen por la ruta sur!', squads: [{ team: 'enemy', at: fromSouth, troops: [{ kind: 'melee', count: 2 }], unit: contrapiquete, stance: 'advance', to: { point: 'Parador' } }] } },
+            ],
           },
           {
             title: 'Cortá la ruta',
             hint: 'El puente, el cruce y la ruta sur, los tres a la vez. Quedan {n}.',
-            objective: { kind: 'holdAll', at: cortes, seconds: 70, radius: 2.4 },
+            objective: { kind: 'holdAll', at: cortes, seconds: 85, radius: 2.4 },
             onStart: { say: [{ ...donCosecha, text: 'Un tractor en cada corte. Donde para el tractor, no pasa nadie.' }] },
             waves: [
               { after: 12, event: { alert: '¡Contrapiquetes por el peaje!', squads: [{ team: 'enemy', at: fromNorth, troops: [{ kind: 'melee', count: 3 }], unit: contrapiquete, stance: 'advance', to: { point: 'Puente' } }] } },
@@ -112,6 +127,7 @@ export const campo: ChapterDef[] = [
                 },
               },
               { after: 50, event: { alert: '¡Un móvil va al cruce!', squads: [{ team: 'enemy', at: fromNorth, troops: [{ kind: 'ranged', count: 2 }, { kind: 'tank', count: 1 }], unit: vocero, stance: 'advance', to: { point: 'Cruce' } }] } },
+              { after: 68, event: { alert: '¡Por el norte y por el sur!', squads: [{ team: 'enemy', at: fromNorth, troops: [{ kind: 'melee', count: 3 }], unit: contrapiquete, stance: 'advance', to: { point: 'Puente' } }, { team: 'enemy', at: fromSouth, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: contrapiquete, stance: 'advance', to: { point: 'Ruta sur' } }] } },
             ],
           },
         ],
@@ -127,7 +143,7 @@ export const campo: ChapterDef[] = [
     mapId: 'rutaPampa',
     mission: {
       ...shared,
-      goal: 'Llevá la caravana de tractores por el camino de tierra hasta la plaza del pueblo. Alcanza con que lleguen dos.',
+      goal: 'Llevá la caravana de tractores hasta la plaza del pueblo (alcanza con que lleguen dos) y aguantá la plaza.',
       cast: 'Tu caravana: Don Cosecha, dos tractores, Rulo, la Patrona del Silo y 9 más. Enfrente: el Ministro de la Retención.',
       briefing: [
         { ...patronaSilo, text: 'Del corte se habla en todos lados, pero en el pueblo no nos ven. Vamos a la plaza, con los tractores.' },
@@ -154,6 +170,8 @@ export const campo: ChapterDef[] = [
           { at: { point: 'Pueblo' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 2 }], unit: vocero, stance: 'guard' },
         ],
         hazards: [
+          { kind: 'cure', cure: 'hospital', at: { point: 'Pueblo' } },
+          { kind: 'cure', cure: 'milanesa', at: { u: 0.35, v: 0.62 } },
           { kind: 'mud', at: { point: 'Tranquera' }, radius: 2.2, tag: 'barro' },
           { kind: 'mud', at: { u: 0.62, v: 0.66 }, radius: 1.8, tag: 'barro' },
           { kind: 'mud', at: { u: 0.8, v: 0.66 }, radius: 1.6, tag: 'barro' },
@@ -166,6 +184,7 @@ export const campo: ChapterDef[] = [
             onStart: { say: [{ ...patronaSilo, text: 'Los tractores van adelante: el barro no los frena y cubren a los de a pie.' }] },
             waves: [
               { after: 22, event: { alert: '¡Contrapiquetes por el peaje!', squads: [{ team: 'enemy', at: fromNorth, troops: [{ kind: 'melee', count: 3 }], unit: contrapiquete, stance: 'advance', to: { point: 'Cruce' } }] } },
+              { after: 48, event: { alert: '¡Un móvil cierra el cruce!', squads: [{ team: 'enemy', at: { point: 'Puente' }, troops: [{ kind: 'ranged', count: 2 }, { kind: 'tank', count: 1 }], unit: vocero, stance: 'advance', to: { point: 'Cruce' } }] } },
             ],
           },
           {
@@ -192,6 +211,16 @@ export const campo: ChapterDef[] = [
               },
             ],
           },
+          {
+            title: 'Bancá la plaza',
+            hint: 'Ya llegaron los tractores. Que la gente aguante la plaza del pueblo.',
+            objective: { kind: 'hold', at: { point: 'Pueblo' }, seconds: 50, radius: 3 },
+            onStart: { say: [{ ...patronaSilo, text: 'Ahora que nos vean. Que nadie se vaya de la plaza hasta que lleguen las cámaras.' }] },
+            waves: [
+              { after: 8, event: { alert: '¡Vienen a desarmar la plaza!', squads: [{ team: 'enemy', at: { u: 0.95, v: 0.3 }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 1 }], unit: contrapiquete, stance: 'advance', to: { point: 'Pueblo' } }] } },
+              { after: 28, event: { alert: '¡Más voceros por la ruta!', squads: [{ team: 'enemy', at: fromNorth, troops: [{ kind: 'ranged', count: 2 }, { kind: 'melee', count: 2 }], unit: vocero, stance: 'advance', to: { point: 'Pueblo' } }] } },
+            ],
+          },
         ],
       },
     },
@@ -205,7 +234,7 @@ export const campo: ChapterDef[] = [
     mapId: 'monumentoBandera',
     mission: {
       ...shared,
-      goal: 'Llegá al Monumento y aguantá la plaza (Pasaje Juramento, Parque a la Bandera y el Monumento) mientras se vota.',
+      goal: 'Sumá a los rosarinos, llegá al Monumento y aguantá la plaza (Pasaje Juramento, Parque a la Bandera y el Monumento) mientras se vota.',
       cast: 'Tu gente: Don Cosecha, dos tractores, Rulo, la Patrona y 12 más. Enfrente: el Ministro y todos sus voceros.',
       briefing: [
         { ...rulo, text: 'Rosario, frente al Monumento. Mientras en el Senado votaban, acá no entraba un alfiler.' },
@@ -221,6 +250,10 @@ export const campo: ChapterDef[] = [
       defeat: [{ ...patronaSilo, text: 'Nos sacaron de la plaza. Tené un tractor en cada lugar y la gente pegada a ellos.' }],
       script: {
         level: 3,
+        hazards: [
+          { kind: 'cure', cure: 'hospital', at: { u: 0.76, v: 0.66 } },
+          { kind: 'cure', cure: 'kiosk', at: { u: 0.55, v: 0.42 } },
+        ],
         player: [
           ...tractores({ point: 'Costanera' }, 2),
           { at: { u: 0.86, v: 0.8 }, troops: [{ kind: 'melee', count: 1 }], unit: ruloUnit, tag: 'rulo' },
@@ -235,19 +268,31 @@ export const campo: ChapterDef[] = [
           { at: { u: 0.45, v: 0.45 }, troops: [{ kind: 'ranged', count: 2 }], unit: vocero, stance: 'guard' },
         ],
         recruits: [
-          { at: { u: 0.62, v: 0.86 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: { name: 'Vecino rosarino', passive: 'Bajó con la bandera y el termo' }, say: [{ ...rulo, text: 'Los rosarinos bajan con banderas. Hay más gente que en un clásico.' }] },
+          { at: { u: 0.62, v: 0.86 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: { name: 'Vecino rosarino', passive: 'Bajó con la bandera y el termo' }, tag: 'rosarinos', say: [{ ...rulo, text: 'Los rosarinos bajan con banderas. Hay más gente que en un clásico.' }] },
         ],
         steps: [
+          {
+            title: 'Sumá a los rosarinos',
+            hint: 'Por la costanera bajan vecinos con banderas. Pasá a buscarlos.',
+            objective: { kind: 'recruit', count: 1, tag: 'rosarinos' },
+            onStart: { say: [{ ...rulo, text: 'Antes de subir, juntemos a los de la costanera. La plaza es grande.' }] },
+            waves: [
+              { after: 25, event: { alert: '¡Contrapiquetes por la costanera!', squads: [{ team: 'enemy', at: { point: 'Pasaje Juramento' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: contrapiquete, stance: 'advance', to: { u: 0.62, v: 0.86 } }] } },
+            ],
+          },
           {
             title: 'Llegá al Monumento',
             hint: 'Abrite paso hasta el Monumento con los tractores adelante.',
             objective: { kind: 'reach', at: { objective: true }, radius: 2.8 },
             onStart: { say: [{ ...donCosecha, text: 'Tractores adelante.' }] },
+            waves: [
+              { after: 20, event: { alert: '¡Voceros cierran el paso!', squads: [{ team: 'enemy', at: { point: 'Plaza 25 de Mayo' }, troops: [{ kind: 'ranged', count: 3 }], unit: vocero, stance: 'advance', to: { objective: true } }] } },
+            ],
           },
           {
             title: 'Aguantá la plaza',
             hint: 'Los tres lugares a la vez, sin rivales adentro, mientras se vota. Quedan {n}.',
-            objective: { kind: 'holdAll', at: [{ point: 'Pasaje Juramento' }, { point: 'Parque a la Bandera' }, { objective: true }], seconds: 90, radius: 2.6 },
+            objective: { kind: 'holdAll', at: [{ point: 'Pasaje Juramento' }, { point: 'Parque a la Bandera' }, { objective: true }], seconds: 100, radius: 2.6 },
             onStart: {
               alert: 'Empieza la votación en el Senado',
               say: [{ ...patronaSilo, text: 'Ya están votando. Un tractor en cada lugar, y que nadie se mueva hasta que terminen.' }],
@@ -274,6 +319,7 @@ export const campo: ChapterDef[] = [
                   squads: [{ team: 'enemy', at: { u: 0.5, v: 0.08 }, troops: [{ kind: 'melee', count: 3 }, { kind: 'tank', count: 1 }], unit: contrapiquete, stance: 'advance', to: { point: 'Parque a la Bandera' } }],
                 },
               },
+              { after: 84, event: { alert: 'El Desempatador pidió otro café', squads: [{ team: 'enemy', at: { point: 'Plaza 25 de Mayo' }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 2 }], unit: contrapiquete, stance: 'advance', to: { point: 'Pasaje Juramento' } }] } },
             ],
           },
         ],

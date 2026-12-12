@@ -251,10 +251,17 @@ Rosada" (escaramuzas contra la IA) sigue disponible como "Más historias".
    de a poco a los de alrededor), hospital público (cura fuerte mientras lo tenés y devuelve de a una
    las tropas caídas), kiosco y milanesa o choripán (se agarran una vez y curan a los de cerca).
    Están en el camino, nunca en la línea de llegada, para que curarse sea una decisión.
+   Implementado como peligro `cure` del guion: reglas puras en `src/story/cureField.ts` (hospital
+   7%/s en 2,6 casillas y una caída de vuelta cada 9 s ocupado; kiosco 35% y vuelve a tener a los
+   40 s; milanesa 60%; choripán 45%) y escena en `src/match/missionCures.ts` (anillo verde y barrita
+   de vuelta en el hospital, comida que flota y late). Un test chequea que toda misión tenga cura.
 3. **Misiones largas y con desafío.** Una misión dura entre 6 y 12 minutos. Mapa más largo que una
    pantalla, por lo menos tres pasos, refuerzos rivales que llegan durante el recorrido y un punto
    donde la columna arriesga (cruce, cordón, jefe). La dificultad sube dentro del capítulo y la
-   primera misión enseña sin regalar.
+   primera misión enseña sin regalar. Aplicado a los capítulos 1 a 3: cada misión pasó a tener 3 a 5
+   pasos (sumar gente, abrir la calle, romper la imprenta, bancar la plaza) con oleadas en casi
+   todos; en Hiperinflación el cartel remarca cada 34 a 40 s (antes 18 a 20) para que el tiempo
+   alcance. Un test chequea al menos tres pasos por misión y oleadas en la mitad o más.
 
 ### 7.3 Capítulo 1 · Diciembre negro (2001) · implementado
 
@@ -262,9 +269,12 @@ Mecánica propia: **la columna crece sumando gente** (no se produce). Personajes
 **Doña Chela** 🍳 (cacerolera, la voz del barrio), **Don Lentísimo** 🐢 (presidente que tarda en
 todo) y **El Comisario** 🔦.
 
-1. **El puente** (Puente Pueyrredón, mapa nuevo): Rulo y 6 compañeros. Sumar las columnas de los
-   galpones, la estación y el mercado, llegar al puente y romper el cordón (vallas y policías de
-   cordón) que tapa el único paso. Cruzar hasta el cartel de la Capital.
+1. **El puente** (Puente Pueyrredón, 38×38, el mapa más largo del capítulo): Rulo y 6
+   compañeros recorren Avellaneda. Sumar 4 columnas (galpones, estación, mercado y club) entre
+   patrullas, pasar por el hospital del barrio si hace falta, llegar a la cabecera y aguantarla 45 s
+   contra dos oleadas, romper el cordón (vallas, policías de cordón y El Comisario) y subir por la
+   avenida hasta el cartel de la Capital mientras baja la Montada. Kiosco en el barrio, parrilla
+   con choripán del otro lado.
 2. **La 9 de Julio**: escoltar a 6 caceroleras hasta el Obelisco; gana si llega la mitad. Gas que
    va y viene, hidrante que empuja, colectivos como cubierta y refuerzos desde Retiro y Corrientes.
 3. **La Plaza**: tomar la Pirámide, la Catedral y el Cabildo y tenerlos los tres juntos 90 s contra

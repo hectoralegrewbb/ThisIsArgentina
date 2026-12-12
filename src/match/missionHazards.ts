@@ -150,7 +150,7 @@ export class MissionHazards {
     if (hazard.kind === 'gas') this.addGas(at, hazard);
     else if (hazard.kind === 'heal') this.addPot(at, hazard);
     else if (hazard.kind === 'mud') this.addMud(at, hazard);
-    else this.addCover(at, hazard.tag);
+    else if (hazard.kind === 'cover') this.addCover(at, hazard.tag);
   }
 
   /** Saca los peligros con esas etiquetas (el gas se disipa, el colectivo arranca y se va). */

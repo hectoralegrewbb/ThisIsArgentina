@@ -34,7 +34,7 @@ export const hiperinflacion: ChapterDef[] = [
     mission: {
       ...shared,
       difficulty: 'easy',
-      goal: 'Juntá los ingredientes en los 3 almacenes, llevalos a la olla y aguantá hasta que esté el guiso.',
+      goal: 'Sumá a la cuadra, juntá los ingredientes en los 3 almacenes, llevalos a la olla y aguantá hasta que esté el guiso.',
       cast: 'Tu columna: Rulito y 8 compañeros. Enfrente: la Seguridad Privada de los súper.',
       briefing: [
         { ...rulo, text: 'Antes de las cacerolas hubo ollas. 1989, Rosario. Yo era Rulito y tenía un bombo nuevo y cero pesos.' },
@@ -48,7 +48,10 @@ export const hiperinflacion: ChapterDef[] = [
       defeat: [{ ...tiaPocha, text: 'Se nos fueron los precios a las nubes. Probá de nuevo, y pasá por los almacenes sin dar vueltas.' }],
       script: {
         level: 1,
-        prices: { item: 'Kilo de pan', start: 1200, rise: 1.3, every: 20, limit: 12000, freezeOnCollect: 12 },
+        prices: { item: 'Kilo de pan', start: 1200, rise: 1.3, every: 40, limit: 12000, freezeOnCollect: 12 },
+        hazards: [
+          { kind: 'cure', cure: 'kiosk', at: { u: 0.7, v: 0.6 } },
+        ],
         player: [
           rulitos({ u: 0.86, v: 0.86 }),
           { at: { u: 0.82, v: 0.88 }, troops: [{ kind: 'melee', count: 5 }, { kind: 'ranged', count: 3 }] },
@@ -60,13 +63,26 @@ export const hiperinflacion: ChapterDef[] = [
         ],
         recruits: [
           { at: { u: 0.5, v: 0.8 }, troops: [{ kind: 'melee', count: 2 }], tag: 'vecinos', say: [{ ...rulito, text: 'Los de la cuadra se suman. Traen platos hondos, por las dudas.' }] },
+          { at: { u: 0.84, v: 0.5 }, troops: [{ kind: 'ranged', count: 2 }], tag: 'vecinos', say: [{ ...tiaPocha, text: 'Las chicas del centro vecinal traen ollas y gomeras. Para la sopa y para lo otro.' }] },
         ],
         steps: [
+          {
+            title: 'Sumá a la cuadra',
+            hint: 'Pasá por la esquina y por el centro vecinal. Faltan {n}.',
+            objective: { kind: 'recruit', count: 2, tag: 'vecinos' },
+            onStart: { say: [{ ...rulito, text: 'Para una olla grande hace falta gente. Busquemos a los de la cuadra antes de salir.' }] },
+            waves: [
+              { after: 30, event: { alert: '¡Una patrulla por la Costanera!', squads: [{ team: 'enemy', at: { point: 'Costanera' }, troops: [{ kind: 'melee', count: 2 }], unit: seguridad, stance: 'advance', to: { u: 0.7, v: 0.6 } }] } },
+            ],
+          },
           {
             title: 'Juntá los ingredientes',
             hint: 'Pasá por los almacenes antes de que remarquen. Faltan {n}.',
             objective: { kind: 'collect', at: almacenes },
             onStart: { say: [{ ...rulito, text: 'Pasar por cada almacén congela el cartel un ratito. ¡Rápido!' }] },
+            waves: [
+              { after: 40, event: { alert: '¡Seguridad cuidando la mercadería!', squads: [{ team: 'enemy', at: { point: 'Plaza 25 de Mayo' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: analista, stance: 'advance', to: { point: 'Pasaje Juramento' } }] } },
+            ],
           },
           {
             title: 'Llevalo a la olla',
@@ -82,7 +98,7 @@ export const hiperinflacion: ChapterDef[] = [
           {
             title: 'Cuidá la olla',
             hint: 'Que nadie se acerque mientras se cocina.',
-            objective: { kind: 'hold', at: ollaAt, seconds: 60, radius: 2.6 },
+            objective: { kind: 'hold', at: ollaAt, seconds: 80, radius: 2.6 },
             waves: [
               { after: 8, event: { alert: '¡Vienen por la olla!', squads: [{ team: 'enemy', at: { point: 'Parque a la Bandera' }, troops: [{ kind: 'melee', count: 3 }], unit: seguridad, stance: 'advance', to: ollaAt }] } },
               {
@@ -93,6 +109,7 @@ export const hiperinflacion: ChapterDef[] = [
                   squads: [{ team: 'enemy', at: { point: 'Plaza 25 de Mayo' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 2 }], unit: analista, stance: 'advance', to: ollaAt }],
                 },
               },
+              { after: 55, event: { alert: '¡Los dos lados a la vez!', squads: [{ team: 'enemy', at: { point: 'Pasaje Juramento' }, troops: [{ kind: 'melee', count: 3 }], unit: seguridad, stance: 'advance', to: ollaAt }, { team: 'enemy', at: { point: 'Parque a la Bandera' }, troops: [{ kind: 'ranged', count: 2 }], unit: analista, stance: 'advance', to: ollaAt }] } },
             ],
           },
         ],
@@ -108,7 +125,7 @@ export const hiperinflacion: ChapterDef[] = [
     mapId: 'cordoba',
     mission: {
       ...shared,
-      goal: 'Tomá los 3 supermercados y aguantalos juntos 60 segundos antes de que el precio pase la raya.',
+      goal: 'Abrí la calle, tomá los 3 supermercados y aguantalos juntos 75 segundos antes de que el precio pase la raya.',
       cast: 'Tu columna: Rulito, la Tía Pocha y 12 compañeros. Enfrente: Seguridad Privada y analistas.',
       briefing: [
         { ...rulito, text: 'Córdoba. Acá los precios suben tan rápido que el cartel tiene ruedita.' },
@@ -122,7 +139,7 @@ export const hiperinflacion: ChapterDef[] = [
       defeat: [{ ...rulito, text: 'Remarcaron todo. Repartí la gente: un grupo por súper y la Tía cerca del que más aprieta.' }],
       script: {
         level: 2,
-        prices: { item: 'Leche', start: 800, rise: 1.32, every: 18, limit: 9000, freezeOnCollect: 8, stores: supers, storeRadius: 2.6 },
+        prices: { item: 'Leche', start: 800, rise: 1.32, every: 34, limit: 9000, freezeOnCollect: 8, stores: supers, storeRadius: 2.6 },
         player: [
           rulitos({ u: 0.84, v: 0.84 }),
           pocha({ u: 0.88, v: 0.86 }),
@@ -134,8 +151,21 @@ export const hiperinflacion: ChapterDef[] = [
           { at: { point: 'Plaza España' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: seguridad, stance: 'guard' },
           { at: { u: 0.3, v: 0.3 }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 1 }], unit: seguridad, stance: 'guard' },
         ],
-        hazards: [{ kind: 'heal', at: { u: 0.8, v: 0.8 }, radius: 2.2, perSecond: 0.03, tag: 'ollaBase' }],
+        hazards: [
+          { kind: 'heal', at: { u: 0.8, v: 0.8 }, radius: 2.2, perSecond: 0.03, tag: 'ollaBase' },
+          { kind: 'cure', cure: 'milanesa', at: { u: 0.5, v: 0.52 } },
+          { kind: 'cure', cure: 'kiosk', at: { u: 0.32, v: 0.7 } },
+        ],
         steps: [
+          {
+            title: 'Abrí la calle',
+            hint: 'Sacá a la seguridad que corta la salida. Faltan {n}.',
+            objective: { kind: 'defeat', count: 5 },
+            onStart: { say: [{ ...tiaPocha, text: 'Primero despejemos la salida, que con la seguridad en la esquina no llegamos ni al kiosco.' }] },
+            waves: [
+              { after: 20, event: { alert: '¡Salen de La Cañada!', squads: [{ team: 'enemy', at: { point: 'La Cañada' }, troops: [{ kind: 'melee', count: 3 }], unit: seguridad, stance: 'advance', to: { u: 0.72, v: 0.72 } }] } },
+            ],
+          },
           {
             title: 'Tomá los supermercados',
             hint: 'Pasá por cada súper para tomarlo. Faltan {n}.',
@@ -148,7 +178,7 @@ export const hiperinflacion: ChapterDef[] = [
           {
             title: 'Aguantá los tres',
             hint: 'Los tres súper a la vez, sin seguridad adentro. Quedan {n}.',
-            objective: { kind: 'holdAll', at: supers, seconds: 60, radius: 2.6 },
+            objective: { kind: 'holdAll', at: supers, seconds: 75, radius: 2.6 },
             onStart: { say: [{ ...tiaPocha, text: 'Ahora no los suelten. Si uno se cae, el cartel arranca de nuevo.' }] },
             waves: [
               { after: 10, event: { alert: '¡Van a Plaza España!', squads: [{ team: 'enemy', at: { point: 'Paseo Sobremonte' }, troops: [{ kind: 'melee', count: 3 }], unit: seguridad, stance: 'advance', to: { point: 'Plaza España' } }] } },
@@ -161,6 +191,7 @@ export const hiperinflacion: ChapterDef[] = [
                   squads: [{ team: 'enemy', at: { u: 0.12, v: 0.12 }, troops: [{ kind: 'tank', count: 1 }], stance: 'advance', to: { u: 0.3, v: 0.3 } }],
                 },
               },
+              { after: 60, event: { alert: '¡Última tanda por las dos plazas!', squads: [{ team: 'enemy', at: { point: 'Paseo Sobremonte' }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: seguridad, stance: 'advance', to: { point: 'Plaza España' } }, { team: 'enemy', at: { point: 'Paseo Sobremonte' }, troops: [{ kind: 'ranged', count: 2 }], unit: analista, stance: 'advance', to: { point: 'Plaza Vélez Sarsfield' } }] } },
             ],
           },
         ],
@@ -176,7 +207,7 @@ export const hiperinflacion: ChapterDef[] = [
     mapId: 'bancoCentral',
     mission: {
       ...shared,
-      goal: 'Rompé el camión de etiquetas y ganale al Remarcador antes de que el precio pase la raya.',
+      goal: 'Pará la imprenta, rompé el camión de etiquetas y ganale al Remarcador antes de que el precio pase la raya.',
       cast: 'Tu columna: Rulito, la Tía Pocha y 14 compañeros. Enfrente: El Remarcador y su custodia.',
       briefing: [
         { ...rulito, text: 'La City porteña. Acá se decide cuánto vale el pan en Rosario, en Córdoba y en la luna.' },
@@ -190,7 +221,7 @@ export const hiperinflacion: ChapterDef[] = [
       defeat: [{ ...tiaPocha, text: 'Nos remarcó hasta los cordones. Cuidá a los tuyos de la pistola: separalos un poco cuando dispara.' }],
       script: {
         level: 3,
-        prices: { item: 'Docena de huevos', start: 1500, rise: 1.3, every: 20, limit: 18000 },
+        prices: { item: 'Docena de huevos', start: 1500, rise: 1.3, every: 38, limit: 18000 },
         player: [
           rulitos({ u: 0.84, v: 0.84 }),
           pocha({ u: 0.9, v: 0.88 }),
@@ -202,9 +233,26 @@ export const hiperinflacion: ChapterDef[] = [
           { at: { u: 0.4, v: 0.36 }, troops: [{ kind: 'ranged', count: 3 }], unit: analista, stance: 'guard' },
           { at: { u: 0.3, v: 0.3 }, troops: [{ kind: 'ranged', count: 1 }], unit: remarcadorUnit, gear: 'labeler', stance: 'hold', tag: 'remarcador' },
         ],
-        structures: [{ team: 'enemy', at: { u: 0.42, v: 0.42 }, name: 'Camión de etiquetas', hp: 520, tag: 'camion', art: { prop: 'etiquetas' } }],
-        hazards: [{ kind: 'heal', at: { u: 0.82, v: 0.82 }, radius: 2.4, perSecond: 0.035, tag: 'olla' }],
+        structures: [
+          { team: 'enemy', at: { point: 'Casa de Moneda' }, name: 'Imprenta de precios', hp: 380, tag: 'imprenta', art: { prop: 'etiquetas' } },
+          { team: 'enemy', at: { u: 0.42, v: 0.42 }, name: 'Camión de etiquetas', hp: 520, tag: 'camion', art: { prop: 'etiquetas' } },
+        ],
+        hazards: [
+          { kind: 'heal', at: { u: 0.82, v: 0.82 }, radius: 2.4, perSecond: 0.035, tag: 'olla' },
+          { kind: 'cure', cure: 'hospital', at: { u: 0.62, v: 0.78 } },
+          { kind: 'cure', cure: 'choripan', at: { u: 0.45, v: 0.52 } },
+        ],
         steps: [
+          {
+            title: 'Pará la imprenta',
+            hint: 'En la Casa de Moneda imprimen las etiquetas nuevas. Rompé la imprenta.',
+            objective: { kind: 'destroy', tag: 'imprenta' },
+            onStart: { say: [{ ...rulito, text: 'Si no hay etiquetas nuevas, el camión sale vacío. Empecemos por la imprenta.' }] },
+            waves: [
+              { after: 25, event: { alert: '¡Custodia de la imprenta!', squads: [{ team: 'enemy', at: { point: 'San Martín' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: seguridad, stance: 'advance', to: { point: 'Casa de Moneda' } }] } },
+            ],
+            onDone: { say: [{ ...remarcador, text: '¿Quién rompió la imprenta? Bueno, remarco a mano. Tengo buena letra.' }], freezePrices: 10 },
+          },
           {
             title: 'Rompé el camión de etiquetas',
             hint: 'Sin etiquetas no remarca. Tiralo abajo.',
@@ -233,6 +281,7 @@ export const hiperinflacion: ChapterDef[] = [
                   squads: [{ team: 'enemy', at: { point: 'Basílica' }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: seguridad, stance: 'advance', to: { u: 0.3, v: 0.3 } }],
                 },
               },
+              { after: 70, event: { alert: '¡Un tanque de inversión en la Basílica!', squads: [{ team: 'enemy', at: { point: 'Basílica' }, troops: [{ kind: 'tank', count: 1 }, { kind: 'ranged', count: 2 }], stance: 'advance', to: { u: 0.3, v: 0.3 } }] } },
             ],
           },
         ],

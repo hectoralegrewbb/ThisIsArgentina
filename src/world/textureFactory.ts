@@ -49,4 +49,5 @@ export const textureKeys = {
   ringSmall: 'ringSmall',
   ringLarge: 'ringLarge',
   relic: (kind: string): string => `relic:${kind}`,
+  snack: (kind: string): string => `snack:${kind}`,
 } as const;
