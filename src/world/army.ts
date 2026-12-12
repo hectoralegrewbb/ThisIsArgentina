@@ -365,11 +365,24 @@ export class Army {
   }
 
   snapshot(ids: string[]): SelectedUnit[] {
+    const now = this.scene.time.now;
     return ids.flatMap((id) => {
       const unit = this.sim.get(id);
-      const view = this.views.get(id);
-      if (!unit || !view) return [];
-      return [{ id, defId: unit.defId, team: unit.team, role: unit.role, hpRatio: unit.hp / unit.maxHp, status: describeOrder(unit.order, unit.activity) }];
+      if (!unit) return [];
+      const hpRatio = unit.hp / unit.maxHp;
+      const structure = this.structures.get(id);
+      if (structure) {
+        const status = !structure.isBuilt
+          ? `En obra ${Math.round(structure.buildProgress * 100)}%`
+          : now - (this.hitAt.get(id) ?? -Infinity) < 2500
+            ? 'Bajo ataque'
+            : now - (this.repairingAt.get(id) ?? -Infinity) < 1400
+              ? 'Reparándose'
+              : 'En pie';
+        return [{ id, defId: unit.defId, team: unit.team, role: unit.role, hpRatio, status, built: structure.isBuilt }];
+      }
+      if (!this.views.get(id)) return [];
+      return [{ id, defId: unit.defId, team: unit.team, role: unit.role, hpRatio, status: describeOrder(unit.order, unit.activity) }];
     });
   }
 

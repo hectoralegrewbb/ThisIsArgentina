@@ -8,6 +8,8 @@ import type { EndPhase, MatchReason, Team } from './gameState';
 export interface GameEvents {
   abilityCast: { abilityId: string; slot: number };
   levelUp: { level: number; abilityName: string };
+  /** Desde la ficha del Centro de Mando: abrir la bandeja de producción. */
+  productionMenuRequested: undefined;
   /** Se pagó y entró a la cola del Centro de Mando. */
   productionQueued: { kind: TroopKind };
   /** Se pagó un edificio en un lugar elegido: la escena arranca la obra ahí. */

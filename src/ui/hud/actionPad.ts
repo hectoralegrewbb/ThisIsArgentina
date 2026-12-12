@@ -153,6 +153,7 @@ export function createActionPad(ctx: HudContext): HudComponent {
   const unsubs = [
     ctx.store.subscribe(render),
     ctx.events.on('productionQueued', () => replayClass(queueCount, 'is-bumped')),
+    ctx.events.on('productionMenuRequested', () => setOpen(true)),
     ctx.store.select((s) => s.match.phase, (phase) => phase !== 'playing' && setOpen(false)),
     ctx.store.select((s) => s.placing !== null || s.paused, (busy) => busy && setOpen(false)),
   ];

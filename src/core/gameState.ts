@@ -19,6 +19,8 @@ export interface SelectedUnit {
   hpRatio: number;
   /** Qué está haciendo, en palabras ("Patrullando"). */
   status: string;
+  /** Solo edificios: si ya está terminado (false = en obra). */
+  built?: boolean;
 }
 
 /** Posiciones normalizadas 0..1 en espacio de grilla, para el minimapa. */

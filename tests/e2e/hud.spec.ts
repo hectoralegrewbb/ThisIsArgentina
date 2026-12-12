@@ -599,6 +599,38 @@ test.describe('HUD responsive', () => {
     expect(errors).toEqual([]);
   });
 
+  test('elegir un edificio muestra para qué sirve y qué se puede hacer', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    type Tia = { tapBase(team: 'player' | 'enemy'): boolean };
+    const tap = (team: 'player' | 'enemy') => page.evaluate((side) => (window as unknown as { __tia: Tia }).__tia.tapBase(side), team);
+
+    expect(await tap('player')).toBe(true);
+    const panel = page.locator('#hud .unitPanel');
+    await expect(panel.locator('.unitPanel__title')).toHaveText('Centro de Mando');
+    await expect(panel.locator('.buildingSheet__purpose')).toContainText('produce tropas');
+    await expect(panel.locator('.buildingSheet__perk')).toContainText(['Torreta']);
+    // Sin tropas elegidas no aparecen órdenes: el edificio no se mueve.
+    await expect(page.locator('#hud .commandCard')).toBeHidden();
+    await testInfo.attach(`edificio-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    await panel.locator('.buildingSheet__action--produce').click();
+    await expect(page.locator('#hud .productionTray')).toBeVisible();
+    const fits = await page.evaluate(() => {
+      const rect = document.querySelector('.unitPanel')!.getBoundingClientRect();
+      return rect.left >= -1 && rect.right <= window.innerWidth + 1 && rect.bottom <= window.innerHeight + 1;
+    });
+    expect(fits).toBe(true);
+
+    expect(await tap('enemy')).toBe(true);
+    await expect(panel.locator('.unitPanel__eyebrow')).toContainText('Rival');
+    await expect(panel.locator('.buildingSheet__tip')).toContainText('atacarlo');
+    await expect(panel.locator('.buildingSheet__action')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   test('cómo jugar: se pasa entera, entra en pantalla y cierra', async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
