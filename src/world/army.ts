@@ -177,6 +177,24 @@ export class Army {
     ids.slice(0, 8).forEach((id) => this.views.get(id)?.showBuff(up, up ? 0x7dff8a : 0xc59bff));
   }
 
+  clearBuff(id: string, source: string): void {
+    this.sim.clearMod(id, source);
+  }
+
+  /** Cura a todas las tropas de un bando una fracción de su vida, con destellos verdes. */
+  healTeam(team: Team, fraction: number): void {
+    const troops = this.sim.all().filter((unit) => unit.team === team && !unit.isStatic && unit.hp > 0);
+    troops.forEach((unit) => this.sim.restore(unit.id, unit.maxHp * fraction));
+    troops.slice(0, 14).forEach((unit, i) =>
+      this.scene.time.delayedCall(i * 35, () => {
+        const view = this.views.get(unit.id);
+        if (view) this.config.fx.heal(view.x, view.y - 30);
+      }),
+    );
+    const first = troops[0] && this.views.get(troops[0].id);
+    if (first) this.cue('heal', first.x, first.y);
+  }
+
   /** Empujón (hidrante): corre a la unidad sin atravesar paredes. */
   shove(id: string, dc: number, dr: number): void {
     this.sim.shove(id, dc, dr);

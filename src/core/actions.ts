@@ -314,6 +314,12 @@ export class GameActions {
     this.events.emit('pointChanged', { name, team, previous });
   }
 
+  /** Novedades de los recolectables: aparece uno, lo levantás o lo entregás vos, o se lo lleva el rival. */
+  relicNews(text: string, mood: 'spawned' | 'mine' | 'theirs'): void {
+    this.haptics.play(mood === 'mine' ? 'capture' : mood === 'theirs' ? 'alert' : 'tap');
+    this.events.emit('alert', { text, tone: mood === 'theirs' ? 'bad' : 'good' });
+  }
+
   alert(text: string, tone: 'good' | 'bad'): void {
     if (tone === 'bad') this.haptics.play('alert');
     this.events.emit('alert', { text, tone });

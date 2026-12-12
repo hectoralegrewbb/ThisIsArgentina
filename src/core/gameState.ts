@@ -32,6 +32,8 @@ export interface MinimapSnapshot {
   view: Array<{ u: number; v: number }>;
   /** Dónde te están pegando (life 1 recién, 0 a punto de irse). */
   pings: Array<{ u: number; v: number; life: number }>;
+  /** Recolectables: tirados o viajando con alguien. */
+  relics: Array<{ u: number; v: number; carried: boolean }>;
 }
 
 /** setup: eligiendo facciones; playing: en partida; won/lost: pantalla final. */
@@ -181,7 +183,7 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     abilityReadyAt: [0, 0, 0],
     hudCollapsed: false,
     joystick: { x: 0, y: 0 },
-    minimap: { units: [], points: [], view: [], pings: [] },
+    minimap: { units: [], points: [], view: [], pings: [], relics: [] },
     idleUnits: [],
     follow: null,
     viewQuarter: 0,

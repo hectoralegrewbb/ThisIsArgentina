@@ -33,6 +33,7 @@ import { pixelScale, textureKeys } from '../world/textureFactory';
 import { buildWorld } from '../world/worldBuilder';
 import { fromView, toView } from '../world/viewRotation';
 import { ViewTurn } from '../world/viewTurn';
+import type { RelicKind } from '../match/relics';
 import { MapLife } from '../world/ambient/mapLife';
 import { WorldFx } from '../world/worldFx';
 
@@ -62,6 +63,9 @@ export interface BattleDebug {
   follow(): { visible: boolean; x: number; y: number; width: number };
   /** Toca el Centro de Mando de un bando como lo haría el jugador. */
   tapBase(team: 'player' | 'enemy'): boolean;
+  /** Pone un recolectable a los pies de una tropa del jugador. */
+  relic(kind: RelicKind): boolean;
+  relics(): { onMap: number; carried: number; delivered: Record<'player' | 'enemy', number> };
 }
 
 const syncEveryMs = 150;
@@ -230,6 +234,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         if (base) this.selectUnit(base, false);
         return Boolean(base);
       },
+      relic: (kind) => this.director.debugRelic(kind),
+      relics: () => this.director.relicStats(),
     });
     if (!this.mission) this.spawnStartingSquads();
 
@@ -701,6 +707,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
           toNormalized(view.x, view.bottom),
         ],
         pings: this.attackWatch.active(this.time.now).map((ping) => ({ ...ping, ...fromGrid(ping.u * map.cols, ping.v * map.rows) })),
+        relics: this.director.relicMarks().map(({ pos, carried }) => ({ ...fromGrid(pos.col, pos.row), carried })),
       },
     });
   }

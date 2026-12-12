@@ -192,6 +192,18 @@ export class MissionDirector implements Director {
     return { nav: this.deps.layout.nav, team, base: this.deps.layout.rally[team], structures: [], left: 0, keepClear: [] };
   }
 
+  relicMarks(): Array<{ pos: GridPoint; carried: boolean }> {
+    return [];
+  }
+
+  relicStats(): { onMap: number; carried: number; delivered: Record<Team, number> } {
+    return { onMap: 0, carried: 0, delivered: { player: 0, enemy: 0 } };
+  }
+
+  debugRelic(): boolean {
+    return false;
+  }
+
   baseIdOf(): string {
     return '';
   }

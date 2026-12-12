@@ -259,6 +259,12 @@ export class BattleSim {
     });
   }
 
+  /** Quita antes de tiempo un modificador de una fuente (por ejemplo, soltar un recolectable). */
+  clearMod(id: string, source: string): void {
+    const unit = this.units.get(id);
+    if (unit) unit.mods = unit.mods.filter((mod) => mod.source !== source);
+  }
+
   /** Ids vivos de un bando (con o sin edificios). */
   teamIds(team: Team, withStructures = false): string[] {
     return this.all()
