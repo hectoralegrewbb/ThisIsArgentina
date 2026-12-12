@@ -39,6 +39,14 @@ export class StrategicPoint {
     }
   }
 
+  /** La vista giró: el mástil vuelve al centro de su casilla. */
+  relayout(): void {
+    const p = gridToWorld(this.col + 0.5, this.row + 0.5);
+    this.pulse.setPosition(p.x, p.y).setDepth(p.y - 1);
+    this.meter.setPosition(p.x, p.y + pixelScale * 4).setDepth(p.y + 1);
+    this.flag.setPosition(p.x, p.y).setDepth(p.y);
+  }
+
   get color(): number {
     return this.owner ? this.teamColors[this.owner] : neutralColor;
   }

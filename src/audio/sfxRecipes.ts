@@ -32,7 +32,8 @@ export type SfxId =
   | 'repaired'
   | 'splash'
   | 'coin'
-  | 'build';
+  | 'build'
+  | 'turn';
 
 /** Una nota corta de jingle. */
 const note = (wave: Layer['wave'], hz: number, delay: number, dur: number, gain: number): Layer => ({ wave, from: hz, dur, delay, gain });
@@ -197,6 +198,11 @@ export const sfxRecipes: Record<SfxId, SfxRecipe> = {
     ],
     minGapMs: 300,
   },
+  /** Girar el mundo: un barrido que sube y una nota que asienta. */
+  turn: {
+    layers: [{ wave: 'triangle', from: 260, to: 880, dur: 0.24, gain: 0.13 }, { wave: 'pulse', from: 520, to: 1040, dur: 0.18, gain: 0.05 }, note('square', 1175, 0.24, 0.07, 0.1)],
+    minGapMs: 200,
+  },
 };
 
 /** Cada patrón de vibración tiene su sonido: la UI suena donde ya vibraba. */
@@ -214,6 +220,7 @@ export const hapticSfx: Record<HapticKind, SfxId> = {
   alert: 'alert',
   victory: 'victory',
   defeat: 'defeat',
+  turn: 'turn',
 };
 
 /** Duración total de un efecto, con sus notas demoradas. */

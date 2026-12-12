@@ -11,6 +11,7 @@ const touchHelp: Array<[string, string]> = [
   ['Joystick o dos dedos', 'mueven la cámara; pellizcar hace zoom'],
   ['Botón Zz del minimapa', 'elige las tropas que llevan rato quietas'],
   ['Recuadro', 'mandar tropas lejos abre un recuadro que las sigue; tocarlo cambia de vista'],
+  ['Girar', 'las flechas al pie del minimapa giran el mundo a cada lado'],
 ];
 
 const pointerHelp: Array<[string, string]> = [
@@ -22,6 +23,7 @@ const pointerHelp: Array<[string, string]> = [
   ['Flechas / borde', 'mueven la cámara; Esc pausa'],
   ['Rueda · + / -', 'acercan o alejan hacia donde apunta el mouse'],
   ['F', 'recuadro que sigue a las tropas elegidas (clic en él cambia de vista)'],
+  ['Z / X', 'giran el mapa a la izquierda o a la derecha'],
   ['Punto (.)', 'elige las tropas quietas; el rojo del minimapa marca dónde te atacan'],
 ];
 

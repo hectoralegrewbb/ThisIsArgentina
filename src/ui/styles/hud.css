@@ -744,6 +744,70 @@ body[data-input='touch'] .hud__joystick {
   touch-action: manipulation;
 }
 
+/* Girar el mapa: en las esquinas de abajo del minimapa, que el rombo deja vacías. */
+.turnChip {
+  position: absolute;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  color: #1a1c2c;
+  background: var(--factionAccent);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.turnChip--left {
+  left: 0;
+}
+
+.turnChip--right {
+  right: 0;
+}
+
+.turnChip .pixelIcon {
+  width: 18px;
+  height: 18px;
+}
+
+.turnChip.is-pressed {
+  transform: translateY(var(--px));
+}
+
+.minimap__canvas.is-turning {
+  animation: minimapTurnLeft 360ms var(--easeOutBack);
+}
+
+.minimap[data-turn='right'] .minimap__canvas.is-turning {
+  animation-name: minimapTurnRight;
+}
+
+@keyframes minimapTurnLeft {
+  from {
+    transform: rotate(28deg) scale(0.82);
+    opacity: 0.4;
+  }
+}
+
+@keyframes minimapTurnRight {
+  from {
+    transform: rotate(-28deg) scale(0.82);
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .minimap__canvas.is-turning {
+    animation: none;
+  }
+}
+
 .idleChip[hidden] {
   display: none;
 }

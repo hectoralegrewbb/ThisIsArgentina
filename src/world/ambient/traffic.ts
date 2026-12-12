@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { isWalkable, type NavGrid } from '../../core/pathfinding';
 import type { GridPoint } from '../../maps/types';
 import { gridToWorld } from '../isoMath';
+import { viewMirrored } from '../viewRotation';
 import { pixelScale, textureKeys } from '../textureFactory';
 import { anchoredSize } from '../worldBuilder';
 import { carColors } from '../pixel/ambientArt';
@@ -144,6 +145,9 @@ export class Traffic {
     const pos = this.position(car);
     const p = gridToWorld(pos.col, pos.row);
     car.image.setPosition(Math.round(p.x), Math.round(p.y)).setDepth(p.y);
+    // Con la vista girada un cuarto, las columnas se ven donde estaban las filas.
+    const flip = (car.route.axis === 'row') !== viewMirrored();
+    if (car.image.flipX !== flip) car.image.setFlipX(flip);
   }
 
   private leave(car: Car): void {

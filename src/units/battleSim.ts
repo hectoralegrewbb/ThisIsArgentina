@@ -38,8 +38,10 @@ export interface SimUnit {
   path: GridPoint[];
   targetId: string | null;
   activity: Activity;
-  /** 1 mira a la derecha de la pantalla, -1 a la izquierda. */
+  /** 1 mira a la derecha de la pantalla (sin girar la vista), -1 a la izquierda. */
   facing: 1 | -1;
+  /** Última dirección en la grilla hacia la que se movió o atacó: con la vista girada decide la mirada. */
+  heading: GridPoint;
   repathIn: number;
   /** Buffs y debuffs con vencimiento (habilidades y pasivas). */
   mods: TimedMod[];
@@ -147,6 +149,7 @@ export class BattleSim {
       targetId: null,
       activity: 'idle',
       facing: spec.team === 'player' ? 1 : -1,
+      heading: { col: spec.team === 'player' ? 1 : -1, row: 0 },
       repathIn: 0,
       mods: [],
       dormant: false,
@@ -184,6 +187,7 @@ export class BattleSim {
       targetId: null,
       activity: 'idle',
       facing: 1,
+      heading: { col: 1, row: 0 },
       repathIn: 0,
       mods: [],
       dormant: false,
@@ -670,6 +674,7 @@ export class BattleSim {
   }
 
   private face(unit: SimUnit, dc: number, dr: number): void {
+    if (Math.abs(dc) + Math.abs(dr) > 0.01) unit.heading = { col: dc, row: dr };
     const screenX = dc - dr;
     if (Math.abs(screenX) > 0.01) unit.facing = screenX > 0 ? 1 : -1;
   }

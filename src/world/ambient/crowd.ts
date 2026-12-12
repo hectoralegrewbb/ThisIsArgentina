@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { isWalkable, type NavGrid } from '../../core/pathfinding';
 import type { GridPoint } from '../../maps/types';
-import { gridToWorld } from '../isoMath';
+import { gridDeltaToWorld, gridToWorld } from '../isoMath';
 import { pixelScale } from '../textureFactory';
 import { civilianBodyX, civilianFootY, civilianFrame } from '../pixel/ambientArt';
 import { ambientKeys, civilianVariants } from './ambientTextures';
@@ -115,7 +115,7 @@ export class Crowd {
     } else {
       person.pos = { col: person.pos.col + (dx / dist) * move, row: person.pos.row + (dy / dist) * move };
     }
-    const screenDx = gridToWorld(dx, dy).x;
+    const screenDx = gridDeltaToWorld(dx, dy).x;
     if (Math.abs(screenDx) > 0.01 && person.sprite.flipX !== screenDx < 0) {
       // El cuerpo no está centrado en el frame: al espejar, también se espeja el ancla.
       person.sprite.setFlipX(screenDx < 0).setOrigin(1 - person.sprite.originX, person.sprite.originY);

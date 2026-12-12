@@ -1,6 +1,7 @@
 import { createRng } from '../../core/rng';
 import { groundAt, groundGrid } from '../../maps/ground';
 import type { GroundKind, MapDef } from '../../maps/types';
+import { cellFromView } from '../viewRotation';
 import { PixelCanvas, shade, type Rgb, type Vec } from './pixelCanvas';
 
 /** Tamaño nativo de una baldosa isométrica (el juego la muestra ×3). */
@@ -55,18 +56,25 @@ const sides = (top: Vec): Array<{ a: Vec; b: Vec; dc: number; dr: number }> => {
   ];
 };
 
-/** Suelo completo del mapa en un solo lienzo: baldosas por tipo, bordes y espesor de la losa. */
-export function drawGroundArt(map: MapDef): IsoArt {
+/**
+ * Suelo completo del mapa en un solo lienzo: baldosas por tipo, bordes y espesor de la losa.
+ * Con `quarter` se dibuja girado (cuartos de vuelta, mapas cuadrados); el detalle de cada baldosa
+ * sale de su casilla real, así el piso no cambia de "textura" al girar.
+ */
+export function drawGroundArt(map: MapDef, quarter = 0): IsoArt {
   const depth = 8;
   const width = (map.cols + map.rows) * halfW;
   const height = (map.cols + map.rows) * halfH + depth + 1;
   const pc = new PixelCanvas(width, height);
   const origin = { x: map.rows * halfW, y: 0 };
   const at = (col: number, row: number): Vec => ({ x: origin.x + iso(col, row).x, y: origin.y + iso(col, row).y });
-  const rng = createRng(map.seed);
   const grid = groundGrid(map);
-  const kindAt = (col: number, row: number): GroundKind | null =>
-    col < 0 || row < 0 || col >= map.cols || row >= map.rows ? null : groundAt(grid, map, col, row);
+  const real = (col: number, row: number): { col: number; row: number } => cellFromView(col, row, quarter, map.cols);
+  const kindAt = (col: number, row: number): GroundKind | null => {
+    if (col < 0 || row < 0 || col >= map.cols || row >= map.rows) return null;
+    const cell = real(col, row);
+    return groundAt(grid, map, cell.col, cell.row);
+  };
 
   const west = at(0, map.rows);
   const south = at(map.cols, map.rows);
@@ -79,6 +87,8 @@ export function drawGroundArt(map: MapDef): IsoArt {
     for (let col = 0; col < map.cols; col += 1) {
       const kind = kindAt(col, row)!;
       const top = at(col, row);
+      const cell = real(col, row);
+      const rng = createRng(map.seed * 977 + cell.row * map.cols + cell.col);
       const pick = Math.floor(rng() * 3);
       const colors = palette[kind];
       pc.polygon([top, { x: top.x + halfW, y: top.y + halfH }, { x: top.x, y: top.y + tileArtHeight }, { x: top.x - halfW, y: top.y + halfH }], colors.fill[pick]);
@@ -94,7 +104,8 @@ export function drawGroundArt(map: MapDef): IsoArt {
         const other = kindAt(col + dc, row + dr);
         if (other && other !== kind) edge(pc, kind, other, a, b);
       });
-      if (map.chokePoints.some((c) => c.col === col && c.row === row)) chokeMark(pc, top);
+      const cell = real(col, row);
+      if (map.chokePoints.some((c) => c.col === cell.col && c.row === cell.row)) chokeMark(pc, top);
     }
   }
   return { canvas: pc, anchor: origin };

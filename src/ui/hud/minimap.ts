@@ -1,6 +1,7 @@
 import type { MinimapSnapshot } from '../../core/gameState';
 import { minimapToNormalized, normalizedToMinimap } from '../../world/isoMath';
 import { attachRipple, h, replayClass } from '../dom';
+import { pixelIcon } from '../pixelIcons';
 import type { HudComponent, HudContext } from './context';
 
 /**
@@ -17,7 +18,23 @@ export function createMinimap(ctx: HudContext): HudComponent {
     replayClass(idleChip, 'is-pressed');
     ctx.actions.selectIdleTroops();
   });
-  const el = h('section', { class: 'hud__minimap minimap', 'aria-label': 'Minimapa. Tocá para mover la cámara' }, [canvas, idleChip]);
+  // Girar el mundo: un botón a cada lado, abajo del rombo (teclas Z y X).
+  const turnButton = (direction: 1 | -1): HTMLButtonElement => {
+    const side = direction === 1 ? 'right' : 'left';
+    const button = h('button', {
+      class: `turnChip turnChip--${side}`,
+      type: 'button',
+      'aria-label': direction === 1 ? 'Girar el mapa a la derecha (X)' : 'Girar el mapa a la izquierda (Z)',
+      title: direction === 1 ? 'Girar a la derecha · X' : 'Girar a la izquierda · Z',
+    }, [pixelIcon(direction === 1 ? 'turnRight' : 'turnLeft')]) as HTMLButtonElement;
+    attachRipple(button);
+    button.addEventListener('click', () => {
+      replayClass(button, 'is-pressed');
+      ctx.actions.turnView(direction);
+    });
+    return button;
+  };
+  const el = h('section', { class: 'hud__minimap minimap', 'aria-label': 'Minimapa. Tocá para mover la cámara' }, [canvas, idleChip, turnButton(-1), turnButton(1)]);
   const context = canvas.getContext('2d');
   let dirty = true;
   let snapshot: MinimapSnapshot = ctx.store.getState().minimap;
@@ -130,6 +147,14 @@ export function createMinimap(ctx: HudContext): HudComponent {
         if (value.pings.length > snapshot.pings.length) replayClass(el, 'is-alarmed');
         snapshot = value;
         dirty = true;
+      },
+    ),
+    ctx.store.select(
+      (s) => s.viewQuarter,
+      (quarter, previous) => {
+        // El rombo hace un medio giro corto hacia el mismo lado que el mundo.
+        el.dataset.turn = (quarter - (previous ?? 0) + 4) % 4 === 1 ? 'right' : 'left';
+        replayClass(canvas, 'is-turning');
       },
     ),
     ctx.store.select(

@@ -28,6 +28,8 @@ import { SelectionInput, type SelectionIntents } from '../world/selectionInput';
 import { StrategicPoint } from '../world/strategicPoint';
 import { pixelScale, textureKeys } from '../world/textureFactory';
 import { buildWorld } from '../world/worldBuilder';
+import { fromView, toView } from '../world/viewRotation';
+import { ViewTurn } from '../world/viewTurn';
 import { MapLife } from '../world/ambient/mapLife';
 import { WorldFx } from '../world/worldFx';
 
@@ -98,6 +100,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private ghost: PlacementGhost | null = null;
   /** Casilla marcada para construir (en táctil, el segundo toque o el botón confirman). */
   private placingSpot: Footprint | null = null;
+  private viewTurn: ViewTurn | null = null;
+  private relayoutWorld: () => void = () => undefined;
 
   constructor(private readonly services: BattleServices) {
     super('battle');
@@ -133,9 +137,28 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.idleWatch = new IdleWatch();
     this.cameras.main.setBackgroundColor('#1a1c2c');
     this.cameras.main.setRoundPixels(true);
+    // El giro arranca derecho en cada partida (también al revancha): todo lo que sigue proyecta con él.
+    this.viewTurn = null;
     this.fx = new WorldFx(this, this.reducedMotion);
     this.layout = buildLayout(map);
-    const props = buildWorld(this, map, this.layout);
+    store.setState({ viewQuarter: 0 });
+    const turnBase = new ViewTurn({
+      scene: this,
+      mapSide: map.cols,
+      lockCamera: (locked) => this.cameraController.setLocked(locked),
+      jumpTo: (x, y) => this.cameraController.jumpTo(x, y),
+      relayout: () => this.relayoutWorld(),
+      turned: (quarter) => store.setState({ viewQuarter: quarter }),
+      reducedMotion: this.reducedMotion,
+      flashColor: this.teamColors.player,
+    });
+    const world = buildWorld(this, map, this.layout);
+    this.relayoutWorld = () => {
+      world.relayout();
+      this.army.relayout();
+      this.life.relayout();
+      this.points.forEach((point) => point.relayout());
+    };
     this.spawnPoints();
 
     this.army = new Army(this, {
@@ -155,7 +178,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.life = new MapLife(this, {
       map,
       layout: this.layout,
-      props,
+      props: world.props,
       troops: () => this.army.simUnits().filter((unit) => !unit.isStatic).map((unit) => unit.pos),
       fx: this.fx,
       reducedMotion: this.reducedMotion,
@@ -219,6 +242,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.cameras.main.centerOn(home.x, home.y);
     this.fx.ambientPapers(bounds);
 
+    this.viewTurn = turnBase;
     this.bindServices();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.cleanups.forEach((cleanup) => cleanup());
@@ -561,8 +585,14 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         this.cameraController.panTo(center?.x ?? home.x, center?.y ?? home.y);
       }),
       events.on('followSwap', () => this.swapFollow()),
+      events.on('viewTurn', ({ direction }) => {
+        if (store.getState().placing) actions.cancelPlacement();
+        this.viewTurn?.turn(direction);
+      }),
+      // El minimapa se dibuja girado igual que el mundo: sus coordenadas vienen en la vista.
       events.on('cameraJump', ({ u, v }) => {
-        const target = gridToWorld(u * this.map.cols, v * this.map.rows);
+        const cell = fromView(u * this.map.cols, v * this.map.rows);
+        const target = gridToWorld(cell.col, cell.row);
         this.cameraController.panTo(target.x, target.y, 380);
       }),
     );
@@ -610,22 +640,27 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private pushMinimap(): void {
     const { store } = this.services;
     const map = this.map;
+    // Todo en coordenadas de la vista, así el minimapa gira con el mundo.
+    const fromGrid = (col: number, row: number): { u: number; v: number } => {
+      const seen = toView(col, row);
+      return { u: seen.col / map.cols, v: seen.row / map.rows };
+    };
     const toNormalized = (x: number, y: number): { u: number; v: number } => {
       const grid = worldToGrid(x, y);
-      return { u: grid.col / map.cols, v: grid.row / map.rows };
+      return fromGrid(grid.col, grid.row);
     };
     const view = this.cameras.main.worldView;
     store.setState({
       minimap: {
         units: this.army.all().map((unit) => ({ ...toNormalized(unit.x, unit.y), team: unit.team })),
-        points: this.points.map((point) => ({ u: (point.col + 0.5) / map.cols, v: (point.row + 0.5) / map.rows, owner: point.owner })),
+        points: this.points.map((point) => ({ ...fromGrid(point.col + 0.5, point.row + 0.5), owner: point.owner })),
         view: [
           toNormalized(view.x, view.y),
           toNormalized(view.right, view.y),
           toNormalized(view.right, view.bottom),
           toNormalized(view.x, view.bottom),
         ],
-        pings: this.attackWatch.active(this.time.now),
+        pings: this.attackWatch.active(this.time.now).map((ping) => ({ ...ping, ...fromGrid(ping.u * map.cols, ping.v * map.rows) })),
       },
     });
   }

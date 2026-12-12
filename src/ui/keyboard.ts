@@ -96,6 +96,11 @@ export function bindKeyboard(actions: GameActions, store: Store<GameState>): () 
       case 'f':
         actions.toggleFollow();
         break;
+      case 'z':
+      case 'x':
+        pressFeedback(key.toUpperCase());
+        actions.turnView(key === 'x' ? 1 : -1);
+        break;
       case 't':
         pressFeedback('T');
         actions.toggleShop();
