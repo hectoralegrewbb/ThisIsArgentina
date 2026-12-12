@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Team } from '../core/gameState';
 import type { Activity, CombatRole } from '../units/battleSim';
 import type { WorldEntity } from './entity';
+import { HpTrail, hpTrailColor } from './hpTrail';
 import { personFootY } from './pixel/personArt';
 import { personFrame, vehicleFrame } from './pixel/unitArt';
 import { pixelScale, textureKeys, unitAnimKey } from './textureFactory';
@@ -37,6 +38,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
   private readonly sprite: Phaser.GameObjects.Sprite;
   private readonly ring: Phaser.GameObjects.Image;
   private readonly hpBar: Phaser.GameObjects.Graphics;
+  private readonly hpTrail: HpTrail;
   private readonly shield: Phaser.GameObjects.Image;
   private readonly halfWidth: number;
   private readonly bodyHeight: number;
@@ -65,6 +67,8 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
       .setScale(pixelScale)
       .setFlipX(config.team === 'enemy');
     this.hpBar = scene.add.graphics().setVisible(false);
+    this.hpTrail = new HpTrail(scene, () => this.active && this.drawHp());
+    this.once(Phaser.GameObjects.Events.DESTROY, () => this.hpTrail.destroy());
     this.shield = scene.add.image(0, -this.bodyHeight / 2, 'shield').setScale(pixelScale * (vehicle ? 1.6 : 1)).setVisible(false);
     this.add([this.ring, shadow, this.sprite, this.hpBar, this.shield]);
     this.setDepth(config.y);
@@ -157,6 +161,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
 
   setHp(hpRatio: number): void {
     this.hpRatio = hpRatio;
+    this.hpTrail.follow(hpRatio);
     this.drawHp();
   }
 
@@ -325,6 +330,8 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.hpBar.clear();
     this.hpBar.fillStyle(hpColors.back, 1).fillRect(x - pixelScale, y - pixelScale, width + pixelScale * 2, pixelScale * 4);
     this.hpBar.fillStyle(0x3a4155, 1).fillRect(x, y, width, pixelScale * 2);
+    const trail = Math.round((width * Phaser.Math.Clamp(this.hpTrail.value, 0, 1)) / pixelScale) * pixelScale;
+    if (trail > filled) this.hpBar.fillStyle(hpTrailColor, 1).fillRect(x, y, trail, pixelScale * 2);
     this.hpBar.fillStyle(fill, 1).fillRect(x, y, filled, pixelScale * 2);
     this.hpBar.fillStyle(0xffffff, 0.35).fillRect(x, y, filled, pixelScale);
   }

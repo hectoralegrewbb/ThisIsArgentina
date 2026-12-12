@@ -27,6 +27,8 @@ export interface MinimapSnapshot {
   points: Array<{ u: number; v: number; owner: Team | null }>;
   /** Las 4 esquinas de lo que ve la cámara, en grilla normalizada. */
   view: Array<{ u: number; v: number }>;
+  /** Dónde te están pegando (life 1 recién, 0 a punto de irse). */
+  pings: Array<{ u: number; v: number; life: number }>;
 }
 
 /** setup: eligiendo facciones; playing: en partida; won/lost: pantalla final. */
@@ -102,6 +104,8 @@ export interface GameState {
   hudCollapsed: boolean;
   joystick: { x: number; y: number };
   minimap: MinimapSnapshot;
+  /** Tropas propias que llevan rato sin órdenes. */
+  idleUnits: string[];
   preferences: Preferences;
   match: MatchSnapshot;
   production: ProductionSnapshot;
@@ -151,7 +155,8 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     abilityReadyAt: [0, 0, 0],
     hudCollapsed: false,
     joystick: { x: 0, y: 0 },
-    minimap: { units: [], points: [], view: [] },
+    minimap: { units: [], points: [], view: [], pings: [] },
+    idleUnits: [],
     preferences,
     match: {
       phase,

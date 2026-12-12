@@ -33,6 +33,8 @@ export interface ArmyConfig {
   onRepaired?(id: string, team: Team): void;
   /** Momento sonoro del mundo (golpe, disparo, caída) en coordenadas de mundo. */
   onCue?(cue: WorldCue, x: number, y: number): void;
+  /** Algo de un bando recibió daño (para pings en el minimapa y avisos). */
+  onHurt?(team: Team, x: number, y: number, structure: boolean): void;
 }
 
 export type WorldCue = 'swing' | 'shot' | 'hit' | 'structureHit' | 'death' | 'vehicleDeath' | 'collapse' | 'heal' | 'repaired' | 'splash';
@@ -296,6 +298,14 @@ export class Army {
     return [...this.views.values()].filter((view) => !team || view.team === team).map((view) => view.unitId);
   }
 
+  /** Unidades propias sin órdenes ni pelea (las invocaciones temporales no cuentan). */
+  idleIds(team: Team): string[] {
+    return this.ids(team).filter((id) => {
+      const unit = this.sim.get(id);
+      return Boolean(unit && !this.temporary.has(id) && unit.order.kind === 'idle' && unit.activity === 'idle' && !unit.targetId);
+    });
+  }
+
   all(): UnitView[] {
     return [...this.views.values()];
   }
@@ -411,6 +421,7 @@ export class Army {
         if (view.isStructure) this.config.fx.debris(view.bodyCenter.x, view.bodyCenter.y, 3);
         else this.config.fx.hit(view.x, view.y - 24, 0xffffff);
         this.cue(view.isStructure ? 'structureHit' : 'hit', view.x, view.y);
+        this.config.onHurt?.(view.team, view.x, view.y, view.isStructure);
         break;
       }
       case 'splash': {

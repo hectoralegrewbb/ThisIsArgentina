@@ -90,6 +90,9 @@ export function bindKeyboard(actions: GameActions, store: Store<GameState>): () 
       case 'h':
         actions.toggleHud();
         break;
+      case '.':
+        actions.selectIdleTroops();
+        break;
       case 't':
         pressFeedback('T');
         actions.toggleShop();

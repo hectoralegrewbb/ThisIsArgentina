@@ -9,6 +9,7 @@ const touchHelp: Array<[string, string]> = [
   ['Tocar el piso', 'mueve a las tropas elegidas'],
   ['Tocar un rival', 'lo ataca; un edificio tuyo dañado, lo reparan'],
   ['Joystick o dos dedos', 'mueven la cámara; pellizcar hace zoom'],
+  ['Botón Zz del minimapa', 'elige las tropas que llevan rato quietas'],
 ];
 
 const pointerHelp: Array<[string, string]> = [
@@ -18,6 +19,7 @@ const pointerHelp: Array<[string, string]> = [
   ['M A D G P R B S', 'órdenes; Q W E habilidades; T mejoras'],
   ['Ctrl+1..9 / 1..9', 'arma y llama grupos'],
   ['Flechas / borde', 'mueven la cámara; Esc pausa'],
+  ['Punto (.)', 'elige las tropas quietas; el rojo del minimapa marca dónde te atacan'],
 ];
 
 const helpList = (rows: Array<[string, string]>, modifier: string): HTMLElement =>
