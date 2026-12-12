@@ -1,4 +1,4 @@
-import { getFaction } from '../factions';
+import { factions, getFaction, type FactionId } from '../factions';
 import { needsTarget, type OrderKind } from '../units/orders';
 import { matchRules, type Difficulty } from '../match/rules';
 import type { CombatRole } from '../units/battleSim';
@@ -11,13 +11,14 @@ import {
   commandable,
   createInitialState,
   isPlaying,
+  priceOf,
   sameSelectionIds,
   type GameState,
   type SelectedUnit,
   type Team,
 } from './gameState';
 import type { Haptics } from './haptics';
-import { safeStorage, savePreferences } from './preferences';
+import { safeStorage, saveLastSetup, savePreferences } from './preferences';
 import type { Store } from './store';
 
 /**
@@ -83,9 +84,10 @@ export class GameActions {
       this.deny('Población al máximo');
       return false;
     }
-    const patch = applySpend(state, unit.cost);
+    const cost = priceOf(state, unit.cost);
+    const patch = applySpend(state, cost);
     if (!patch) {
-      this.deny(`Necesitás ${unit.cost} de Influencia`);
+      this.deny(`Necesitás ${cost} de Influencia`);
       return false;
     }
     this.store.setState({ ...patch, population: state.population + 1, production: { ...state.production, queue: [...state.production.queue, role] } });
@@ -103,9 +105,10 @@ export class GameActions {
       this.deny('No queda lugar para construir');
       return false;
     }
-    const patch = applySpend(state, structure.cost);
+    const cost = priceOf(state, structure.cost);
+    const patch = applySpend(state, cost);
     if (!patch) {
-      this.deny(`Necesitás ${structure.cost} de Influencia`);
+      this.deny(`Necesitás ${cost} de Influencia`);
       return false;
     }
     this.store.setState({ ...patch, production: { ...state.production, buildSlotsFree: state.production.buildSlotsFree - 1 } });
@@ -123,12 +126,35 @@ export class GameActions {
     this.events.emit('matchEnded', { phase, reason });
   }
 
-  /** Partida nueva con la misma facción y preferencias. */
+  /** Partida nueva con las mismas facciones y preferencias. */
   rematch(difficulty: Difficulty): void {
     const state = this.store.getState();
-    this.store.setState({ ...createInitialState(state.factionId, state.preferences, difficulty), hudCollapsed: state.hudCollapsed });
+    this.begin(state.factionId, state.enemyFactionId, difficulty);
+  }
+
+  /**
+   * Arranca la partida elegida en la pantalla de facciones y la recuerda para la próxima.
+   * Rival `null`: al azar entre las otras cuatro.
+   */
+  startMatch(factionId: FactionId, rival: FactionId | null, difficulty: Difficulty, random: () => number = Math.random): void {
+    const others = (Object.keys(factions) as FactionId[]).filter((id) => id !== factionId);
+    const enemyFactionId = rival ?? others[Math.floor(random() * others.length) % others.length];
+    saveLastSetup(safeStorage(), { factionId, enemyFactionId: rival, difficulty });
+    this.begin(factionId, enemyFactionId, difficulty);
+  }
+
+  /** La escena escucha `rematch` y se reinicia leyendo las facciones del store. */
+  private begin(factionId: FactionId, enemyFactionId: FactionId, difficulty: Difficulty): void {
+    const state = this.store.getState();
+    this.store.setState({ ...createInitialState(factionId, state.preferences, { difficulty, enemyFactionId }), hudCollapsed: state.hudCollapsed });
     this.haptics.play('confirm');
     this.events.emit('rematch', { difficulty });
+  }
+
+  /** Vuelve a la pantalla de elección de facción. */
+  openSetup(): void {
+    this.store.setState((state) => ({ match: { ...state.match, phase: 'setup' } }));
+    this.tapFeedback();
   }
 
   /** Un punto estratégico cambió de manos: vibra si es tuyo y avisa al HUD. */

@@ -10,6 +10,8 @@ export interface AbilityDef {
   level: number;
   cooldownMs: number;
   icon: string;
+  /** Cuándo la usa la IA: en plena pelea o apenas está lista. */
+  aiUse: 'combat' | 'anytime';
 }
 
 export interface FactionPalette {
@@ -25,6 +27,10 @@ export interface FactionDef {
   palette: FactionPalette;
   units: { melee: UnitDef; ranged: UnitDef; tank: UnitDef; structure: UnitDef };
   abilities: [AbilityDef, AbilityDef, AbilityDef];
+  /** Frase corta para la pantalla de elección (tono de sátira, sin ataques personales). */
+  motto: string;
+  /** Cómo juega la IA con esta facción: mezcla de producción buscada. */
+  aiMix: { melee: number; ranged: number; tank: number };
 }
 
 export const hexToNumber = (hex: string): number => Number.parseInt(hex.replace('#', ''), 16);

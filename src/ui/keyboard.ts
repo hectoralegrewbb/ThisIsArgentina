@@ -24,7 +24,7 @@ function pressFeedback(key: string): void {
  */
 export function bindKeyboard(actions: GameActions, store: Store<GameState>): () => void {
   const onKey = (event: KeyboardEvent): void => {
-    if (event.repeat || event.altKey) return;
+    if (event.repeat || event.altKey || store.getState().match.phase === 'setup') return;
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
     const command = event.ctrlKey || event.metaKey;

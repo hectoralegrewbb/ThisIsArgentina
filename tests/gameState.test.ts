@@ -87,7 +87,7 @@ describe('acciones', () => {
     const { actions, store } = setup();
     store.setState({ influence: 10 });
     expect(actions.produce('tank')).toBe(false);
-    store.setState({ influence: 9999, production: { queue: ['melee', 'melee', 'melee', 'melee', 'melee'], progress: 0, buildSlotsFree: 1 } });
+    store.setState({ influence: 9999, production: { queue: ['melee', 'melee', 'melee', 'melee', 'melee'], progress: 0, buildSlotsFree: 1, paused: false } });
     expect(actions.produce('melee')).toBe(false);
   });
 
@@ -95,7 +95,7 @@ describe('acciones', () => {
     const { actions, store, events } = setup();
     const requested = vi.fn();
     events.on('buildRequested', requested);
-    store.setState({ production: { queue: [], progress: 0, buildSlotsFree: 1 } });
+    store.setState({ production: { queue: [], progress: 0, buildSlotsFree: 1, paused: false } });
     expect(actions.buildStructure()).toBe(true);
     expect(store.getState().production.buildSlotsFree).toBe(0);
     expect(requested).toHaveBeenCalled();
@@ -116,5 +116,25 @@ describe('acciones', () => {
     actions.rematch('hard');
     expect(store.getState().match).toMatchObject({ phase: 'playing', difficulty: 'hard', reason: null });
     expect(rematch).toHaveBeenCalledWith({ difficulty: 'hard' });
+  });
+
+  it('el Ajuste abarata producir mientras dura', () => {
+    const { actions, store } = setup();
+    store.setState({ influence: 30, costScale: 0.6 });
+    expect(actions.produce('melee')).toBe(true);
+    expect(store.getState().influence).toBe(0);
+  });
+
+  it('elegir facción arranca la partida con ese rival, o uno al azar distinto', () => {
+    const { actions, store } = setup();
+    actions.openSetup();
+    expect(store.getState().match.phase).toBe('setup');
+    actions.startMatch('zurdos', 'k', 'easy');
+    expect(store.getState()).toMatchObject({ factionId: 'zurdos', enemyFactionId: 'k', match: { phase: 'playing', difficulty: 'easy' } });
+    actions.startMatch('liberales', null, 'normal', () => 0);
+    expect(store.getState().enemyFactionId).not.toBe('liberales');
+    actions.endMatch('won', 'base');
+    actions.rematch('hard');
+    expect(store.getState()).toMatchObject({ factionId: 'liberales', match: { phase: 'playing', difficulty: 'hard' } });
   });
 });

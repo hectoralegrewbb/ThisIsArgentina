@@ -12,9 +12,11 @@ export const derecha: FactionDef = {
     tank: makeUnit('tank', 'tanqueDeAsalto', 'Tanque de Asalto', 'Lento, mucha armadura', { hp: 600, dmg: 40, speed: 0.5, buildTime: 32 }),
     structure: makeUnit('structure', 'bunker', 'Bunker', 'Defensa estática con torretas', { hp: 900, dmg: 15, range: 6, buildTime: 25 }),
   },
+  motto: '"Primero, el orden." Lentos, blindados y de fuego pesado.',
+  aiMix: { melee: 0.45, ranged: 0.3, tank: 0.25 },
   abilities: [
-    { id: 'ordenCerrado', name: 'Orden Cerrado', description: '+Defensa a todas las unidades 10 s.', level: 1, cooldownMs: 14000, icon: '⬢' },
-    { id: 'fuegoDeSupresion', name: 'Fuego de Supresión', description: 'Daño en área a distancia.', level: 2, cooldownMs: 18000, icon: '✸' },
-    { id: 'operativo', name: 'Operativo', description: 'Refuerzo de unidades de élite.', level: 3, cooldownMs: 26000, icon: '★' },
+    { id: 'ordenCerrado', name: 'Orden Cerrado', description: 'Tu ejército recibe 40% menos de daño 10 s.', level: 1, cooldownMs: 14000, icon: '⬢', aiUse: 'combat' },
+    { id: 'fuegoDeSupresion', name: 'Fuego de Supresión', description: 'Tres andanadas de artillería sobre el grupo rival más denso.', level: 2, cooldownMs: 18000, icon: '✸', aiUse: 'combat' },
+    { id: 'operativo', name: 'Operativo', description: 'Escuadra de élite (3 infantes y 2 tiradores) por 30 s.', level: 3, cooldownMs: 26000, icon: '★', aiUse: 'combat' },
   ],
 };

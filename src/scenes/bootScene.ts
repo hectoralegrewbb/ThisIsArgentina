@@ -3,7 +3,7 @@ import { factions } from '../factions';
 import { hexToNumber, type FactionDef } from '../factions/types';
 import type { PropKind } from '../maps/types';
 import { drawDot, drawMarkerArrow, drawMarkerCross, drawMarkerRing, drawPaper, drawProjectile, drawSelectionRing, drawShadow, drawShieldBubble, drawSpark } from '../world/pixel/fxArt';
-import { drawBaseArt, drawOutpostArt, drawPointFlag, drawProp } from '../world/pixel/mapArt';
+import { drawBarricadeArt, drawBaseArt, drawOutpostArt, drawPointFlag, drawProp } from '../world/pixel/mapArt';
 import { PixelCanvas } from '../world/pixel/pixelCanvas';
 import { drawPersonStrip, drawVehicleStrip, personFrame, unitFrameNames, vehicleFrame, type UnitPalette } from '../world/pixel/unitArt';
 import { registerCanvas, registerStrip, registerUnitAnims, textureKeys } from '../world/textureFactory';
@@ -20,6 +20,8 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     this.makeFx();
     Object.values(factions).forEach((faction) => this.makeFaction(faction));
+    const barricade = drawBarricadeArt();
+    registerCanvas(this, textureKeys.barricade, barricade.canvas).customData = { anchor: barricade.anchor };
     propKinds.forEach((kind) => {
       const art = drawProp(kind);
       registerCanvas(this, textureKeys.prop(kind), art.canvas).customData = { anchor: art.anchor };

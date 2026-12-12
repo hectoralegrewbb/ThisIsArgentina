@@ -37,6 +37,8 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
   private readonly shield: Phaser.GameObjects.Image;
   private readonly halfWidth: number;
   private readonly bodyHeight: number;
+  /** Tinte permanente (élite); el destello de golpe vuelve a él. */
+  private baseTint: number | null = null;
 
   constructor(scene: Phaser.Scene, config: UnitViewConfig) {
     super(scene, config.x, config.y);
@@ -90,7 +92,40 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
   hit(hpRatio: number): void {
     this.setHp(hpRatio);
     this.sprite.setTintFill(0xffffff);
-    this.scene.time.delayedCall(70, () => this.sprite.clearTint());
+    this.scene.time.delayedCall(70, () => this.restoreTint());
+  }
+
+  /** Élite (Operativo y similares): dorada y un poco más grande. */
+  markElite(): void {
+    this.baseTint = 0xffe7a3;
+    this.sprite.setScale(pixelScale * 1.12);
+    this.restoreTint();
+  }
+
+  /** Flechita pixel que sube (buff) o baja (debuff) sobre la cabeza. */
+  showBuff(up: boolean, color: number): void {
+    if (!this.active) return;
+    const arrow = this.scene.add.graphics().setDepth(this.depth + 1);
+    const s = pixelScale;
+    arrow.fillStyle(0x1a1c2c, 1).fillRect(-3 * s, -2 * s, 6 * s, 4 * s);
+    arrow.fillStyle(color, 1);
+    const rows = up ? [[0, 1], [-1, 3], [-2, 5]] : [[-2, 5], [-1, 3], [0, 1]];
+    rows.forEach(([x, w], i) => arrow.fillRect(x * s, (i - 1.5) * s, w * s, s));
+    arrow.setPosition(this.x + 4 * s, this.y - this.bodyHeight - 2 * s);
+    this.scene.tweens.add({
+      targets: arrow,
+      y: arrow.y + (up ? -8 : 8) * s,
+      alpha: { from: 1, to: 0 },
+      duration: 900,
+      ease: 'Cubic.easeOut',
+      onComplete: () => arrow.destroy(),
+    });
+  }
+
+  private restoreTint(): void {
+    if (!this.sprite.active) return;
+    if (this.baseTint === null) this.sprite.clearTint();
+    else this.sprite.setTint(this.baseTint);
   }
 
   setHp(hpRatio: number): void {

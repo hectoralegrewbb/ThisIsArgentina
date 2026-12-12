@@ -10,11 +10,13 @@ export const liberales: FactionDef = {
     melee: makeUnit('melee', 'seguridadPrivada', 'Seguridad Privada', 'Tanque barato', { hp: 150 }),
     ranged: makeUnit('ranged', 'analistaDeMercado', 'Analista de Mercado', 'Debuffea la defensa enemiga'),
     tank: makeUnit('tank', 'tanqueDeInversion', 'Tanque de Inversión', 'Más caro, más daño', { cost: 180, dmg: 40 }),
-    structure: makeUnit('structure', 'fondoDeInversion', 'Fondo de Inversión', 'Oro extra por minuto'),
+    structure: makeUnit('structure', 'fondoDeInversion', 'Fondo de Inversión', 'Influencia extra cada segundo'),
   },
+  motto: '"El mercado se autorregula." Caros, eficientes y con plata extra.',
+  aiMix: { melee: 0.35, ranged: 0.35, tank: 0.3 },
   abilities: [
-    { id: 'ajuste', name: 'Ajuste', description: 'Reduce costos de producción 10 s.', level: 1, cooldownMs: 14000, icon: '✂' },
-    { id: 'privatizacion', name: 'Privatización', description: 'Convierte una estructura enemiga en tuya 5 s.', level: 2, cooldownMs: 20000, icon: '🏷' },
-    { id: 'milagroEconomico', name: 'Milagro Económico', description: 'Refuerzo masivo de recursos.', level: 3, cooldownMs: 28000, icon: '📈' },
+    { id: 'ajuste', name: 'Ajuste', description: 'Todo cuesta 40% menos durante 10 s.', level: 1, cooldownMs: 14000, icon: '✂', aiUse: 'anytime' },
+    { id: 'privatizacion', name: 'Privatización', description: 'Te quedás 5 s con el edificio rival más cercano; si no hay, le sacás 120 de Influencia.', level: 2, cooldownMs: 20000, icon: '🏷', aiUse: 'combat' },
+    { id: 'milagroEconomico', name: 'Milagro Económico', description: '+400 de Influencia y el doble de ingresos 20 s.', level: 3, cooldownMs: 28000, icon: '📈', aiUse: 'anytime' },
   ],
 };

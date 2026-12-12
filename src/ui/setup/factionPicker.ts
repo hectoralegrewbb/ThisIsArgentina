@@ -1,0 +1,165 @@
+import type { GameActions } from '../../core/actions';
+import type { GameState } from '../../core/gameState';
+import type { LastSetup } from '../../core/preferences';
+import type { Store } from '../../core/store';
+import { factions, type FactionDef, type FactionId } from '../../factions';
+import { difficulties, difficultyOrder, type Difficulty } from '../../match/rules';
+import { attachRipple, h, replayClass } from '../dom';
+import { unitPortrait } from '../portraits';
+
+const order: FactionId[] = ['peronismo', 'zurdos', 'liberales', 'derecha', 'k'];
+const roles = ['melee', 'ranged', 'tank', 'structure'] as const;
+
+export interface FactionPicker {
+  el: HTMLElement;
+  destroy(): void;
+}
+
+/**
+ * Pantalla de elección: tu facción (con sus tropas, edificio y habilidades), el rival
+ * (al azar o elegido) y la dificultad. Flechas cambian de facción y Enter arranca.
+ */
+export function createFactionPicker(store: Store<GameState>, actions: GameActions, last: Partial<LastSetup>): FactionPicker {
+  let mine: FactionId = last.factionId && factions[last.factionId] ? last.factionId : 'peronismo';
+  let rival: FactionId | null = last.enemyFactionId && factions[last.enemyFactionId] ? last.enemyFactionId : null;
+  let difficulty: Difficulty = last.difficulty && difficulties[last.difficulty] ? last.difficulty : 'normal';
+
+  const radio = (className: string, label: string, onPick: () => void, extra: Record<string, string> = {}): HTMLButtonElement => {
+    const button = h('button', { class: className, type: 'button', role: 'radio', ...extra }, [label]);
+    attachRipple(button);
+    button.addEventListener('click', () => {
+      onPick();
+      actions.tapFeedback();
+      render();
+    });
+    return button;
+  };
+
+  const tabs = order.map((id) => {
+    const faction = factions[id];
+    const tab = radio('picker__tab', '', () => (mine = id), { 'data-faction': id, 'aria-label': faction.name });
+    tab.style.setProperty('--tabColor', faction.palette.primary);
+    tab.style.setProperty('--tabAccent', faction.palette.accent);
+    tab.replaceChildren(h('span', { class: 'picker__tabArt', 'aria-hidden': 'true' }, [unitPortrait(id, 'melee')]), h('span', { class: 'picker__tabName', text: faction.name }));
+    return tab;
+  });
+
+  const name = h('h3', { class: 'picker__name' });
+  const motto = h('p', { class: 'picker__motto' });
+  const units = h('ul', { class: 'picker__units' });
+  const abilities = h('ol', { class: 'picker__abilities' });
+  const detail = h('article', { class: 'picker__detail', 'aria-live': 'polite' }, [name, motto, units, abilities]);
+
+  const randomChip = radio('picker__chip', 'Al azar', () => (rival = null), { 'data-rival': 'random' });
+  const rivalChips = order.map((id) => {
+    const chip = radio('picker__chip picker__chip--faction', factions[id].name, () => (rival = id), { 'data-rival': id });
+    chip.style.setProperty('--tabColor', factions[id].palette.primary);
+    return chip;
+  });
+  const difficultyChips = difficultyOrder.map((option) => radio('picker__chip', difficulties[option].label, () => (difficulty = option), { 'data-difficulty': option }));
+
+  const play = h('button', { class: 'picker__play', type: 'button', 'data-key': 'Enter' }, [h('span', { text: 'Jugar' })]);
+  attachRipple(play);
+  play.addEventListener('click', () => {
+    replayClass(play, 'is-pressed');
+    actions.startMatch(mine, rival, difficulty);
+  });
+
+  const card = h('div', { class: 'picker__card' }, [
+    h('p', { class: 'picker__eyebrow', text: 'Plaza de Mayo · 1 contra 1' }),
+    h('h2', { class: 'picker__title', id: 'pickerTitle', text: 'Elegí tu bando' }),
+    h('div', { class: 'picker__tabs', role: 'radiogroup', 'aria-label': 'Tu facción' }, tabs),
+    detail,
+    h('div', { class: 'picker__row' }, [
+      h('span', { class: 'picker__label', id: 'rivalLabel', text: 'Rival' }),
+      h('div', { class: 'picker__chips', role: 'radiogroup', 'aria-labelledby': 'rivalLabel' }, [randomChip, ...rivalChips]),
+    ]),
+    h('div', { class: 'picker__row' }, [
+      h('span', { class: 'picker__label', id: 'difficultyLabel', text: 'Dificultad' }),
+      h('div', { class: 'picker__chips', role: 'radiogroup', 'aria-labelledby': 'difficultyLabel' }, difficultyChips),
+    ]),
+    play,
+  ]);
+  const el = h('div', { class: 'picker', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pickerTitle', hidden: true }, [card]);
+
+  const renderDetail = (faction: FactionDef): void => {
+    name.textContent = faction.name;
+    motto.textContent = faction.motto;
+    units.replaceChildren(
+      ...roles.map((role) => {
+        const unit = faction.units[role];
+        return h('li', { class: 'picker__unit' }, [
+          h('span', { class: 'picker__unitArt', 'aria-hidden': 'true' }, [unitPortrait(faction.id, role)]),
+          h('span', { class: 'picker__unitName', text: unit.name }),
+          h('span', { class: 'picker__unitPassive', text: unit.passive }),
+        ]);
+      }),
+    );
+    abilities.replaceChildren(
+      ...faction.abilities.map((ability) =>
+        h('li', { class: 'picker__ability' }, [
+          h('span', { class: 'picker__abilityIcon', 'aria-hidden': 'true', text: ability.icon }),
+          h('span', { class: 'picker__abilityName', text: `N${ability.level} · ${ability.name}` }),
+          h('span', { class: 'picker__abilityText', text: ability.description }),
+        ]),
+      ),
+    );
+  };
+
+  let shown: FactionId | null = null;
+  const render = (): void => {
+    if (rival === mine) rival = null;
+    const faction = factions[mine];
+    el.style.setProperty('--pickColor', faction.palette.primary);
+    el.style.setProperty('--pickAccent', faction.palette.accent);
+    tabs.forEach((tab) => tab.setAttribute('aria-checked', String(tab.dataset.faction === mine)));
+    randomChip.setAttribute('aria-checked', String(rival === null));
+    rivalChips.forEach((chip) => {
+      chip.setAttribute('aria-checked', String(chip.dataset.rival === rival));
+      chip.hidden = chip.dataset.rival === mine;
+    });
+    difficultyChips.forEach((chip) => chip.setAttribute('aria-checked', String(chip.dataset.difficulty === difficulty)));
+    if (shown !== mine) {
+      renderDetail(faction);
+      if (shown) replayClass(detail, 'is-swapped');
+      shown = mine;
+    }
+  };
+
+  const sync = (phase: GameState['match']['phase']): void => {
+    const open = phase === 'setup';
+    if (open === !el.hidden) return;
+    el.hidden = !open;
+    el.classList.toggle('is-open', false);
+    if (!open) return;
+    render();
+    requestAnimationFrame(() => {
+      el.classList.add('is-open');
+      play.focus({ preventScroll: true });
+    });
+  };
+
+  const onKey = (event: KeyboardEvent): void => {
+    if (el.hidden) return;
+    if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      const step = event.key === 'ArrowRight' ? 1 : order.length - 1;
+      mine = order[(order.indexOf(mine) + step) % order.length];
+      actions.tapFeedback();
+      render();
+      event.preventDefault();
+    } else if (event.key === 'Enter' && !(event.target instanceof HTMLButtonElement)) {
+      event.preventDefault();
+      play.click();
+    }
+  };
+  window.addEventListener('keydown', onKey);
+  const unsub = store.select((state) => state.match.phase, sync);
+  sync(store.getState().match.phase);
+  return {
+    el,
+    destroy: () => {
+      unsub();
+      window.removeEventListener('keydown', onKey);
+    },
+  };
+}

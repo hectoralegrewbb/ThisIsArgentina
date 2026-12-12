@@ -40,6 +40,7 @@ export const textureKeys = {
   unit: (factionId: string, role: string): string => `unit:${factionId}:${role}`,
   base: (factionId: string): string => `base:${factionId}`,
   outpost: (factionId: string): string => `outpost:${factionId}`,
+  barricade: 'barricade',
   flag: (owner: string): string => `flag:${owner}`,
   prop: (kind: string): string => `prop:${kind}`,
   shadowSmall: 'shadowSmall',

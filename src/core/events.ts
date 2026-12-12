@@ -1,7 +1,7 @@
 import type { Difficulty } from '../match/rules';
 import type { CombatRole } from '../units/battleSim';
 import type { OrderKind } from '../units/orders';
-import type { MatchPhase, MatchReason, Team } from './gameState';
+import type { EndPhase, MatchReason, Team } from './gameState';
 
 /** Bus de eventos tipado para cosas que pasan una vez (FX, banners), no para estado. */
 export interface GameEvents {
@@ -28,7 +28,7 @@ export interface GameEvents {
   /** Aviso importante de la partida (tono bueno o malo). */
   alert: { text: string; tone: 'good' | 'bad' };
   pointChanged: { name: string; team: Team | null; previous: Team | null };
-  matchEnded: { phase: Exclude<MatchPhase, 'playing'>; reason: MatchReason };
+  matchEnded: { phase: EndPhase; reason: MatchReason };
   rematch: { difficulty: Difficulty };
 }
 

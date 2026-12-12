@@ -1,4 +1,4 @@
-import type { GameState } from '../../core/gameState';
+import { priceOf, type GameState } from '../../core/gameState';
 import type { CombatRole } from '../../units/battleSim';
 import type { UnitDef } from '../../units/types';
 import { attachRipple, h, replayClass } from '../dom';
@@ -25,7 +25,7 @@ export function createActionPad(ctx: HudContext): HudComponent {
     icon,
     key,
     run: () => ctx.actions.produce(role),
-    available: (state) => state.influence >= units[role].cost && state.population < state.populationCap,
+    available: (state) => state.influence >= priceOf(state, units[role].cost) && state.population < state.populationCap,
   });
   const options: TrayOption[] = [
     roleOption('melee', 'produce', 'U'),
@@ -36,20 +36,21 @@ export function createActionPad(ctx: HudContext): HudComponent {
       icon: 'build',
       key: 'C',
       run: () => ctx.actions.buildStructure(),
-      available: (state) => state.influence >= units.structure.cost && state.production.buildSlotsFree > 0,
+      available: (state) => state.influence >= priceOf(state, units.structure.cost) && state.production.buildSlotsFree > 0,
     },
   ];
 
   const trayButtons = options.map((option) => {
+    const costText = h('span', { text: String(option.def.cost) });
     const button = h('button', { class: 'trayOption', type: 'button', 'data-key': option.key, 'aria-label': `${option.def.name}, ${option.def.cost} de Influencia`, title: `${option.def.name} (${option.key})` }, [
       h('span', { class: 'trayOption__icon', 'aria-hidden': 'true' }, [pixelIcon(option.icon)]),
       h('span', { class: 'trayOption__name', text: option.def.name }),
-      h('span', { class: 'trayOption__cost', 'aria-hidden': 'true' }, [pixelIcon('influence'), h('span', { text: String(option.def.cost) })]),
+      h('span', { class: 'trayOption__cost', 'aria-hidden': 'true' }, [pixelIcon('influence'), costText]),
       h('kbd', { class: 'trayOption__key', 'aria-hidden': 'true', text: option.key }),
     ]);
     attachRipple(button);
     button.addEventListener('click', () => replayClass(button, option.run() ? 'is-pressed' : 'is-denied'));
-    return { button, option };
+    return { button, option, costText };
   });
   const tray = h('div', { class: 'productionTray', id: 'productionTray', role: 'menu', 'aria-label': 'Producir', hidden: true }, trayButtons.map(({ button }) => button));
 
@@ -99,12 +100,18 @@ export function createActionPad(ctx: HudContext): HudComponent {
   window.addEventListener('pointerdown', onOutside);
 
   const render = (state: GameState): void => {
-    trayButtons.forEach(({ button, option }) => button.classList.toggle('is-unaffordable', !option.available(state)));
+    const discounted = state.costScale < 1;
+    trayButtons.forEach(({ button, option, costText }) => {
+      button.classList.toggle('is-unaffordable', !option.available(state));
+      button.classList.toggle('is-discounted', discounted);
+      costText.textContent = String(priceOf(state, option.def.cost));
+    });
+    produce.classList.toggle('is-paused', state.production.paused);
     const queued = state.production.queue.length;
     queueCount.hidden = queued === 0;
     queueCount.textContent = String(queued);
     produce.style.setProperty('--progress', queued ? state.production.progress.toFixed(3) : '0');
-    produce.setAttribute('aria-label', queued ? `Producir. ${queued} en cola` : 'Producir');
+    produce.setAttribute('aria-label', `${queued ? `Producir. ${queued} en cola` : 'Producir'}${state.production.paused ? '. Producción frenada' : ''}`);
   };
   const unsubs = [
     ctx.store.subscribe(render),

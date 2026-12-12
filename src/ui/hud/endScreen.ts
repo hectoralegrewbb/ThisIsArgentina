@@ -1,20 +1,21 @@
-import type { GameState, MatchPhase, MatchReason } from '../../core/gameState';
+import type { EndPhase, GameState, MatchReason } from '../../core/gameState';
 import { difficulties, difficultyOrder, type Difficulty } from '../../match/rules';
 import { attachRipple, h, replayClass } from '../dom';
 import type { HudComponent, HudContext } from './context';
 import { formatClock } from './matchBar';
 
-const headlines: Record<Exclude<MatchPhase, 'playing'>, Record<MatchReason, string>> = {
+const headlines: Record<EndPhase, Record<MatchReason, string>> = {
   won: { base: 'Derribaste el Centro de Mando rival', objective: 'Sostuviste la Casa Rosada 30 segundos' },
   lost: { base: 'Cayó tu Centro de Mando', objective: 'El rival se quedó con la Casa Rosada' },
 };
 
-const tips = [
+const tipsFor = ({ units, abilities }: HudContext['faction']): string[] => [
   'Cada punto estratégico suma +2 de Influencia por segundo.',
-  'La Unidad Básica cura a las tropas que pelean cerca.',
-  'Mezclá tropas: los Agitadores pegan desde atrás de los Militantes.',
+  `${units.structure.name}: ${units.structure.passive.toLowerCase()}.`,
+  `Mezclá tropas: ${units.ranged.name} pega desde atrás de ${units.melee.name}.`,
   'Si el rival entra a la Casa Rosada, meté una tropa adentro: con los dos se frena la cuenta.',
-  'Con 2 puntos y 500 de Influencia desbloqueás Movilización.',
+  `Con 2 puntos y 500 de Influencia desbloqueás ${abilities[0].name}.`,
+  'Cada facción juega distinto: probá otra desde "Cambiar facción".',
 ];
 
 /** 1 estrella por ganar, +1 por ganar rápido, +1 por cuidar a la tropa. */
@@ -37,6 +38,10 @@ export function createEndScreen(ctx: HudContext): HudComponent {
   const tip = h('p', { class: 'endScreen__tip' });
   const rematch = h('button', { class: 'endScreen__rematch', type: 'button', 'data-key': 'Enter' }, [h('span', { text: 'Revancha' })]);
   attachRipple(rematch);
+  const change = h('button', { class: 'endScreen__change', type: 'button', text: 'Cambiar facción' });
+  attachRipple(change);
+  change.addEventListener('click', () => ctx.actions.openSetup());
+  const tips = tipsFor(ctx.faction);
   const chips = difficultyOrder.map((option) => {
     const chip = h('button', { class: 'endScreen__chip', type: 'button', role: 'radio', 'data-difficulty': option, text: difficulties[option].label });
     attachRipple(chip);
@@ -57,6 +62,7 @@ export function createEndScreen(ctx: HudContext): HudComponent {
     tip,
     h('div', { class: 'endScreen__difficulty', role: 'radiogroup', 'aria-label': 'Dificultad de la revancha' }, chips),
     rematch,
+    change,
   ]);
   const el = h('div', { class: 'endScreen', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'endTitle', hidden: true }, [card]);
 
@@ -68,7 +74,7 @@ export function createEndScreen(ctx: HudContext): HudComponent {
   const stat = (label: string, value: string): HTMLElement => h('div', { class: 'endScreen__stat' }, [h('dt', { text: label }), h('dd', { text: value })]);
   const show = (state: GameState): void => {
     const phase = state.match.phase;
-    if (phase === 'playing') {
+    if (phase !== 'won' && phase !== 'lost') {
       el.hidden = true;
       el.classList.remove('is-open');
       return;

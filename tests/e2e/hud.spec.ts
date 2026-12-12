@@ -1,4 +1,12 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+/** La partida arranca en la pantalla de facciones: Jugar con lo que viene elegido. */
+async function play(page: Page): Promise<void> {
+  const picker = page.locator('.picker');
+  await expect(picker).toBeVisible();
+  await picker.locator('.picker__play').click();
+  await expect(picker).toBeHidden();
+}
 
 /** HUD responsive en 360 px (touch) y 1440 px (mouse): visible, sin desbordes y con objetivos táctiles ≥44 px. */
 test.describe('HUD responsive', () => {
@@ -9,6 +17,7 @@ test.describe('HUD responsive', () => {
 
     await page.goto('./');
     await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
     await expect(page.locator('#game canvas')).toBeVisible();
 
     const hud = page.locator('#hud');
@@ -67,6 +76,7 @@ test.describe('HUD responsive', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');
     await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
 
     const hud = page.locator('#hud');
     await hud.locator('.action--all').click();
@@ -102,6 +112,7 @@ test.describe('HUD responsive', () => {
     test.skip(!isMobile, 'el colapso es para touch');
     await page.goto('./');
     await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
     await page.locator('.collapseToggle').click();
     await expect(page.locator('#hud')).toHaveAttribute('data-collapsed', 'true');
     await expect(page.locator('.joystick')).toBeVisible();
@@ -112,6 +123,7 @@ test.describe('HUD responsive', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');
     await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
 
     type Tia = { getState(): { match: { phase: string; difficulty: string } }; finish(phase: 'won' | 'lost'): void };
     const phase = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState().match.phase);
@@ -138,6 +150,42 @@ test.describe('HUD responsive', () => {
     const difficulty = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState().match.difficulty);
     expect(difficulty).toBe('hard');
     await expect(page.locator('#hud .matchBar')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('elige facción y rival, y arranca con ellos', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    const picker = page.locator('.picker');
+    await expect(picker).toBeVisible();
+    await expect(picker.locator('.picker__tab')).toHaveCount(5);
+    await page.waitForTimeout(500);
+
+    const problems = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('.picker button'))
+        .filter((el) => el.offsetParent !== null)
+        .map((el) => ({ label: el.textContent?.trim() ?? '', rect: el.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.width < 44 || rect.height < 44 || rect.left < -1 || rect.right > window.innerWidth + 1)
+        .map(({ label, rect }) => `${label}: ${Math.round(rect.left)} ${Math.round(rect.width)}x${Math.round(rect.height)}`),
+    );
+    expect(problems).toEqual([]);
+
+    await picker.locator('[data-faction="zurdos"]').click();
+    await expect(picker.locator('.picker__name')).toHaveText('Zurdos');
+    await expect(picker.locator('.picker__ability')).toHaveCount(3);
+    await expect(picker.locator('[data-rival="zurdos"]')).toBeHidden();
+    await picker.locator('[data-rival="k"]').click();
+    await picker.locator('[data-difficulty="easy"]').click();
+    await testInfo.attach(`picker-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    await picker.locator('.picker__play').click();
+    await expect(picker).toBeHidden();
+
+    type Tia = { getState(): { factionId: string; enemyFactionId: string; match: { phase: string; difficulty: string } } };
+    const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
+    expect(state).toMatchObject({ factionId: 'zurdos', enemyFactionId: 'k', match: { phase: 'playing', difficulty: 'easy' } });
+    await expect(page.locator('#hud .ability')).toHaveCount(3);
     expect(errors).toEqual([]);
   });
 });

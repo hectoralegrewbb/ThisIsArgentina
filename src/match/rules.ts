@@ -23,14 +23,22 @@ export interface StructureTraits {
   incomePerSecond: number;
   healPerSecond: number;
   healRadius: number;
+  /** Cuánto acelera la producción del Centro de Mando cada edificio terminado (0.3 = 30%). */
+  productionBoost: number;
 }
 
 export const structureTraits: Record<FactionId, StructureTraits> = {
-  peronismo: { incomePerSecond: 2, healPerSecond: 4, healRadius: 3 },
-  zurdos: { incomePerSecond: 1, healPerSecond: 0, healRadius: 0 },
-  liberales: { incomePerSecond: 3, healPerSecond: 0, healRadius: 0 },
-  derecha: { incomePerSecond: 0, healPerSecond: 0, healRadius: 0 },
-  k: { incomePerSecond: 1, healPerSecond: 0, healRadius: 0 },
+  peronismo: { incomePerSecond: 2, healPerSecond: 4, healRadius: 3, productionBoost: 0 },
+  zurdos: { incomePerSecond: 1, healPerSecond: 0, healRadius: 0, productionBoost: 0.35 },
+  liberales: { incomePerSecond: 4, healPerSecond: 0, healRadius: 0, productionBoost: 0 },
+  derecha: { incomePerSecond: 0, healPerSecond: 0, healRadius: 0, productionBoost: 0 },
+  k: { incomePerSecond: 1, healPerSecond: 0, healRadius: 0, productionBoost: 0 },
+};
+
+/** Mejoras que trae cada nivel (GDD §6): N2 la unidad básica, N3 el tanque. */
+export const levelUpgrades: Record<number, { role: 'melee' | 'tank'; hp: number; dmg: number }> = {
+  2: { role: 'melee', hp: 1.25, dmg: 1.2 },
+  3: { role: 'tank', hp: 1.25, dmg: 1.25 },
 };
 
 export type Difficulty = 'easy' | 'normal' | 'hard';

@@ -28,7 +28,9 @@ export interface MinimapSnapshot {
   view: Array<{ u: number; v: number }>;
 }
 
-export type MatchPhase = 'playing' | 'won' | 'lost';
+/** setup: eligiendo facciones; playing: en partida; won/lost: pantalla final. */
+export type MatchPhase = 'setup' | 'playing' | 'won' | 'lost';
+export type EndPhase = 'won' | 'lost';
 export type MatchReason = 'base' | 'objective';
 
 export interface MatchStats {
@@ -59,10 +61,13 @@ export interface ProductionSnapshot {
   progress: number;
   /** Lugares libres para levantar el edificio de facción. */
   buildSlotsFree: number;
+  /** Frenada por una Huelga o un Sabotaje rival. */
+  paused: boolean;
 }
 
 export interface GameState {
   factionId: FactionId;
+  enemyFactionId: FactionId;
   /** Influencia gastable (GDD: es el recurso de coste). */
   influence: number;
   influenceTotal: number;
@@ -80,13 +85,23 @@ export interface GameState {
   preferences: Preferences;
   match: MatchSnapshot;
   production: ProductionSnapshot;
+  /** 1 normal; menos con Ajuste (descuento temporal en producir y construir). */
+  costScale: number;
 }
 
 export const emptyStats = (): MatchStats => ({ kills: 0, losses: 0, produced: 0, captured: 0, built: 0, destroyed: 0 });
 
-export function createInitialState(factionId: FactionId, preferences: Preferences, difficulty: Difficulty = 'normal'): GameState {
+export interface MatchSetup {
+  difficulty?: Difficulty;
+  enemyFactionId?: FactionId;
+  phase?: MatchPhase;
+}
+
+export function createInitialState(factionId: FactionId, preferences: Preferences, setup: MatchSetup = {}): GameState {
+  const { difficulty = 'normal', enemyFactionId = 'derecha', phase = 'playing' } = setup;
   return {
     factionId,
+    enemyFactionId,
     influence: matchRules.startingInfluence,
     influenceTotal: 0,
     controlledPoints: 0,
@@ -101,7 +116,7 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     minimap: { units: [], points: [], view: [] },
     preferences,
     match: {
-      phase: 'playing',
+      phase,
       reason: null,
       elapsed: 0,
       difficulty,
@@ -109,9 +124,13 @@ export function createInitialState(factionId: FactionId, preferences: Preference
       bases: { player: 1, enemy: 1 },
       stats: emptyStats(),
     },
-    production: { queue: [], progress: 0, buildSlotsFree: 0 },
+    production: { queue: [], progress: 0, buildSlotsFree: 0, paused: false },
+    costScale: 1,
   };
 }
+
+/** Lo que cuesta hoy algo de lista, con el descuento que haya. */
+export const priceOf = (state: GameState, cost: number): number => Math.round(cost * state.costScale);
 
 export const isPlaying = (state: GameState): boolean => state.match.phase === 'playing';
 

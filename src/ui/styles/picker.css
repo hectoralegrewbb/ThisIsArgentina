@@ -1,0 +1,319 @@
+/* Pantalla de elección de facción, rival y dificultad. Va después de match.css. */
+
+.picker {
+  --pickColor: var(--faction);
+  --pickAccent: var(--factionAccent);
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  overflow-y: auto;
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--pickColor) 30%, transparent), transparent 70%),
+    rgba(8, 10, 20, 0.7);
+  transition: background 400ms var(--easeOut);
+}
+
+.picker[hidden] {
+  display: none;
+}
+
+.picker__card {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 760px);
+  /* margin auto centra sin recortar arriba cuando la tarjeta es más alta que la pantalla. */
+  margin: auto;
+  padding: 18px 14px 14px;
+  background: linear-gradient(180deg, var(--panelTop) 0 50%, var(--panelBottom) 50% 100%);
+  box-shadow: var(--pixelFrame), var(--pixelBevel), var(--pixelDrop);
+  opacity: 0;
+  transform: translateY(20px) scale(0.95);
+  transition: opacity 300ms var(--easeOut), transform 460ms var(--easeOutBack);
+}
+
+.picker.is-open .picker__card {
+  opacity: 1;
+  transform: none;
+}
+
+.picker__eyebrow {
+  margin: 0;
+  color: var(--textDim);
+  font-size: var(--textXs);
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.picker__title {
+  margin: 0;
+  font-size: clamp(1.6rem, 1.2rem + 2vw, 2.4rem);
+  line-height: 1;
+  text-align: center;
+  text-shadow: 0 var(--px) 0 var(--frame);
+}
+
+/* ---------- Pestañas de facción ---------- */
+.picker__tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.picker__tab {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 4px;
+  min-height: 84px;
+  padding: 6px 2px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.1;
+  background: #232a4b;
+  box-shadow: var(--pixelFrame), inset 0 calc(var(--px) * -2) 0 0 var(--tabColor);
+  cursor: pointer;
+  transition: transform var(--fast) var(--easeOut), filter var(--fast), background var(--fast);
+}
+
+.picker__tab[aria-checked='true'] {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tabColor) 70%, #232a4b) 0 50%, color-mix(in srgb, var(--tabColor) 45%, #121830) 50% 100%);
+  box-shadow: var(--pixelFrame), inset 0 calc(var(--px) * -2) 0 0 var(--tabAccent);
+  transform: translateY(calc(var(--px) * -1));
+}
+
+.picker__tab[aria-checked='true'] .picker__tabArt {
+  animation: tabBounce 600ms steps(3) infinite alternate;
+}
+
+.picker__tabArt .portrait {
+  width: auto;
+  height: 40px;
+}
+
+.picker__tabName {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Detalle de la facción ---------- */
+.picker__detail {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  background: rgba(12, 18, 32, 0.55);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--pickColor);
+}
+
+.picker__detail.is-swapped {
+  animation: swapIn 280ms var(--easeOut);
+}
+
+.picker__name {
+  margin: 0;
+  color: color-mix(in srgb, var(--pickColor) 70%, white);
+  font-size: var(--textLg);
+}
+
+.picker__motto {
+  margin: -6px 0 0;
+  color: var(--textDim);
+  font-size: var(--textSm);
+}
+
+.picker__units,
+.picker__abilities {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picker__units {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.picker__unit {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
+  font-size: var(--textXs);
+}
+
+.picker__unitArt {
+  display: grid;
+  grid-row: 1 / 3;
+  place-items: center;
+  height: 40px;
+}
+
+.picker__unitArt .portrait {
+  max-width: 40px;
+  max-height: 40px;
+  width: auto;
+  height: auto;
+}
+
+.picker__unitName {
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.picker__unitPassive,
+.picker__abilityText {
+  color: var(--textDim);
+  line-height: 1.2;
+}
+
+.picker__ability {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  column-gap: 8px;
+  align-items: center;
+  font-size: var(--textXs);
+}
+
+.picker__abilityIcon {
+  display: grid;
+  grid-row: 1 / 3;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: color-mix(in srgb, var(--pickColor) 55%, #121830);
+  box-shadow: var(--pixelFrame);
+}
+
+.picker__abilityName {
+  color: color-mix(in srgb, var(--pickAccent) 75%, white);
+  font-weight: 700;
+}
+
+/* ---------- Rival y dificultad ---------- */
+.picker__row {
+  display: grid;
+  gap: 6px;
+}
+
+.picker__label {
+  color: var(--textDim);
+  font-size: var(--textXs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.picker__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.picker__chip {
+  position: relative;
+  overflow: hidden;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--textSm);
+  background: #232a4b;
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight);
+  cursor: pointer;
+  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+}
+
+.picker__chip--faction {
+  box-shadow: var(--pixelFrame), inset calc(var(--px) * 2) 0 0 0 var(--tabColor);
+}
+
+.picker__chip[hidden] {
+  display: none;
+}
+
+.picker__chip[aria-checked='true'] {
+  background: var(--celeste);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.picker__play {
+  /* En pantallas bajas queda siempre a mano mientras se recorre la tarjeta. */
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  overflow: hidden;
+  min-height: 56px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--textLg);
+  font-weight: 800;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pickColor) 92%, white) 0 50%, color-mix(in srgb, var(--pickColor) 78%, black) 50% 100%);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight), var(--pixelDrop);
+  cursor: pointer;
+  text-shadow: 0 var(--px) 0 rgba(0, 0, 0, 0.45);
+  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+}
+
+.picker__tab:active,
+.picker__chip:active,
+.picker__play:active,
+.picker__play.is-pressed {
+  transform: translateY(var(--px));
+}
+
+.picker__tab:focus-visible,
+.picker__chip:focus-visible,
+.picker__play:focus-visible {
+  outline: var(--px) solid var(--sol);
+  outline-offset: var(--px);
+}
+
+body[data-input='pointer'] .picker__tab:hover,
+body[data-input='pointer'] .picker__chip:hover,
+body[data-input='pointer'] .picker__play:hover {
+  filter: brightness(1.15);
+}
+
+@media (min-width: 640px) {
+  .picker__card {
+    padding: 22px 20px 18px;
+  }
+
+  .picker__units {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .picker__abilities {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .picker__tab {
+    font-size: var(--textXs);
+  }
+}
+
+@keyframes tabBounce {
+  to {
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker__card,
+  .picker__detail.is-swapped,
+  .picker__tab[aria-checked='true'] .picker__tabArt {
+    animation: none;
+    transition: none;
+  }
+}

@@ -7,6 +7,7 @@ import type { FactionDef } from '../factions';
 import type { GridPoint } from '../maps/types';
 import type { Footprint } from '../maps/layout';
 import { BattleSim, type CombatRole, type SimEvent, type SimUnit } from '../units/battleSim';
+import type { BuffStat } from '../units/traits';
 import type { UnitDef } from '../units/types';
 import { describeOrder, type Order, type OrderKind } from '../units/orders';
 import { gridToWorld } from './isoMath';
@@ -23,7 +24,18 @@ export interface ArmyConfig {
   fx: WorldFx;
   reducedMotion: () => boolean;
   /** Avisa muertes (y edificios caídos) para población, selección y partida. */
-  onDeath(unitId: string, team: Team, structure: boolean, killerTeam: Team | null, at: { x: number; y: number }): void;
+  onDeath(death: ArmyDeath): void;
+}
+
+export interface ArmyDeath {
+  id: string;
+  team: Team;
+  structure: boolean;
+  /** null cuando nadie la mató (temporales que se van, barricadas que se desarman). */
+  killerTeam: Team | null;
+  at: { x: number; y: number };
+  /** Temporales de habilidades: no cuentan población ni bajas. */
+  temporary: boolean;
 }
 
 export interface StructurePlacement {
@@ -46,6 +58,9 @@ export class Army {
   private readonly sim: BattleSim;
   private readonly views = new Map<string, UnitView>();
   private readonly structures = new Map<string, StructureView>();
+  private readonly temporary = new Set<string>();
+  /** Definiciones mejoradas por nivel (N2 unidad básica, N3 tanque). */
+  private readonly defs: Record<Team, Partial<Record<CombatRole, UnitDef>>> = { player: {}, enemy: {} };
   private counter = 0;
 
   constructor(
@@ -55,11 +70,18 @@ export class Army {
     this.sim = new BattleSim(config.nav, config.rally);
   }
 
-  spawn(team: Team, role: CombatRole, pos: GridPoint, order?: Order): UnitView {
+  /** Definición vigente de un rol (con las mejoras de nivel). */
+  unitDef(team: Team, role: CombatRole): UnitDef {
+    return this.defs[team][role] ?? this.config.factions[team].units[role];
+  }
+
+  spawn(team: Team, role: CombatRole, pos: GridPoint, order?: Order, elite = 1): UnitView {
     const faction = this.config.factions[team];
     this.counter += 1;
     const id = `${team}-${this.counter}`;
-    const sim = this.sim.addUnit({ id, team, def: faction.units[role], pos, order });
+    const base = this.unitDef(team, role);
+    const def = elite === 1 ? base : { ...base, hp: Math.round(base.hp * elite), dmg: Math.round(base.dmg * elite) };
+    const sim = this.sim.addUnit({ id, team, def, pos, order });
     const p = gridToWorld(sim.pos.col, sim.pos.row);
     const view = new UnitView(this.scene, {
       id,
@@ -71,11 +93,22 @@ export class Army {
       y: p.y,
       reducedMotion: this.config.reducedMotion(),
     });
+    if (elite !== 1) view.markElite();
     this.views.set(id, view);
     return view;
   }
 
-  /** Saca una unidad sin pelea (las temporales de Movilización). */
+  /** Refuerzo de habilidad: aparece con un salto, se va solo y no ocupa población. */
+  spawnTemporary(team: Team, role: CombatRole, anchor: GridPoint, seconds: number, elite = 1): UnitView {
+    const view = this.spawn(team, role, anchor, { kind: 'guard', anchor }, elite);
+    this.temporary.add(view.unitId);
+    view.popIn();
+    view.setAlpha(0.88);
+    this.scene.time.delayedCall(seconds * 1000, () => this.dismiss(view.unitId));
+    return view;
+  }
+
+  /** Saca una unidad sin pelea (las temporales que terminan su tiempo). */
   dismiss(id: string): void {
     const view = this.views.get(id);
     if (!view) return;
@@ -83,7 +116,62 @@ export class Army {
     this.views.delete(id);
     this.config.fx.burst(view.x, view.y - 20, [0xffffff, 0xd8c8a8], 8, 'softDot');
     view.die(() => undefined);
-    this.config.onDeath(id, view.team, false, null, { x: view.x, y: view.y });
+    this.config.onDeath({ id, team: view.team, structure: false, killerTeam: null, at: { x: view.x, y: view.y }, temporary: this.temporary.delete(id) });
+  }
+
+  /** Mejora de nivel para un rol: las que nacen y las que ya están en el mapa. */
+  upgradeRole(team: Team, role: CombatRole, hpMult: number, dmgMult: number): void {
+    const def = this.unitDef(team, role);
+    this.defs[team][role] = { ...def, hp: Math.round(def.hp * hpMult), dmg: Math.round(def.dmg * dmgMult) };
+    this.sim.upgrade(team, def.id, hpMult, dmgMult);
+    this.views.forEach((view) => {
+      if (view.team !== team || view.role !== role) return;
+      view.showBuff(true, 0xf6c445);
+      const unit = this.sim.get(view.unitId);
+      if (unit) view.setHp(unit.hp / unit.maxHp);
+    });
+  }
+
+  /** Buff o debuff a todo un bando, con flechitas sobre algunas cabezas. */
+  buffTeam(team: Team, stat: BuffStat, mult: number, seconds: number, source: string): void {
+    const ids = this.sim.teamIds(team);
+    this.sim.buff(ids, stat, mult, seconds, source);
+    const up = stat === 'taken' ? mult < 1 : mult > 1;
+    ids.slice(0, 14).forEach((id, i) => this.scene.time.delayedCall(i * 35, () => this.views.get(id)?.showBuff(up, up ? 0x7dff8a : 0xc59bff)));
+  }
+
+  /** Daño en área de un bando (artillería, habilidades). */
+  damageArea(byTeam: Team, center: GridPoint, radius: number, amount: number): void {
+    this.sim.damageArea(byTeam, center, radius, amount).forEach((event) => this.handle(event));
+  }
+
+  disableStructure(id: string, seconds: number): void {
+    this.sim.disable(id, seconds);
+    this.structures.get(id)?.showSabotage(seconds * 1000);
+  }
+
+  /** Refuerzo de habilidad: se va solo y no ocupa población. */
+  isTemporary(id: string): boolean {
+    return this.temporary.has(id);
+  }
+
+  /** Privatización: el edificio pelea para otro bando y después vuelve. */
+  setStructureTeam(id: string, team: Team): void {
+    const view = this.structures.get(id);
+    if (!view) return;
+    this.sim.setTeam(id, team);
+    view.setOwner(team, this.config.teamColors[team]);
+  }
+
+  /** Saca un edificio sin derrumbe de batalla (barricadas que vencen). */
+  removeStructure(id: string): void {
+    const view = this.structures.get(id);
+    if (!view) return;
+    this.sim.removeUnit(id);
+    this.structures.delete(id);
+    this.config.fx.debris(view.bodyCenter.x, view.bodyCenter.y, 6);
+    view.collapse(() => view.destroy());
+    this.config.onDeath({ id, team: view.team, structure: true, killerTeam: null, at: { x: view.x, y: view.y }, temporary: true });
   }
 
   /** Edificio fijo en el sim con su vista; nace en obra si progress < 1. */
@@ -93,6 +181,7 @@ export class Army {
     const f = spec.footprint;
     const hp = spec.def.hp * (spec.progress >= 1 ? 1 : 0.1 + 0.9 * spec.progress);
     this.sim.addStructure({ id, team: spec.team, def: spec.def, center: { col: f.col + f.w / 2, row: f.row + f.d / 2 }, radius: (Math.max(f.w, f.d) / 2) * 1.05, hp, heal: spec.heal });
+    this.sim.setDormant(id, spec.progress < 1);
     const view = new StructureView(this.scene, {
       id,
       defId: spec.def.id,
@@ -113,6 +202,7 @@ export class Army {
     const view = this.structures.get(id);
     if (!unit || !view) return;
     this.sim.restore(id, unit.maxHp * 0.9 * deltaProgress);
+    this.sim.setDormant(id, progress < 1);
     view.setProgress(progress);
     view.setHp(unit.hp / unit.maxHp);
   }
@@ -149,9 +239,9 @@ export class Army {
     return this.sim.issue(own, kind, point, targetId);
   }
 
-  shield(team: Team, ms: number): void {
+  /** Burbuja de escudo sobre cada unidad del bando (el efecto en sí es un buff de `taken`). */
+  showShields(team: Team, ms: number): void {
     const ids = this.ids(team);
-    this.sim.shieldUnits(ids, ms / 1000);
     ids.forEach((id, i) => this.scene.time.delayedCall(i * 40, () => this.views.get(id)?.showShield(ms)));
   }
 
@@ -246,6 +336,15 @@ export class Army {
         else this.config.fx.hit(view.x, view.y - 24, 0xffffff);
         break;
       }
+      case 'splash': {
+        const p = gridToWorld(event.at.col, event.at.row);
+        this.config.fx.splash(p.x, p.y, event.radius, this.config.teamColors[event.team]);
+        break;
+      }
+      case 'debuff': {
+        event.unitIds.slice(0, 3).forEach((id) => this.views.get(id)?.showBuff(false, 0xc59bff));
+        break;
+      }
       case 'heal': {
         event.unitIds.forEach((id) => {
           const view = this.views.get(id);
@@ -260,7 +359,7 @@ export class Army {
           this.structures.delete(event.unitId);
           this.config.fx.collapse(structure.bodyCenter.x, structure.y, this.config.teamColors[structure.team]);
           structure.collapse(() => undefined);
-          this.config.onDeath(event.unitId, event.team, true, killerTeam, { x: structure.x, y: structure.y });
+          this.config.onDeath({ id: event.unitId, team: event.team, structure: true, killerTeam, at: { x: structure.x, y: structure.y }, temporary: false });
           break;
         }
         const view = this.views.get(event.unitId);
@@ -268,7 +367,7 @@ export class Army {
         this.views.delete(event.unitId);
         this.config.fx.burst(view.x, view.y - 20, [this.config.teamColors[view.team], 0xffffff, 0x9aa1b0], 14, 'softDot');
         view.die(() => undefined);
-        this.config.onDeath(event.unitId, event.team, false, killerTeam, { x: view.x, y: view.y });
+        this.config.onDeath({ id: event.unitId, team: event.team, structure: false, killerTeam, at: { x: view.x, y: view.y }, temporary: this.temporary.delete(event.unitId) });
         break;
       }
       default:

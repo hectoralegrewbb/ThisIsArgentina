@@ -2,22 +2,25 @@ import type Phaser from 'phaser';
 import type { GameActions } from '../core/actions';
 import type { EventBus, GameEvents } from '../core/events';
 import { emptyStats, isPlaying, type GameState, type MatchStats, type Team } from '../core/gameState';
+import { computeLevel } from '../core/progression';
 import { setBlocked } from '../core/pathfinding';
 import type { Store } from '../core/store';
 import type { FactionDef } from '../factions';
+import { hexToNumber } from '../factions/types';
 import type { Footprint, MapLayout } from '../maps/layout';
 import type { GridPoint, MapDef } from '../maps/types';
 import { distance, type CombatRole } from '../units/battleSim';
 import { makeUnit, type UnitDef } from '../units/types';
-import type { Army } from '../world/army';
+import type { Army, ArmyDeath } from '../world/army';
 import { gridToWorld } from '../world/isoMath';
 import type { StrategicPoint } from '../world/strategicPoint';
 import { textureKeys } from '../world/textureFactory';
 import type { WorldFx } from '../world/worldFx';
+import { AbilityRuntime } from './abilityRuntime';
 import { stepCapture, stepObjective, type CaptureState, type ObjectiveState, type Presence } from './capture';
 import { EnemyAi, type AiCommand, type AiWorld } from './enemyAi';
 import { ProductionQueue } from './productionQueue';
-import { difficulties, incomePerSecond, matchRules, structureTraits, type DifficultyProfile } from './rules';
+import { difficulties, incomePerSecond, levelUpgrades, matchRules, structureTraits, type DifficultyProfile } from './rules';
 
 export interface MatchDirectorDeps {
   scene: Phaser.Scene;
@@ -31,6 +34,8 @@ export interface MatchDirectorDeps {
   teamColors: Record<Team, number>;
   fx: WorldFx;
   points: StrategicPoint[];
+  /** Dónde está el ejército de un bando (la selección del jugador manda). */
+  focus(team: Team): GridPoint;
 }
 
 interface BuildSlot {
@@ -46,6 +51,11 @@ interface Side {
   baseId: string;
   /** Solo el rival: la Influencia del jugador vive en el store. */
   wallet: number;
+  /** Solo el rival: Influencia ganada en total (para su nivel). */
+  earned: number;
+  level: number;
+  /** Solo el rival: cuándo vuelve a tener cada habilidad (segundos de partida). */
+  readyAt: [number, number, number];
 }
 
 const populationCap = 20;
@@ -69,6 +79,7 @@ export class MatchDirector {
   private readonly sides: Record<Team, Side>;
   private readonly profile: DifficultyProfile;
   private readonly ai: EnemyAi;
+  private readonly abilities: AbilityRuntime;
   private readonly captures: CaptureState[];
   private objective: ObjectiveState = { holder: null, held: 0 };
   private readonly objectiveCenter: GridPoint;
@@ -85,7 +96,7 @@ export class MatchDirector {
   constructor(private readonly deps: MatchDirectorDeps) {
     const { layout, factions, army } = deps;
     this.profile = difficulties[deps.store.getState().match.difficulty];
-    this.ai = new EnemyAi(this.profile);
+    this.ai = new EnemyAi(this.profile, deps.factions.enemy.aiMix);
     this.captures = deps.points.map((point) => ({ owner: point.owner, progress: point.owner === 'player' ? 1 : point.owner === 'enemy' ? -1 : 0 }));
     const casa = layout.casaRosada;
     this.objectiveCenter = { col: casa.col + casa.w / 2, row: casa.row + casa.d / 2 };
@@ -98,12 +109,41 @@ export class MatchDirector {
         progress: 1,
         tag: 'base',
       });
-      return { queue: new ProductionQueue(), slots: layout.buildSlots[team].map((footprint) => ({ footprint, structureId: null, progress: 0 })), baseId: base.unitId, wallet: matchRules.startingInfluence };
+      return {
+        queue: new ProductionQueue(),
+        slots: layout.buildSlots[team].map((footprint) => ({ footprint, structureId: null, progress: 0 })),
+        baseId: base.unitId,
+        wallet: matchRules.startingInfluence,
+        earned: 0,
+        level: 0,
+        readyAt: [0, 0, 0],
+      };
     };
     this.sides = { player: side('player'), enemy: side('enemy') };
+    this.abilities = new AbilityRuntime({
+      scene: deps.scene,
+      army,
+      fx: deps.fx,
+      layout,
+      teamColors: deps.teamColors,
+      accents: { player: hexToNumber(factions.player.palette.accent), enemy: hexToNumber(factions.enemy.palette.accent) },
+      now: () => this.elapsed,
+      focus: (team) => deps.focus(team),
+      structures: (team) => this.structuresOf(team),
+      grant: (team, amount) => this.grant(team, amount),
+      take: (team, amount) => this.take(team, amount),
+      announce: (text, tone) => deps.actions.alert(text, tone),
+    });
     this.unsubs.push(
       deps.events.on('productionQueued', ({ role }) => this.sides.player.queue.enqueue(role, factions.player.units[role].buildTime)),
       deps.events.on('buildRequested', () => this.startBuilding('player')),
+      deps.events.on('abilityCast', ({ abilityId }) => this.abilities.cast('player', abilityId)),
+      deps.store.select(
+        (state) => state.level,
+        (level, previous) => {
+          for (let reached = previous + 1; reached <= level; reached += 1) this.applyUpgrade('player', reached);
+        },
+      ),
     );
     this.pushSnapshot();
   }
@@ -138,24 +178,102 @@ export class MatchDirector {
   }
 
   /** La escena avisa cada baja (unidades y edificios). */
-  onDeath(id: string, team: Team, structure: boolean, killerTeam: Team | null, at: { x: number; y: number } | null): void {
+  onDeath({ id, team, structure, killerTeam, at, temporary }: ArmyDeath): void {
+    if (structure) this.abilities.onStructureGone(id);
     if (!isPlaying(this.deps.store.getState())) return;
     if (structure) return this.onStructureLost(id, team);
+    if (temporary) return;
     if (team === 'player' && killerTeam) this.stats.losses += 1;
     if (killerTeam === 'player') {
       this.stats.kills += 1;
-      this.deps.actions.gainResources(matchRules.killBounty, at?.x ?? 0, at?.y ?? 0);
-      if (at) this.deps.fx.floatingText(at.x, at.y - 50, `+${matchRules.killBounty}`, '#9fd4ff');
+      this.deps.actions.gainResources(matchRules.killBounty, at.x, at.y);
+      this.deps.fx.floatingText(at.x, at.y - 50, `+${matchRules.killBounty}`, '#9fd4ff');
     } else if (killerTeam === 'enemy') {
-      this.sides.enemy.wallet += matchRules.killBounty;
+      this.grant('enemy', matchRules.killBounty);
     }
+  }
+
+  // ── Habilidades y niveles ──────────────────────────────────────────
+
+  private grant(team: Team, amount: number): void {
+    if (amount <= 0) return;
+    if (team === 'player') {
+      const base = this.baseWorld('player');
+      this.deps.actions.gainResources(amount, base.x, base.y);
+      return;
+    }
+    const side = this.sides.enemy;
+    side.wallet += amount;
+    side.earned += amount;
+    const level = Math.max(side.level, computeLevel(side.earned, this.ownedPoints('enemy')));
+    for (let reached = side.level + 1; reached <= level; reached += 1) this.applyUpgrade('enemy', reached);
+    side.level = level;
+  }
+
+  /** Saca Influencia a un bando (lo que tenga) y devuelve cuánto sacó. */
+  private take(team: Team, amount: number): number {
+    if (team === 'enemy') {
+      const taken = Math.min(this.sides.enemy.wallet, amount);
+      this.sides.enemy.wallet -= taken;
+      return taken;
+    }
+    const state = this.deps.store.getState();
+    const taken = Math.min(state.influence, amount);
+    this.deps.store.setState({ influence: state.influence - taken });
+    this.deps.actions.alert(`Te privatizaron ${taken} de Influencia`, 'bad');
+    return taken;
+  }
+
+  private applyUpgrade(team: Team, level: number): void {
+    const upgrade = levelUpgrades[level];
+    if (!upgrade) return;
+    this.deps.army.upgradeRole(team, upgrade.role, upgrade.hp, upgrade.dmg);
+    const name = this.deps.factions[team].units[upgrade.role].name;
+    if (team === 'player') this.deps.actions.alert(`Mejora: ${name} con más vida y daño`, 'good');
+    else this.deps.actions.alert(`El rival llegó a nivel ${level}`, 'bad');
+  }
+
+  /** La IA lanza una habilidad si la tiene desbloqueada y recargada. */
+  private enemyCast(slot: number): void {
+    const side = this.sides.enemy;
+    const ability = this.deps.factions.enemy.abilities[slot];
+    if (!ability || side.level < ability.level || this.elapsed < side.readyAt[slot]) return;
+    if (!this.abilities.cast('enemy', ability.id)) return;
+    side.readyAt[slot] = this.elapsed + ability.cooldownMs / 1000;
+    this.deps.actions.alert(`El rival usó ${ability.name}`, 'bad');
+  }
+
+  private structuresOf(team: Team): Array<{ id: string; isBase: boolean }> {
+    const side = this.sides[team];
+    return [{ id: side.baseId, isBase: true }, ...side.slots.filter((slot) => slot.structureId && slot.progress >= 1).map((slot) => ({ id: slot.structureId!, isBase: false }))];
   }
 
   // ── Economía ───────────────────────────────────────────────────────
 
+  /**
+   * Edificios terminados y en pie que hoy trabajan para un bando (saboteados no;
+   * privatizados cuentan para quien los tiene). Devuelve también de qué facción son.
+   */
+  private workingStructures(team: Team): Array<{ owner: Team }> {
+    const working: Array<{ owner: Team }> = [];
+    (['player', 'enemy'] as const).forEach((owner) =>
+      this.sides[owner].slots.forEach((slot) => {
+        if (!slot.structureId || slot.progress < 1) return;
+        const unit = this.deps.army.simUnit(slot.structureId);
+        if (unit && unit.team === team && unit.disabled <= 0) working.push({ owner });
+      }),
+    );
+    return working;
+  }
+
   private structureIncome(team: Team): number {
-    const traits = structureTraits[this.deps.factions[team].id];
-    return this.sides[team].slots.filter((slot) => slot.structureId && slot.progress >= 1).length * traits.incomePerSecond;
+    return this.workingStructures(team).reduce((sum, { owner }) => sum + structureTraits[this.deps.factions[owner].id].incomePerSecond, 0);
+  }
+
+  /** Velocidad de la cola: huelga la frena del todo, Centros Sociales la apuran. */
+  private productionSpeed(team: Team): number {
+    const boost = this.workingStructures(team).reduce((sum, { owner }) => sum + structureTraits[this.deps.factions[owner].id].productionBoost, 0);
+    return this.abilities.productionScale(team) * (1 + boost);
   }
 
   private ownedPoints(team: Team): number {
@@ -166,7 +284,7 @@ export class MatchDirector {
     this.sinceIncome += dt;
     if (this.sinceIncome < incomeEvery) return;
     this.sinceIncome -= incomeEvery;
-    const player = incomePerSecond(this.ownedPoints('player'), this.structureIncome('player'));
+    const player = Math.round(incomePerSecond(this.ownedPoints('player'), this.structureIncome('player')) * this.abilities.incomeMult('player'));
     const base = this.baseWorld('player');
     this.deps.actions.gainResources(player, base.x, base.y);
     this.incomeBank += player;
@@ -176,14 +294,14 @@ export class MatchDirector {
       this.sinceIncomeLabel = 0;
       this.incomeBank = 0;
     }
-    const enemy = incomePerSecond(this.ownedPoints('enemy'), this.structureIncome('enemy'));
-    this.sides.enemy.wallet += enemy * this.profile.incomeScale;
+    const enemy = incomePerSecond(this.ownedPoints('enemy'), this.structureIncome('enemy')) * this.abilities.incomeMult('enemy');
+    this.grant('enemy', enemy * this.profile.incomeScale);
   }
 
   // ── Producción ─────────────────────────────────────────────────────
 
   private stepProduction(team: Team, dt: number): void {
-    this.sides[team].queue.step(dt).forEach((role) => this.spawnFromBase(team, role));
+    this.sides[team].queue.step(dt, this.productionSpeed(team)).forEach((role) => this.spawnFromBase(team, role));
   }
 
   private spawnFromBase(team: Team, role: CombatRole): void {
@@ -245,14 +363,15 @@ export class MatchDirector {
     });
   }
 
-  private onStructureLost(id: string, team: Team): void {
-    const side = this.sides[team];
-    if (id === side.baseId) {
-      this.deps.actions.endMatch(team === 'enemy' ? 'won' : 'lost', 'base');
+  private onStructureLost(id: string, diedAs: Team): void {
+    if (id === this.sides[diedAs].baseId) {
+      this.deps.actions.endMatch(diedAs === 'enemy' ? 'won' : 'lost', 'base');
       this.pushSnapshot();
       return;
     }
-    const slot = side.slots.find((candidate) => candidate.structureId === id);
+    // Un edificio privatizado muere con el color prestado: el lugar es de su dueño original.
+    const team: Team = this.sides.player.slots.some((slot) => slot.structureId === id) ? 'player' : 'enemy';
+    const slot = this.sides[team].slots.find((candidate) => candidate.structureId === id);
     if (!slot) return;
     slot.structureId = null;
     slot.progress = 0;
@@ -321,10 +440,10 @@ export class MatchDirector {
     return {
       time: this.elapsed,
       influence: side.wallet,
-      population: enemyUnits.length,
+      population: enemyUnits.filter((unit) => !this.deps.army.isTemporary(unit.id)).length,
       populationCap,
       queueLength: side.queue.length,
-      costs: { melee: faction.units.melee.cost, ranged: faction.units.ranged.cost, tank: faction.units.tank.cost },
+      costs: { melee: Math.round(faction.units.melee.cost * this.abilities.costScale('enemy')), ranged: Math.round(faction.units.ranged.cost * this.abilities.costScale('enemy')), tank: Math.round(faction.units.tank.cost * this.abilities.costScale('enemy')) },
       structureCost: faction.units.structure.cost,
       canBuild: this.freeSlots('enemy') > 0,
       structures: side.slots.filter((slot) => slot.structureId).length,
@@ -335,16 +454,23 @@ export class MatchDirector {
       foeHome: this.deps.layout.rally.player,
       objective: this.objectiveCenter,
       objectiveHolder: this.objective.holder,
+      abilities: faction.abilities.map((ability, slot) => ({
+        ready: side.level >= ability.level && this.elapsed >= side.readyAt[slot],
+        use: ability.aiUse,
+      })),
+      engaged: enemyUnits.filter((unit) => unit.targetId && !this.deps.army.simUnit(unit.targetId)?.isStatic).length,
     };
   }
 
   private runAi(command: AiCommand): void {
     const side = this.sides.enemy;
     const faction = this.deps.factions.enemy;
+    if (command.type === 'cast') return this.enemyCast(command.slot);
     if (command.type === 'produce') {
       const def = faction.units[command.role];
-      if (side.wallet < def.cost) return;
-      side.wallet -= def.cost;
+      const cost = Math.round(def.cost * this.abilities.costScale('enemy'));
+      if (side.wallet < cost) return;
+      side.wallet -= cost;
       side.queue.enqueue(command.role, def.buildTime);
       return;
     }
@@ -393,7 +519,8 @@ export class MatchDirector {
         bases: { player: this.baseRatio('player'), enemy: this.baseRatio('enemy') },
         stats: { ...this.stats },
       },
-      production: { queue: queue.roles, progress: queue.progress, buildSlotsFree: this.freeSlots('player') },
+      production: { queue: queue.roles, progress: queue.progress, buildSlotsFree: this.freeSlots('player'), paused: this.abilities.isPaused('player') },
+      costScale: this.abilities.costScale('player'),
     });
   }
 
