@@ -27,6 +27,7 @@ import { SelectionInput, type SelectionIntents } from '../world/selectionInput';
 import { StrategicPoint } from '../world/strategicPoint';
 import { textureKeys } from '../world/textureFactory';
 import { buildWorld } from '../world/worldBuilder';
+import { MapLife } from '../world/ambient/mapLife';
 import { WorldFx } from '../world/worldFx';
 
 export interface BattleServices {
@@ -71,6 +72,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private selectionInput!: SelectionInput;
   private fx!: WorldFx;
   private army!: Army;
+  private life!: MapLife;
   private director!: MatchDirector;
   private layout!: MapLayout;
   private map!: MapDef;
@@ -121,7 +123,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.cameras.main.setRoundPixels(true);
     this.fx = new WorldFx(this, this.reducedMotion);
     this.layout = buildLayout(map);
-    buildWorld(this, map, this.layout);
+    const props = buildWorld(this, map, this.layout);
     this.spawnPoints();
 
     this.army = new Army(this, {
@@ -137,6 +139,13 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       },
       onCue: (cue, x, y) => this.onWorldCue(cue, x, y),
       onHurt: (team, x, y, structure) => this.onHurt(team, x, y, structure),
+    });
+    this.life = new MapLife(this, {
+      map,
+      layout: this.layout,
+      props,
+      troops: () => this.army.simUnits().filter((unit) => !unit.isStatic).map((unit) => unit.pos),
+      reducedMotion: this.reducedMotion,
     });
     this.director = new MatchDirector({
       scene: this,
@@ -185,6 +194,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       this.cleanups.forEach((cleanup) => cleanup());
       this.endPlacement();
       this.director.destroy();
+      this.life.destroy();
     });
     this.time.delayedCall(600, () => this.services.actions.alert(`Tomá los puntos y ${map.objective.name}, o derribá su Centro de Mando`, 'good'));
   }
@@ -193,6 +203,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.cameraController.update(delta);
     // Con la partida cerrada el mundo queda congelado detrás de la pantalla final.
     const frozen = this.updateHitStop();
+    // El barrio sigue vivo detrás de los menús; solo se detiene en pausa o en un impacto.
+    if (!frozen && !this.services.store.getState().paused) this.life.update(delta);
     if (!isPlaying(this.services.store.getState()) || frozen) return;
     this.army.update(delta);
     this.director.update(delta);
@@ -210,6 +222,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private onWorldCue(cue: WorldCue, x: number, y: number): void {
     const { pan, gain } = spatialize({ x, y }, this.cameras.main.worldView);
     this.services.sound?.play(cue, { pan, gain });
+    this.life.onCue(cue, x, y);
     if (cue === 'vehicleDeath' || cue === 'collapse') this.freeze(hitStopMs[cue]);
   }
 

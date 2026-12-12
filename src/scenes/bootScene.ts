@@ -12,6 +12,7 @@ import { preloadFxSprites, registerFxAnims } from '../world/fxSprites';
 import { bodyTypes, drawPersonStrip } from '../world/pixel/personArt';
 import { drawVehicleStrip, personFrame, unitFrameNames, vehicleFrame, type UnitPalette } from '../world/pixel/unitArt';
 import { registerCanvas, registerStrip, registerUnitAnims, textureKeys } from '../world/textureFactory';
+import { registerAmbientTextures } from '../world/ambient/ambientTextures';
 
 const neutralFlag = 0xf4f6fb;
 
@@ -36,6 +37,7 @@ export class BootScene extends Phaser.Scene {
       registerCanvas(this, textureKeys.prop(kind), art.canvas).customData = { anchor: art.anchor };
     });
     this.makeFlag('neutral', neutralFlag);
+    registerAmbientTextures(this);
     this.scene.start('battle');
     this.onReady();
   }

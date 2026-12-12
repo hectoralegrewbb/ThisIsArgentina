@@ -8,7 +8,7 @@ const halfW = tileArtWidth / 2;
 const halfH = tileArtHeight / 2;
 
 /** Caja de w×d casillas centrada en `base` (el centro de la casilla del prop). */
-const centeredBox = (pc: PixelCanvas, base: Vec, w: number, d: number, h: number, colors: BoxColors, lift = 0): ReturnType<typeof isoBox> => {
+export const centeredBox = (pc: PixelCanvas, base: Vec, w: number, d: number, h: number, colors: BoxColors, lift = 0): ReturnType<typeof isoBox> => {
   const north = { x: base.x - ((w - d) * halfW) / 2, y: base.y - ((w + d) * halfH) / 2 - lift };
   return isoBox(pc, north, w, d, h, colors);
 };
