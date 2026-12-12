@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { GameActions } from '../src/core/actions';
 import { GameClock } from '../src/core/gameClock';
 import { createGameEvents } from '../src/core/events';
-import { abilityStatus, applyControlledPoints, applyResourceGain, applySpend, cooldownRatio, createInitialState } from '../src/core/gameState';
+import { abilityStatus, applyAbilityCast, applyControlledPoints, applyResourceGain, applySpend, cooldownRatio, createInitialState } from '../src/core/gameState';
 import { createHaptics } from '../src/core/haptics';
 import { createStore } from '../src/core/store';
 import { getFaction } from '../src/factions';
@@ -104,7 +104,7 @@ describe('acciones', () => {
     expect(store.getState().placing).toBeNull();
     expect(store.getState().production.buildSlotsFree).toBe(0);
     expect(store.getState().influence).toBeLessThan(500);
-    expect(requested).toHaveBeenCalledWith({ buildingId: 'structure', col: 3, row: 4 });
+    expect(requested).toHaveBeenCalledWith({ buildingId: 'unidadBasica', col: 3, row: 4 });
     expect(actions.buildStructure()).toBe(false);
   });
 
@@ -161,12 +161,35 @@ describe('acciones', () => {
     const { actions, store } = setup();
     actions.openSetup();
     expect(store.getState().match.phase).toBe('setup');
-    actions.startMatch('zurdos', 'k', 'easy', 'cordoba');
-    expect(store.getState()).toMatchObject({ factionId: 'zurdos', enemyFactionId: 'k', mapId: 'cordoba', match: { phase: 'playing', difficulty: 'easy' } });
-    actions.startMatch('liberales', null, 'normal', 'nueveDeJulio', () => 0);
+    actions.startMatch({ factionId: 'zurdos', rival: 'k', difficulty: 'easy', mapId: 'cordoba', leaderId: 'laDelegada' });
+    expect(store.getState()).toMatchObject({ factionId: 'zurdos', enemyFactionId: 'k', mapId: 'cordoba', leaderId: 'laDelegada', match: { phase: 'playing', difficulty: 'easy' } });
+    expect(['laPresidenta', 'elPinguino', 'elDePatillas']).toContain(store.getState().enemyLeaderId);
+    actions.startMatch({ factionId: 'liberales', rival: null, difficulty: 'normal', mapId: 'nueveDeJulio', leaderId: 'noExiste' }, () => 0);
     expect(store.getState().enemyFactionId).not.toBe('liberales');
+    expect(store.getState().leaderId).toBe('elEconomista');
+    const enemyLeaderId = store.getState().enemyLeaderId;
     actions.endMatch('won', 'base');
     actions.rematch('hard');
-    expect(store.getState()).toMatchObject({ factionId: 'liberales', mapId: 'nueveDeJulio', match: { phase: 'playing', difficulty: 'hard' } });
+    expect(store.getState()).toMatchObject({ factionId: 'liberales', mapId: 'nueveDeJulio', leaderId: 'elEconomista', enemyLeaderId, match: { phase: 'playing', difficulty: 'hard' } });
+  });
+
+  it('elegir edificio entra a ubicarlo; otro lo cambia y el mismo lo cancela', () => {
+    const { actions, store } = setup();
+    store.setState({ influence: 500, production: { ...store.getState().production, buildSlotsFree: 3 } });
+    expect(actions.buildStructure(1)).toBe(true);
+    const [, second, third] = getFaction(store.getState().factionId).buildings;
+    expect(store.getState().placing?.buildingId).toBe(second.id);
+    actions.buildStructure(2);
+    expect(store.getState().placing?.buildingId).toBe(third.id);
+    actions.buildStructure(2);
+    expect(store.getState().placing).toBeNull();
+  });
+
+  it('la recarga de habilidades se acorta con cooldownScale', () => {
+    const { store } = setup();
+    const ability = getFaction('peronismo').abilities[0];
+    const state = { ...store.getState(), level: 3, cooldownScale: 0.5 };
+    const patch = applyAbilityCast(state, ability, 0, 1000);
+    expect(patch?.abilityReadyAt?.[0]).toBe(1000 + ability.cooldownMs / 2);
   });
 });

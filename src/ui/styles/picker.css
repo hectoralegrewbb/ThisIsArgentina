@@ -198,6 +198,79 @@
   font-weight: 700;
 }
 
+/* ---------- Edificios y líderes ---------- */
+.picker__buildings {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--textXs);
+}
+
+.picker__building {
+  display: grid;
+  gap: 1px;
+  padding: 4px 8px;
+  background: rgba(0, 0, 0, 0.18);
+  box-shadow: inset calc(var(--px) * 2) 0 0 0 var(--pickColor);
+}
+
+.picker__leaders {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.picker__leader {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 2px;
+  overflow: hidden;
+  min-height: 88px;
+  padding: 8px 6px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  background: #232a4b;
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight);
+  cursor: pointer;
+  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+}
+
+.picker__leader[aria-checked='true'] {
+  background: color-mix(in srgb, var(--pickColor) 55%, #232a4b);
+  box-shadow: var(--pixelFrame), inset 0 0 0 var(--px) var(--pickAccent);
+}
+
+.picker__leader[aria-checked='true'] .picker__leaderIcon {
+  animation: tabBounce 420ms var(--easeOut) infinite alternate;
+}
+
+.picker__leaderIcon {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.picker__leaderName {
+  font-size: var(--textXs);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.picker__leaderPerk {
+  color: var(--textDim);
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.picker__leader[aria-checked='true'] .picker__leaderPerk {
+  color: var(--text);
+}
+
 /* ---------- Rival y dificultad ---------- */
 .picker__row {
   display: grid;
@@ -302,6 +375,7 @@
 
 .picker__tab:active,
 .picker__chip:active,
+.picker__leader:active,
 .picker__play:active,
 .picker__play.is-pressed {
   transform: translateY(var(--px));
@@ -309,6 +383,7 @@
 
 .picker__tab:focus-visible,
 .picker__chip:focus-visible,
+.picker__leader:focus-visible,
 .picker__play:focus-visible {
   outline: var(--px) solid var(--sol);
   outline-offset: var(--px);
@@ -316,6 +391,7 @@
 
 body[data-input='pointer'] .picker__tab:hover,
 body[data-input='pointer'] .picker__chip:hover,
+body[data-input='pointer'] .picker__leader:hover,
 body[data-input='pointer'] .picker__play:hover {
   filter: brightness(1.15);
 }
@@ -348,6 +424,7 @@ body[data-input='pointer'] .picker__play:hover {
   .picker__card,
   .picker__detail.is-swapped,
   .picker__mapArt.is-swapped,
+  .picker__leader[aria-checked='true'] .picker__leaderIcon,
   .picker__tab[aria-checked='true'] .picker__tabArt {
     animation: none;
     transition: none;

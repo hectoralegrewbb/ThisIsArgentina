@@ -2,7 +2,7 @@ import type { GameActions } from '../../core/actions';
 import type { GameState } from '../../core/gameState';
 import { loadProgress, safeStorage, type LastSetup } from '../../core/preferences';
 import type { Store } from '../../core/store';
-import { factions, type FactionDef, type FactionId } from '../../factions';
+import { factions, getLeader, type FactionDef, type FactionId } from '../../factions';
 import { allMaps, getMap } from '../../maps';
 import { difficulties, difficultyOrder, type Difficulty } from '../../match/rules';
 import { attachRipple, h, replayClass } from '../dom';
@@ -32,6 +32,7 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
     return map.bonus && !bonusOpen() ? allMaps[0].id : map.id;
   };
   let mapId = playable(last.mapId);
+  let leaderId = getLeader(mine, last.leaderId).id;
 
   const radio = (className: string, label: string, onPick: () => void, extra: Record<string, string> = {}): HTMLButtonElement => {
     const button = h('button', { class: className, type: 'button', role: 'radio', ...extra }, [label]);
@@ -57,7 +58,9 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
   const motto = h('p', { class: 'picker__motto' });
   const units = h('ul', { class: 'picker__units' });
   const abilities = h('ol', { class: 'picker__abilities' });
-  const detail = h('article', { class: 'picker__detail', 'aria-live': 'polite' }, [name, motto, units, abilities]);
+  const buildings = h('ul', { class: 'picker__buildings', 'aria-label': 'Edificios' });
+  const detail = h('article', { class: 'picker__detail', 'aria-live': 'polite' }, [name, motto, units, abilities, buildings]);
+  const leaders = h('div', { class: 'picker__leaders', role: 'radiogroup', 'aria-labelledby': 'leaderLabel' });
 
   const randomChip = radio('picker__chip', 'Al azar', () => (rival = null), { 'data-rival': 'random' });
   const rivalChips = order.map((id) => {
@@ -81,7 +84,7 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
   attachRipple(play);
   play.addEventListener('click', () => {
     replayClass(play, 'is-pressed');
-    actions.startMatch(mine, rival, difficulty, mapId);
+    actions.startMatch({ factionId: mine, rival, difficulty, mapId, leaderId });
   });
 
   const card = h('div', { class: 'picker__card' }, [
@@ -89,6 +92,7 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
     h('h2', { class: 'picker__title', id: 'pickerTitle', text: 'Elegí tu bando' }),
     h('div', { class: 'picker__tabs', role: 'radiogroup', 'aria-label': 'Tu facción' }, tabs),
     detail,
+    h('div', { class: 'picker__row' }, [h('span', { class: 'picker__label', id: 'leaderLabel', text: 'Líder' }), leaders]),
     h('div', { class: 'picker__row' }, [
       h('span', { class: 'picker__label', id: 'rivalLabel', text: 'Rival' }),
       h('div', { class: 'picker__chips', role: 'radiogroup', 'aria-labelledby': 'rivalLabel' }, [randomChip, ...rivalChips]),
@@ -128,6 +132,22 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
         ]),
       ),
     );
+    buildings.replaceChildren(
+      ...faction.buildings.map((building) =>
+        h('li', { class: 'picker__building' }, [h('span', { class: 'picker__abilityName', text: building.name }), h('span', { class: 'picker__abilityText', text: building.passive })]),
+      ),
+    );
+    leaders.replaceChildren(
+      ...faction.leaders.map((leader) => {
+        const card = radio('picker__leader', '', () => (leaderId = leader.id), { 'data-leader': leader.id, 'aria-label': `${leader.name}: ${leader.perk}` });
+        card.replaceChildren(
+          h('span', { class: 'picker__leaderIcon', 'aria-hidden': 'true', text: leader.icon }),
+          h('span', { class: 'picker__leaderName', text: leader.name }),
+          h('span', { class: 'picker__leaderPerk', text: leader.perk }),
+        );
+        return card;
+      }),
+    );
   };
 
   let shownMap = '';
@@ -152,6 +172,7 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
   const render = (): void => {
     if (rival === mine) rival = null;
     const faction = factions[mine];
+    leaderId = getLeader(mine, leaderId).id;
     el.style.setProperty('--pickColor', faction.palette.primary);
     el.style.setProperty('--pickAccent', faction.palette.accent);
     tabs.forEach((tab) => tab.setAttribute('aria-checked', String(tab.dataset.faction === mine)));
@@ -167,6 +188,7 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
       if (shown) replayClass(detail, 'is-swapped');
       shown = mine;
     }
+    leaders.querySelectorAll<HTMLElement>('[data-leader]').forEach((card) => card.setAttribute('aria-checked', String(card.dataset.leader === leaderId)));
   };
 
   const sync = (phase: GameState['match']['phase']): void => {

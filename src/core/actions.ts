@@ -1,4 +1,4 @@
-import { factions, getFaction, type FactionId } from '../factions';
+import { factions, getBuilding, getFaction, getLeader, type FactionId } from '../factions';
 import { needsTarget, type OrderKind } from '../units/orders';
 import { matchRules, type Difficulty } from '../match/rules';
 import { offerFor, roman, shopBonuses, upgradeById, type UpgradeId } from '../match/shop';
@@ -24,6 +24,16 @@ import {
 import type { Haptics } from './haptics';
 import { loadProgress, safeStorage, saveLastSetup, savePreferences, saveProgress } from './preferences';
 import type { Store } from './store';
+
+/** Lo que se elige en la pantalla de facciones (o lo que arma un capítulo de la historia). */
+export interface MatchChoice {
+  factionId: FactionId;
+  /** null: rival al azar. */
+  rival: FactionId | null;
+  difficulty: Difficulty;
+  mapId: string;
+  leaderId?: string;
+}
 
 /**
  * Fachada de comandos: única puerta para mutar el juego desde HUD, teclado o mundo.
@@ -105,25 +115,29 @@ export class GameActions {
     return true;
   }
 
-  /** Botón o tecla de construir: entra (o sale) del modo para elegir dónde levantarlo. */
-  buildStructure(): boolean {
+  /**
+   * Botón o tecla de construir (slot 0..2 de los edificios de la facción): entra al modo
+   * para elegir dónde levantarlo. Con el mismo edificio en mano, sale; con otro, lo cambia.
+   */
+  buildStructure(slot = 0): boolean {
     const state = this.store.getState();
     if (!isPlaying(state)) return false;
-    if (state.placing) {
+    const building = getFaction(state.factionId).buildings[slot];
+    if (!building) return false;
+    if (state.placing?.buildingId === building.id) {
       this.cancelPlacement();
       return true;
     }
-    const structure = getFaction(state.factionId).units.structure;
     if (state.production.buildSlotsFree <= 0) {
       this.deny('Llegaste al máximo de edificios');
       return false;
     }
-    const cost = priceOf(state, structure.cost);
+    const cost = priceOf(state, building.cost);
     if (state.influence < cost) {
       this.deny(`Necesitás ${cost} de Influencia`);
       return false;
     }
-    this.store.setState({ placing: { buildingId: 'structure', hasSpot: false, valid: false, problem: null }, pendingOrder: null, shopOpen: false });
+    this.store.setState({ placing: { buildingId: building.id, hasSpot: false, valid: false, problem: null }, pendingOrder: null, shopOpen: false });
     this.haptics.play('tap');
     return true;
   }
@@ -140,14 +154,14 @@ export class GameActions {
   confirmPlacement(col: number, row: number): boolean {
     const state = this.store.getState();
     if (!isPlaying(state) || !state.placing) return false;
-    const structure = getFaction(state.factionId).units.structure;
-    const cost = priceOf(state, structure.cost);
+    const building = getBuilding(state.factionId, state.placing.buildingId);
+    const cost = priceOf(state, building.cost);
     const patch = applySpend(state, cost);
     if (!patch) {
       this.deny(`Necesitás ${cost} de Influencia`);
       return false;
     }
-    const buildingId = state.placing.buildingId;
+    const buildingId = building.id;
     this.store.setState({ ...patch, placing: null, production: { ...state.production, buildSlotsFree: state.production.buildSlotsFree - 1 } });
     this.haptics.play('confirm');
     this.events.emit('buildRequested', { buildingId, col, row });
@@ -193,25 +207,30 @@ export class GameActions {
   /** Partida nueva con las mismas facciones y preferencias. */
   rematch(difficulty: Difficulty): void {
     const state = this.store.getState();
-    this.begin(state.factionId, state.enemyFactionId, difficulty, state.mapId);
+    this.begin({ factionId: state.factionId, difficulty, mapId: state.mapId, leaderId: state.leaderId }, state.enemyFactionId, state.enemyLeaderId);
   }
 
   /**
    * Arranca la partida elegida en la pantalla de facciones y la recuerda para la próxima.
-   * Rival `null`: al azar entre las otras cuatro.
+   * Rival `null`: al azar entre las otras cuatro; su líder siempre sale al azar.
    */
-  startMatch(factionId: FactionId, rival: FactionId | null, difficulty: Difficulty, mapId: string, random: () => number = Math.random): void {
+  startMatch(choice: MatchChoice, random: () => number = Math.random): void {
+    const { factionId, rival } = choice;
     const others = (Object.keys(factions) as FactionId[]).filter((id) => id !== factionId);
     const enemyFactionId = rival ?? others[Math.floor(random() * others.length) % others.length];
-    saveLastSetup(safeStorage(), { factionId, enemyFactionId: rival, difficulty, mapId });
-    this.begin(factionId, enemyFactionId, difficulty, mapId);
+    const enemyLeaders = factions[enemyFactionId].leaders;
+    const enemyLeaderId = enemyLeaders[Math.floor(random() * enemyLeaders.length) % enemyLeaders.length].id;
+    const leaderId = getLeader(factionId, choice.leaderId).id;
+    saveLastSetup(safeStorage(), { factionId, enemyFactionId: rival, difficulty: choice.difficulty, mapId: choice.mapId, leaderId });
+    this.begin({ ...choice, leaderId }, enemyFactionId, enemyLeaderId);
   }
 
   /** La escena escucha `rematch` y se reinicia leyendo las facciones del store. */
-  private begin(factionId: FactionId, enemyFactionId: FactionId, difficulty: Difficulty, mapId: string): void {
+  private begin(choice: Omit<MatchChoice, 'rival'>, enemyFactionId: FactionId, enemyLeaderId: string): void {
     const state = this.store.getState();
+    const { factionId, difficulty, mapId, leaderId } = choice;
     this.clock.resume();
-    this.store.setState({ ...createInitialState(factionId, state.preferences, { difficulty, enemyFactionId, mapId }), hudCollapsed: state.hudCollapsed });
+    this.store.setState({ ...createInitialState(factionId, state.preferences, { difficulty, enemyFactionId, mapId, leaderId, enemyLeaderId }), hudCollapsed: state.hudCollapsed });
     this.haptics.play('confirm');
     this.events.emit('rematch', { difficulty });
   }

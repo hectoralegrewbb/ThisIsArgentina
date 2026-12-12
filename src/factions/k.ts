@@ -1,5 +1,11 @@
 import { makeUnit } from '../units/types';
-import type { FactionDef } from './types';
+import { makeBuilding, type FactionDef } from './types';
+
+const buildings: FactionDef['buildings'] = [
+  makeBuilding(makeUnit('structure', 'centroDeComunicacion', 'Centro de Comunicación', '+2 de Influencia por segundo y habilidades 10% más rápidas'), 'hall', { income: 2, cooldown: 0.1 }),
+  makeBuilding(makeUnit('structure', 'antenaRepetidora', 'Antena Repetidora', 'Habilidades con 25% menos de recarga', { hp: 400, cost: 110 }), 'tower', { cooldown: 0.25 }),
+  makeBuilding(makeUnit('structure', 'localDeLaJuventud', 'Local de la Juventud', 'Cura a la tropa cercana y +15% de producción', { hp: 500 }), 'stall', { heal: { perSecond: 4, radius: 3 }, production: 0.15 }),
+];
 
 export const k: FactionDef = {
   id: 'k',
@@ -10,10 +16,16 @@ export const k: FactionDef = {
     melee: makeUnit('melee', 'militanteDeRed', 'Militante de Red', 'Se fortalece cerca de estructuras'),
     ranged: makeUnit('ranged', 'vocero', 'Vocero', 'Cura aliados y debuffea enemigos', { dmg: 10 }),
     tank: makeUnit('tank', 'movilDeComunicaciones', 'Móvil de Comunicaciones', 'Buffea unidades cercanas', { dmg: 18 }),
-    structure: makeUnit('structure', 'centroDeComunicacion', 'Centro de Comunicación', 'Revela mapa y buffea'),
+    structure: buildings[0],
   },
   motto: '"La patria es el otro (y el otro, también es nuestro)." Se agrandan cerca de sus edificios y del Móvil.',
   aiMix: { melee: 0.5, ranged: 0.3, tank: 0.2 },
+  buildings,
+  leaders: [
+    { id: 'laPresidenta', name: 'La Presidenta', icon: '🎙', perk: 'Habilidades con 25% menos de recarga', quote: 'Vamos por todo.', bonus: { cooldown: 0.75 } },
+    { id: 'elPinguino', name: 'El Pingüino', icon: '🐧', perk: '+2 de Influencia por segundo', quote: 'No vine a dejar mis convicciones en la puerta.', bonus: { income: 2 } },
+    { id: 'elDePatillas', name: 'El Economista de Patillas', icon: '📈', perk: 'Tropas y edificios 12% más baratos', quote: 'Con el Estado presente, todo cierra.', bonus: { cost: 0.88 } },
+  ],
   abilities: [
     { id: 'cadenaNacional', name: 'Cadena Nacional', description: 'Expone al rival 10 s: recibe 25% más de daño y va más lento.', level: 1, cooldownMs: 14000, icon: '📡', aiUse: 'combat' },
     { id: 'relato', name: 'Relato', description: '+35% de daño a todo tu ejército 10 s.', level: 2, cooldownMs: 18000, icon: '💬', aiUse: 'combat' },

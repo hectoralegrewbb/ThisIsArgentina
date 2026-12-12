@@ -83,6 +83,9 @@ export interface GameState {
   mapId: string;
   factionId: FactionId;
   enemyFactionId: FactionId;
+  /** Líder elegido por el jugador y el que le tocó al rival (ids de la facción). */
+  leaderId: string;
+  enemyLeaderId: string;
   /** Influencia gastable (GDD: es el recurso de coste). */
   influence: number;
   influenceTotal: number;
@@ -102,6 +105,8 @@ export interface GameState {
   production: ProductionSnapshot;
   /** 1 normal; menos con Ajuste (descuento temporal en producir y construir). */
   costScale: number;
+  /** 1 normal; menos con líderes y edificios que aceleran las habilidades. */
+  cooldownScale: number;
   /** Mejoras compradas en la tienda (nivel de cada una). */
   upgrades: OwnedUpgrades;
   /** Panel de la tienda abierto. */
@@ -119,14 +124,18 @@ export interface MatchSetup {
   enemyFactionId?: FactionId;
   phase?: MatchPhase;
   mapId?: string;
+  leaderId?: string;
+  enemyLeaderId?: string;
 }
 
 export function createInitialState(factionId: FactionId, preferences: Preferences, setup: MatchSetup = {}): GameState {
-  const { difficulty = 'normal', enemyFactionId = 'derecha', phase = 'playing', mapId = 'plazaDeMayo' } = setup;
+  const { difficulty = 'normal', enemyFactionId = 'derecha', phase = 'playing', mapId = 'plazaDeMayo', leaderId = '', enemyLeaderId = '' } = setup;
   return {
     mapId,
     factionId,
     enemyFactionId,
+    leaderId,
+    enemyLeaderId,
     influence: matchRules.startingInfluence,
     influenceTotal: 0,
     controlledPoints: 0,
@@ -151,6 +160,7 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     },
     production: { queue: [], progress: 0, buildSlotsFree: 0, paused: false },
     costScale: 1,
+    cooldownScale: 1,
     upgrades: noUpgrades(),
     shopOpen: false,
     paused: false,
@@ -207,12 +217,12 @@ export function abilityStatus(state: GameState, ability: AbilityDef, slot: numbe
 /** 0 = listo, 1 = recién lanzado. */
 export function cooldownRatio(state: GameState, ability: AbilityDef, slot: number, now: number): number {
   const remaining = state.abilityReadyAt[slot] - now;
-  return remaining <= 0 ? 0 : Math.min(1, remaining / ability.cooldownMs);
+  return remaining <= 0 ? 0 : Math.min(1, remaining / (ability.cooldownMs * state.cooldownScale));
 }
 
 export function applyAbilityCast(state: GameState, ability: AbilityDef, slot: number, now: number): Partial<GameState> | null {
   if (abilityStatus(state, ability, slot, now) !== 'ready') return null;
   const abilityReadyAt = [...state.abilityReadyAt] as GameState['abilityReadyAt'];
-  abilityReadyAt[slot] = now + ability.cooldownMs;
+  abilityReadyAt[slot] = now + ability.cooldownMs * state.cooldownScale;
   return { abilityReadyAt };
 }

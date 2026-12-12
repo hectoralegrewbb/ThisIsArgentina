@@ -43,6 +43,7 @@ export interface LastSetup {
   enemyFactionId: FactionId | null;
   difficulty: Difficulty;
   mapId: string;
+  leaderId: string;
 }
 
 const setupKey = 'tia.lastSetup';

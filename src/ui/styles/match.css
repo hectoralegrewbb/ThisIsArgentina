@@ -24,6 +24,10 @@
   display: none;
 }
 
+.trayOption.trayOption--building {
+  box-shadow: var(--pixelFrame), inset calc(var(--px) * 2) 0 0 0 var(--faction, #f6c445);
+}
+
 .productionTray.is-entering {
   animation: trayIn 260ms var(--easeOutBack);
 }

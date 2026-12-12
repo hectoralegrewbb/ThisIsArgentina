@@ -54,7 +54,7 @@ test.describe('HUD responsive', () => {
     await hud.locator('.action--primary').click();
     const tray = hud.locator('.productionTray');
     await expect(tray).toBeVisible();
-    await expect(tray.locator('.trayOption')).toHaveCount(4);
+    await expect(tray.locator('.trayOption')).toHaveCount(6);
     const trayProblems = await page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>('.trayOption'))
         .map((el) => ({ label: el.getAttribute('aria-label'), rect: el.getBoundingClientRect() }))
@@ -217,13 +217,17 @@ test.describe('HUD responsive', () => {
     await expect(picker.locator('[data-map="bancoCentral"]')).toHaveAttribute('aria-disabled', 'true');
     await picker.locator('[data-map="cordoba"]').click();
     await expect(picker.locator('.picker__eyebrow')).toHaveText('Córdoba Capital · 1 contra 1');
+    await expect(picker.locator('.picker__leader')).toHaveCount(3);
+    await expect(picker.locator('.picker__building')).toHaveCount(3);
+    await picker.locator('[data-leader="elCandidato"]').click();
+    await expect(picker.locator('[data-leader="elCandidato"]')).toHaveAttribute('aria-checked', 'true');
     await testInfo.attach(`picker-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     await picker.locator('.picker__play').click();
     await expect(picker).toBeHidden();
 
-    type Tia = { getState(): { factionId: string; enemyFactionId: string; mapId: string; match: { phase: string; difficulty: string } } };
+    type Tia = { getState(): { factionId: string; enemyFactionId: string; mapId: string; leaderId: string; match: { phase: string; difficulty: string } } };
     const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
-    expect(state).toMatchObject({ factionId: 'zurdos', enemyFactionId: 'k', mapId: 'cordoba', match: { phase: 'playing', difficulty: 'easy' } });
+    expect(state).toMatchObject({ factionId: 'zurdos', enemyFactionId: 'k', mapId: 'cordoba', leaderId: 'elCandidato', match: { phase: 'playing', difficulty: 'easy' } });
     await expect(page.locator('#hud .ability')).toHaveCount(3);
     expect(errors).toEqual([]);
   });
