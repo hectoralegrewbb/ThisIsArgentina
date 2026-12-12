@@ -64,7 +64,7 @@ test.describe('HUD responsive', () => {
     expect(trayProblems).toEqual([]);
     await tray.locator('.trayOption[data-key="U"]').click();
     await expect.poll(population).toBe(before + 1);
-    await expect(hud.locator('.action__badge')).toHaveText('1');
+    await expect(hud.locator('.action__badge--queue')).toHaveText('1');
     await expect(hud.locator('.matchBar')).toBeVisible();
 
     await testInfo.attach(`hud-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
@@ -150,6 +150,42 @@ test.describe('HUD responsive', () => {
     const difficulty = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState().match.difficulty);
     expect(difficulty).toBe('hard');
     await expect(page.locator('#hud .matchBar')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('tienda de mejoras: abre, compra y cierra', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+
+    type Tia = { getState(): { shopOpen: boolean; upgrades: Record<string, number> }; gain(amount: number): void };
+    await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.gain(400));
+    const shopButton = page.locator('#hud .action--shop');
+    await expect(shopButton.locator('.action__badge--shop')).toBeVisible();
+    await shopButton.click();
+    const shop = page.locator('.shop');
+    await expect(shop).toBeVisible();
+    await expect(shop.locator('.shopItem')).toHaveCount(6);
+    await page.waitForTimeout(400);
+
+    const problems = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('.shop button, .shop__card'))
+        .map((el) => ({ label: el.getAttribute('aria-label') ?? el.className, rect: el.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.width < 44 || rect.height < 44 || rect.left < -1 || rect.right > window.innerWidth + 1 || rect.top < -1)
+        .map(({ label, rect }) => `${label}: ${Math.round(rect.left)} ${Math.round(rect.width)}x${Math.round(rect.height)}`),
+    );
+    expect(problems).toEqual([]);
+    await testInfo.attach(`shop-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+
+    await shop.locator('[data-upgrade="ataque"]').click();
+    const state = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
+    await expect.poll(async () => (await state()).upgrades.ataque).toBe(1);
+    await expect(shop.locator('[data-upgrade="ataque"] .shopItem__pip.is-owned')).toHaveCount(1);
+    await shop.locator('.shop__close').click();
+    await expect(shop).toBeHidden();
+    expect((await state()).shopOpen).toBe(false);
     expect(errors).toEqual([]);
   });
 

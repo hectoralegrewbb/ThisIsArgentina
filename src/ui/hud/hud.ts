@@ -11,6 +11,7 @@ import { createMinimap } from './minimap';
 import { createResourceBar } from './resourceBar';
 import { createToasts } from './toasts';
 import { createSelectionPanel } from './selectionPanel';
+import { createShopPanel } from './shopPanel';
 
 /**
  * Monta el HUD en DOM sobre el canvas. El layout lo decide CSS con data-bp (ancho) y
@@ -47,7 +48,8 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
   const hud = h('div', { class: 'hud', id: 'hud' }, [dock, ...components.map((c) => c.el), collapse]);
   // La pantalla final va fuera de la grilla del HUD: tapa todo y no empuja nada.
   const endScreen = createEndScreen(ctx);
-  root.append(hud, endScreen.el);
+  const shop = createShopPanel(ctx);
+  root.append(hud, shop.el, endScreen.el);
 
   const unsubCollapse = ctx.store.select(
     (s) => s.hudCollapsed,
@@ -73,7 +75,9 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
     unsubCollapse();
     components.forEach((component) => component.destroy());
     endScreen.destroy();
+    shop.destroy();
     hud.remove();
+    shop.el.remove();
     endScreen.el.remove();
   };
 }

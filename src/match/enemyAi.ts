@@ -1,4 +1,5 @@
 import type { Team } from '../core/gameState';
+import type { UpgradeId } from './shop';
 import type { GridPoint } from '../maps/types';
 import { distance, type CombatRole } from '../units/battleSim';
 import type { DifficultyProfile } from './rules';
@@ -32,6 +33,10 @@ export interface AiWorld {
   objectiveHolder: Team | null;
   /** Una entrada por habilidad de la facción (N1, N2, N3). */
   abilities: Array<{ ready: boolean; use: 'combat' | 'anytime' }>;
+  /** Niveles de mejora ya comprados en la tienda. */
+  upgradesOwned: number;
+  /** Mejoras que hoy puede comprar (por nivel), con su precio. */
+  upgrades: Array<{ id: UpgradeId; cost: number }>;
   /** Unidades propias peleando contra unidades (no edificios). */
   engaged: number;
 }
@@ -40,11 +45,15 @@ export type AiCommand =
   | { type: 'produce'; role: CombatRole }
   | { type: 'build' }
   | { type: 'cast'; slot: number }
+  | { type: 'upgrade'; id: UpgradeId }
   | { type: 'order'; ids: string[]; point: GridPoint; reason: 'defend' | 'capture' | 'wave' | 'objective' };
 
 const defaultMix: Record<CombatRole, number> = { melee: 0.5, ranged: 0.3, tank: 0.2 };
 /** Con cuántos peleando vale gastar una habilidad de combate. */
 const castWhenEngaged = 3;
+/** Lo que guarda para tropas antes de gastar en la tienda. */
+const upgradeReserve = 100;
+const upgradePriority: UpgradeId[] = ['ataque', 'recaudacion', 'blindaje', 'reclutamiento', 'marcha', 'convocatoria'];
 const threatRadius = 7;
 const objectiveCooldown = 4;
 const defendCooldown = 3;
@@ -107,6 +116,12 @@ export class EnemyAi {
       commands.push({ type: 'build' });
     }
 
+    const upgrade = this.pickUpgrade(world, budget.influence);
+    if (upgrade) {
+      commands.push({ type: 'upgrade', id: upgrade.id });
+      budget.influence -= upgrade.cost;
+    }
+
     const cast = world.abilities.findIndex((ability) => ability.ready && (ability.use === 'anytime' || world.engaged >= castWhenEngaged));
     if (cast >= 0) commands.push({ type: 'cast', slot: cast });
 
@@ -126,6 +141,13 @@ export class EnemyAi {
     const wanted = roles[0];
     // Si no alcanza, ahorra para esa (así el tanque llega en algún momento).
     return influence >= world.costs[wanted] ? wanted : null;
+  }
+
+  /** Compra en la tienda solo con plata de sobra y hasta el tope de su dificultad. */
+  private pickUpgrade(world: AiWorld, influence: number): { id: UpgradeId; cost: number } | null {
+    if (world.upgradesOwned >= this.profile.maxUpgrades) return null;
+    const offers = [...world.upgrades].sort((a, b) => upgradePriority.indexOf(a.id) - upgradePriority.indexOf(b.id));
+    return offers.find((offer) => influence >= offer.cost + upgradeReserve) ?? null;
   }
 
   private defend(world: AiWorld): AiCommand | null {

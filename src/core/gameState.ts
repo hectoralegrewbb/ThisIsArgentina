@@ -1,3 +1,4 @@
+import { basePopulationCap, noUpgrades, type OwnedUpgrades } from '../match/shop';
 import type { AbilityDef, FactionId } from '../factions';
 import type { Difficulty } from '../match/rules';
 import { matchRules } from '../match/rules';
@@ -87,6 +88,10 @@ export interface GameState {
   production: ProductionSnapshot;
   /** 1 normal; menos con Ajuste (descuento temporal en producir y construir). */
   costScale: number;
+  /** Mejoras compradas en la tienda (nivel de cada una). */
+  upgrades: OwnedUpgrades;
+  /** Panel de la tienda abierto. */
+  shopOpen: boolean;
 }
 
 export const emptyStats = (): MatchStats => ({ kills: 0, losses: 0, produced: 0, captured: 0, built: 0, destroyed: 0 });
@@ -107,7 +112,7 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     controlledPoints: 0,
     level: 0,
     population: 0,
-    populationCap: 20,
+    populationCap: basePopulationCap,
     selection: [],
     pendingOrder: null,
     abilityReadyAt: [0, 0, 0],
@@ -126,6 +131,8 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     },
     production: { queue: [], progress: 0, buildSlotsFree: 0, paused: false },
     costScale: 1,
+    upgrades: noUpgrades(),
+    shopOpen: false,
   };
 }
 

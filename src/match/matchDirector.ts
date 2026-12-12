@@ -20,6 +20,7 @@ import { AbilityRuntime } from './abilityRuntime';
 import { stepCapture, stepObjective, type CaptureState, type ObjectiveState, type Presence } from './capture';
 import { EnemyAi, type AiCommand, type AiWorld } from './enemyAi';
 import { ProductionQueue } from './productionQueue';
+import { noUpgrades, offerFor, roman, shopBonuses, upgradeById, type OwnedUpgrades, type UpgradeId } from './shop';
 import { difficulties, incomePerSecond, levelUpgrades, matchRules, structureTraits, type DifficultyProfile } from './rules';
 
 export interface MatchDirectorDeps {
@@ -56,9 +57,10 @@ interface Side {
   level: number;
   /** Solo el rival: cuándo vuelve a tener cada habilidad (segundos de partida). */
   readyAt: [number, number, number];
+  /** Mejoras de la tienda compradas (las del jugador se copian del store). */
+  upgrades: OwnedUpgrades;
 }
 
-const populationCap = 20;
 const snapshotEvery = 0.15;
 const incomeEvery = 1;
 const baseAlertEvery = 12;
@@ -117,6 +119,7 @@ export class MatchDirector {
         earned: 0,
         level: 0,
         readyAt: [0, 0, 0],
+        upgrades: noUpgrades(),
       };
     };
     this.sides = { player: side('player'), enemy: side('enemy') };
@@ -138,6 +141,10 @@ export class MatchDirector {
       deps.events.on('productionQueued', ({ role }) => this.sides.player.queue.enqueue(role, factions.player.units[role].buildTime)),
       deps.events.on('buildRequested', () => this.startBuilding('player')),
       deps.events.on('abilityCast', ({ abilityId }) => this.abilities.cast('player', abilityId)),
+      deps.events.on('upgradeBought', () => {
+        this.sides.player.upgrades = { ...deps.store.getState().upgrades };
+        this.applyShop('player');
+      }),
       deps.store.select(
         (state) => state.level,
         (level, previous) => {
@@ -194,6 +201,16 @@ export class MatchDirector {
   }
 
   // ── Habilidades y niveles ──────────────────────────────────────────
+
+  /** Pasa las mejoras de la tienda a la simulación (daño, blindaje, velocidad). */
+  private applyShop(team: Team): void {
+    const { dmg, taken, speed } = shopBonuses(this.sides[team].upgrades);
+    this.deps.army.setTeamBonus(team, { dmg, taken, speed });
+  }
+
+  private shop(team: Team) {
+    return shopBonuses(this.sides[team].upgrades);
+  }
 
   private grant(team: Team, amount: number): void {
     if (amount <= 0) return;
@@ -273,7 +290,7 @@ export class MatchDirector {
   /** Velocidad de la cola: huelga la frena del todo, Centros Sociales la apuran. */
   private productionSpeed(team: Team): number {
     const boost = this.workingStructures(team).reduce((sum, { owner }) => sum + structureTraits[this.deps.factions[owner].id].productionBoost, 0);
-    return this.abilities.productionScale(team) * (1 + boost);
+    return this.abilities.productionScale(team) * (1 + boost) * this.shop(team).production;
   }
 
   private ownedPoints(team: Team): number {
@@ -284,7 +301,7 @@ export class MatchDirector {
     this.sinceIncome += dt;
     if (this.sinceIncome < incomeEvery) return;
     this.sinceIncome -= incomeEvery;
-    const player = Math.round(incomePerSecond(this.ownedPoints('player'), this.structureIncome('player')) * this.abilities.incomeMult('player'));
+    const player = Math.round((incomePerSecond(this.ownedPoints('player'), this.structureIncome('player')) + this.shop('player').income) * this.abilities.incomeMult('player'));
     const base = this.baseWorld('player');
     this.deps.actions.gainResources(player, base.x, base.y);
     this.incomeBank += player;
@@ -294,7 +311,7 @@ export class MatchDirector {
       this.sinceIncomeLabel = 0;
       this.incomeBank = 0;
     }
-    const enemy = incomePerSecond(this.ownedPoints('enemy'), this.structureIncome('enemy')) * this.abilities.incomeMult('enemy');
+    const enemy = (incomePerSecond(this.ownedPoints('enemy'), this.structureIncome('enemy')) + this.shop('enemy').income) * this.abilities.incomeMult('enemy');
     this.grant('enemy', enemy * this.profile.incomeScale);
   }
 
@@ -441,7 +458,7 @@ export class MatchDirector {
       time: this.elapsed,
       influence: side.wallet,
       population: enemyUnits.filter((unit) => !this.deps.army.isTemporary(unit.id)).length,
-      populationCap,
+      populationCap: this.shop('enemy').populationCap,
       queueLength: side.queue.length,
       costs: { melee: Math.round(faction.units.melee.cost * this.abilities.costScale('enemy')), ranged: Math.round(faction.units.ranged.cost * this.abilities.costScale('enemy')), tank: Math.round(faction.units.tank.cost * this.abilities.costScale('enemy')) },
       structureCost: faction.units.structure.cost,
@@ -458,6 +475,11 @@ export class MatchDirector {
         ready: side.level >= ability.level && this.elapsed >= side.readyAt[slot],
         use: ability.aiUse,
       })),
+      upgradesOwned: Object.values(side.upgrades).reduce((sum, tier) => sum + tier, 0),
+      upgrades: (Object.keys(side.upgrades) as UpgradeId[]).flatMap((id) => {
+        const offer = offerFor(upgradeById[id], side.upgrades, side.level, Infinity);
+        return offer.status === 'available' ? [{ id, cost: offer.cost }] : [];
+      }),
       engaged: enemyUnits.filter((unit) => unit.targetId && !this.deps.army.simUnit(unit.targetId)?.isStatic).length,
     };
   }
@@ -466,6 +488,7 @@ export class MatchDirector {
     const side = this.sides.enemy;
     const faction = this.deps.factions.enemy;
     if (command.type === 'cast') return this.enemyCast(command.slot);
+    if (command.type === 'upgrade') return this.enemyUpgrade(command.id);
     if (command.type === 'produce') {
       const def = faction.units[command.role];
       const cost = Math.round(def.cost * this.abilities.costScale('enemy'));
@@ -482,6 +505,16 @@ export class MatchDirector {
     const target = command.reason === 'wave' && distance(command.point, this.deps.layout.rally.player) < 1 ? this.sides.player.baseId : null;
     this.deps.army.issue(command.ids, 'attack', command.point, target, 'enemy');
     if (command.reason === 'wave') this.deps.actions.alert('¡Se viene una oleada rival!', 'bad');
+  }
+
+  private enemyUpgrade(id: UpgradeId): void {
+    const side = this.sides.enemy;
+    const offer = offerFor(upgradeById[id], side.upgrades, side.level, side.wallet);
+    if (offer.status !== 'available') return;
+    side.wallet -= offer.cost;
+    side.upgrades = { ...side.upgrades, [id]: offer.tier };
+    this.applyShop('enemy');
+    this.deps.actions.alert(`El rival compró ${offer.upgrade.name} ${roman(offer.tier)}`, 'bad');
   }
 
   // ── Avisos y snapshot ──────────────────────────────────────────────

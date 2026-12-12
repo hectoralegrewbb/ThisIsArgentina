@@ -100,6 +100,8 @@ describe('IA rival', () => {
     objectiveHolder: null,
     abilities: [],
     engaged: 0,
+    upgradesOwned: 0,
+    upgrades: [],
     ...overrides,
   });
   const idle = (n: number, col = 17, row = 7) => Array.from({ length: n }, (_, i) => ({ id: `e${i}`, role: 'melee' as const, pos: { col: col + i * 0.1, row }, idle: true }));
