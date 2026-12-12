@@ -706,3 +706,28 @@ test.describe('zoom con dos dedos', () => {
     expect(await selected()).toBe(before);
   });
 });
+
+/** La cámara no se pierde: si un arrastre la saca del mapa, vuelve sola al borde. */
+test.describe('cámara dentro del mapa', () => {
+  test('un arrastre largo vuelve al rombo', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'arrastre con botón del medio');
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    type Tia = { view(): { col: number; row: number } };
+    const view = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.view());
+    const size = page.viewportSize()!;
+    for (let i = 0; i < 4; i += 1) {
+      await page.mouse.move(size.width / 2, size.height / 2);
+      await page.mouse.down({ button: 'middle' });
+      await page.mouse.move(size.width / 2 + 600, size.height / 2 + 300, { steps: 8 });
+      await page.mouse.up({ button: 'middle' });
+    }
+    await expect
+      .poll(async () => {
+        const cell = await view();
+        return Math.min(cell.col, cell.row) >= -1.6 && Math.max(cell.col, cell.row) <= 25.6;
+      }, { timeout: 5_000 })
+      .toBe(true);
+  });
+});

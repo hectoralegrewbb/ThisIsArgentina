@@ -58,7 +58,7 @@ document.addEventListener('visibilitychange', () => {
   sound.setSuspended(document.hidden);
 });
 
-const debug: BattleDebug = { finish: () => undefined, placeAnywhere: () => undefined, boom: () => false, life: () => ({ civilians: 0, cars: 0, broken: 0 }), zoom: () => 1 };
+const debug: BattleDebug = { finish: () => undefined, placeAnywhere: () => undefined, boom: () => false, life: () => ({ civilians: 0, cars: 0, broken: 0 }), zoom: () => 1, view: () => ({ col: 0, row: 0 }) };
 
 let markReady: () => void = () => undefined;
 const gameReady = new Promise<void>((resolve) => {
@@ -106,6 +106,7 @@ async function start(): Promise<void> {
   boom: () => debug.boom(),
   life: () => debug.life(),
   zoom: () => debug.zoom(),
+  view: () => debug.view(),
 };
 
 void start();
