@@ -55,7 +55,7 @@ export function createActionPad(ctx: HudContext): HudComponent {
   });
   const tray = h('div', { class: 'productionTray', id: 'productionTray', role: 'menu', 'aria-label': 'Producir', hidden: true }, trayButtons.map(({ button }) => button));
 
-  const queueCount = h('span', { class: 'action__badge', 'aria-hidden': 'true', hidden: true });
+  const queueCount = h('span', { class: 'action__badge action__badge--queue', 'aria-hidden': 'true', hidden: true });
   const produce = h('button', { class: 'action action--primary', type: 'button', 'data-key': 'U', 'aria-label': 'Producir', 'aria-expanded': 'false', 'aria-controls': 'productionTray', title: 'Producir (U · I · O · C)' }, [
     h('span', { class: 'action__icon', 'aria-hidden': 'true' }, [pixelIcon('produce')]),
     h('span', { class: 'action__label', text: 'Producir' }),

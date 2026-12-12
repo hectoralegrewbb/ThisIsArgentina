@@ -64,7 +64,7 @@ test.describe('HUD responsive', () => {
     expect(trayProblems).toEqual([]);
     await tray.locator('.trayOption[data-key="U"]').click();
     await expect.poll(population).toBe(before + 1);
-    await expect(hud.locator('.action__badge')).toHaveText('1');
+    await expect(hud.locator('.action__badge--queue')).toHaveText('1');
     await expect(hud.locator('.matchBar')).toBeVisible();
 
     await testInfo.attach(`hud-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
