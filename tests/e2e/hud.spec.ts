@@ -200,7 +200,7 @@ test.describe('HUD responsive', () => {
       await expect(card).toBeVisible();
       const report = await page.evaluate(() => {
         const rect = document.querySelector('.commandCard')!.getBoundingClientRect();
-        const orders = Array.from(document.querySelectorAll<HTMLElement>('.commandCard .order')).map((el) => el.getBoundingClientRect());
+        const orders = Array.from(document.querySelectorAll<HTMLElement>('.commandCard .order')).filter((el) => el.offsetParent !== null).map((el) => el.getBoundingClientRect());
         return {
           top: rect.top / window.innerHeight,
           coversCenter: rect.left <= window.innerWidth / 2 && rect.right >= window.innerWidth / 2 && rect.top <= window.innerHeight / 2 && rect.bottom >= window.innerHeight / 2,
