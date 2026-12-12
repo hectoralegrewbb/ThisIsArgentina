@@ -50,6 +50,8 @@ export interface BattleDebug {
   life(): { civilians: number; cars: number; broken: number };
   /** Zoom actual de la cámara. */
   zoom(): number;
+  /** Casilla que mira el centro de la cámara. */
+  view(): { col: number; row: number };
 }
 
 const syncEveryMs = 150;
@@ -183,6 +185,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       },
       life: () => this.life.stats(),
       zoom: () => this.cameras.main.zoom,
+      view: () => worldToGrid(this.cameras.main.midPoint.x, this.cameras.main.midPoint.y),
     });
     const rally = this.layout.rally;
     startingSquad.forEach(([role, dc, dr]) => this.army.spawn('player', role, { col: rally.player.col + dc, row: rally.player.row + dr }));
@@ -193,13 +196,12 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     store.setState({ population: startingSquad.length });
 
     const bounds = mapWorldBounds(map.cols, map.rows);
-    const margin = 240;
-    this.cameras.main.setBounds(bounds.x - margin, bounds.y - margin, bounds.width + margin * 2, bounds.height + margin * 2);
     this.selectionInput = new SelectionInput(this, this);
     this.cameraController = new CameraController(
       this,
       { joystick: () => store.getState().joystick, isBoxing: () => this.selectionInput.isBoxing() },
       this.scale.width < 768 ? 2 / 3 : 1,
+      { cols: map.cols, rows: map.rows },
     );
     const home = gridToWorld(this.layout.rally.player.col + 1, this.layout.rally.player.row - 1);
     this.cameras.main.centerOn(home.x, home.y);

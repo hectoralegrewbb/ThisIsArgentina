@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
-import { clamp } from './isoMath';
-import { clampZoom, nearestZoomLevel, scrollToKeep, settleZoomAfterPinch, worldAt, zoomLevels } from './zoomMath';
+import { approach, clampToMap, dragOvershoot, fitZoom, inertiaFactor, mapMargin, type Projection } from './cameraBounds';
+import { clamp, gridToWorld, mapWorldBounds, worldToGrid } from './isoMath';
+import { nearestZoomLevel, scrollToKeep, settleZoomAfterPinch, worldAt, zoomLevels } from './zoomMath';
 
 export interface CameraInput {
   /** Vector del joystick virtual en -1..1. */
@@ -9,10 +10,21 @@ export interface CameraInput {
   isBoxing(): boolean;
 }
 
+/** Tamaño del mapa en casillas, para los límites. */
+export interface CameraMap {
+  cols: number;
+  rows: number;
+}
+
 const dragThreshold = 8;
 const panSpeed = 900; // px/s a zoom 1
-const inertiaDecay = 0.9;
 const edgeSize = 14;
+/** El zoom llega al 90% del camino en ~175 ms, a cualquier cantidad de cuadros por segundo. */
+const zoomTau = 0.075;
+/** Resorte que devuelve la cámara adentro del mapa. */
+const boundsTau = 0.12;
+
+const projection: Projection = { toGrid: worldToGrid, toWorld: gridToWorld };
 
 interface Pinch {
   startZoom: number;
@@ -20,40 +32,61 @@ interface Pinch {
   mid: { x: number; y: number };
 }
 
+/** Punto de pantalla que tiene que quedar quieto mientras cambia el zoom. */
+interface ZoomAnchor {
+  screenX: number;
+  screenY: number;
+  worldX: number;
+  worldY: number;
+}
+
 /**
  * Cámara RTS: paneo con dedo o botón del medio (con inercia), bordes de pantalla,
- * rueda y pinch con zoom que se acomoda a escalas enteras, flechas y joystick.
- * El pinch acerca o aleja sobre el punto entre los dedos y también arrastra el mapa.
+ * rueda (hacia el puntero), teclas + y -, y pinch con zoom que se acomoda a escalas enteras.
+ * El centro nunca se va del rombo del mapa: si un gesto lo pasa, vuelve con un resorte.
  */
 export class CameraController {
   private readonly camera: Phaser.Cameras.Scene2D.Camera;
   private targetZoom: number;
+  private minZoom: number = zoomLevels[0];
   private velocity = new Phaser.Math.Vector2();
   private dragStart: { x: number; y: number } | null = null;
   private lastDrag: { x: number; y: number; t: number } | null = null;
   private dragged = false;
   private pinch: Pinch | null = null;
-  private readonly keys?: Record<'up' | 'down' | 'left' | 'right', Phaser.Input.Keyboard.Key>;
+  private anchor: ZoomAnchor | null = null;
+  /** Mientras gira el mundo, la cámara no responde. */
+  private locked = false;
+  private readonly keys?: Record<'up' | 'down' | 'left' | 'right' | 'plus' | 'minus' | 'numPlus' | 'numMinus', Phaser.Input.Keyboard.Key>;
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly input: CameraInput,
     initialZoom: number,
+    private readonly map: CameraMap,
   ) {
     this.camera = scene.cameras.main;
     this.targetZoom = nearestZoomLevel(initialZoom);
+    this.refreshMinZoom();
     this.camera.setZoom(this.targetZoom);
 
     const keyboard = scene.input.keyboard;
     if (keyboard) {
       const codes = Phaser.Input.Keyboard.KeyCodes;
-      this.keys = keyboard.addKeys({ up: codes.UP, down: codes.DOWN, left: codes.LEFT, right: codes.RIGHT }, false) as CameraController['keys'];
+      this.keys = keyboard.addKeys(
+        { up: codes.UP, down: codes.DOWN, left: codes.LEFT, right: codes.RIGHT, plus: codes.PLUS, minus: codes.MINUS, numPlus: codes.NUMPAD_ADD, numMinus: codes.NUMPAD_SUBTRACT },
+        false,
+      ) as CameraController['keys'];
+      [this.keys?.plus, this.keys?.numPlus].forEach((key) => key?.on('down', () => this.stepZoom(1)));
+      [this.keys?.minus, this.keys?.numMinus].forEach((key) => key?.on('down', () => this.stepZoom(-1)));
     }
 
     scene.input.on('pointerdown', this.onPointerDown, this);
     scene.input.on('pointermove', this.onPointerMove, this);
     scene.input.on('pointerup', this.onPointerUp, this);
     scene.input.on('wheel', this.onWheel, this);
+    scene.scale.on(Phaser.Scale.Events.RESIZE, this.refreshMinZoom, this);
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => scene.scale.off(Phaser.Scale.Events.RESIZE, this.refreshMinZoom, this));
   }
 
   /** true si el último gesto fue un arrastre (para no seleccionar al soltar). */
@@ -63,11 +96,30 @@ export class CameraController {
 
   panTo(x: number, y: number, duration = 600): void {
     this.velocity.set(0, 0);
-    this.camera.pan(x, y, duration, 'Cubic.easeInOut');
+    const inside = clampToMap(x, y, this.map.cols, this.map.rows, mapMargin, projection);
+    this.camera.pan(inside.x, inside.y, duration, 'Cubic.easeInOut');
+  }
+
+  /** Centra al instante (sin paneo), por ejemplo después de girar el mundo. */
+  jumpTo(x: number, y: number): void {
+    this.velocity.set(0, 0);
+    this.anchor = null;
+    this.camera.panEffect.reset();
+    this.camera.centerOn(x, y);
+  }
+
+  /** Mientras gira el mundo la cámara no responde a gestos ni teclas. */
+  setLocked(locked: boolean): void {
+    this.locked = locked;
+    this.velocity.set(0, 0);
+    this.dragStart = null;
+    this.pinch = null;
+    this.anchor = null;
   }
 
   update(deltaMs: number): void {
-    const dt = deltaMs / 1000;
+    const dt = Math.min(0.1, deltaMs / 1000);
+    if (this.locked) return;
     const step = (panSpeed * dt) / this.camera.zoom;
     const stick = this.input.joystick();
     let dx = stick.x;
@@ -90,16 +142,83 @@ export class CameraController {
     if (!this.dragStart && this.velocity.lengthSq() > 0.01) {
       this.camera.scrollX -= (this.velocity.x * dt) / this.camera.zoom;
       this.camera.scrollY -= (this.velocity.y * dt) / this.camera.zoom;
-      this.velocity.scale(inertiaDecay);
+      this.velocity.scale(inertiaFactor(dt));
     }
 
-    if (this.pinch) return;
-    const zoom = Phaser.Math.Linear(this.camera.zoom, this.targetZoom, 0.18);
-    this.camera.setZoom(Math.abs(zoom - this.targetZoom) < 0.001 ? this.targetZoom : zoom);
+    if (!this.pinch) this.updateZoom(dt);
+    this.keepInsideMap(dt);
   }
 
+  // ── Zoom ────────────────────────────────────────────────────────────
+
+  private updateZoom(dt: number): void {
+    const current = this.camera.zoom;
+    if (current === this.targetZoom) {
+      this.anchor = null;
+      return;
+    }
+    const next = approach(current, this.targetZoom, dt, zoomTau);
+    const zoom = Math.abs(next - this.targetZoom) < 0.002 ? this.targetZoom : next;
+    this.camera.setZoom(zoom);
+    if (this.anchor) {
+      const { width, height } = this.camera;
+      this.camera.setScroll(scrollToKeep(this.anchor.worldX, this.anchor.screenX, width, zoom), scrollToKeep(this.anchor.worldY, this.anchor.screenY, height, zoom));
+    }
+  }
+
+  /** Un nivel más cerca (+1) o más lejos (-1); con punto de pantalla, ese punto queda quieto. */
+  private stepZoom(direction: 1 | -1, screen?: { x: number; y: number }): void {
+    if (this.locked) return;
+    const levels = zoomLevels.filter((level) => level >= this.minZoom);
+    const index = levels.indexOf(nearestZoomLevel(Math.max(this.minZoom, this.targetZoom)));
+    const next = levels[clamp(index + direction, 0, levels.length - 1)];
+    if (next === this.targetZoom) return;
+    this.targetZoom = next;
+    this.anchor = screen ? this.anchorAt(screen) : null;
+  }
+
+  private anchorAt(screen: { x: number; y: number }): ZoomAnchor {
+    const { width, height } = this.camera;
+    return {
+      screenX: screen.x,
+      screenY: screen.y,
+      worldX: worldAt(this.camera.scrollX, screen.x, width, this.camera.zoom),
+      worldY: worldAt(this.camera.scrollY, screen.y, height, this.camera.zoom),
+    };
+  }
+
+  private onWheel(pointer: Phaser.Input.Pointer, _objects: unknown, _dx: number, dy: number): void {
+    this.stepZoom(dy > 0 ? -1 : 1, { x: pointer.x, y: pointer.y });
+  }
+
+  /** El zoom más lejano es el que muestra el mapa entero: así nunca queda chiquito en un rincón. */
+  private refreshMinZoom(): void {
+    const bounds = mapWorldBounds(this.map.cols, this.map.rows);
+    this.minZoom = fitZoom(this.scene.scale.width, this.scene.scale.height, bounds.width, bounds.height);
+    if (this.targetZoom < this.minZoom) this.targetZoom = this.minZoom;
+  }
+
+  // ── Límites ─────────────────────────────────────────────────────────
+
+  /** Centro de cámara dentro del rombo: tope duro si se pasa mucho, resorte suave al soltar. */
+  private keepInsideMap(dt: number): void {
+    if (this.camera.panEffect.isRunning) return;
+    const { cols, rows } = this.map;
+    const mid = this.camera.midPoint;
+    const hard = clampToMap(mid.x, mid.y, cols, rows, mapMargin + dragOvershoot, projection);
+    if (!hard.inside) this.camera.centerOn(hard.x, hard.y);
+    if (this.dragStart || this.pinch) return;
+    const now = this.camera.midPoint;
+    const soft = clampToMap(now.x, now.y, cols, rows, mapMargin, projection);
+    if (soft.inside) return;
+    this.velocity.set(0, 0);
+    this.camera.centerOn(approach(now.x, soft.x, dt, boundsTau), approach(now.y, soft.y, dt, boundsTau));
+  }
+
+  // ── Arrastre y pinch ────────────────────────────────────────────────
+
   private onPointerDown(pointer: Phaser.Input.Pointer): void {
-    if (pointer.downElement !== this.scene.game.canvas) return;
+    if (this.locked || pointer.downElement !== this.scene.game.canvas) return;
     this.dragged = false;
     this.velocity.set(0, 0);
     if (this.isPinching()) {
@@ -113,6 +232,7 @@ export class CameraController {
   }
 
   private onPointerMove(pointer: Phaser.Input.Pointer): void {
+    if (this.locked) return;
     if (this.isPinching()) {
       if (!this.pinch) this.startPinch();
       this.movePinch();
@@ -126,6 +246,7 @@ export class CameraController {
     }
     if (!this.dragged && Phaser.Math.Distance.Between(this.dragStart.x, this.dragStart.y, pointer.x, pointer.y) < dragThreshold) return;
     this.dragged = true;
+    this.anchor = null;
     const dx = pointer.x - this.lastDrag.x;
     const dy = pointer.y - this.lastDrag.y;
     const dt = Math.max(1, pointer.time - this.lastDrag.t) / 1000;
@@ -146,12 +267,6 @@ export class CameraController {
     this.velocity.limit(2400);
   }
 
-  private onWheel(_pointer: Phaser.Input.Pointer, _objects: unknown, _dx: number, dy: number): void {
-    const index = zoomLevels.indexOf(nearestZoomLevel(this.targetZoom));
-    const next = clamp(index + (dy > 0 ? -1 : 1), 0, zoomLevels.length - 1);
-    this.targetZoom = zoomLevels[next];
-  }
-
   /** Mouse cerca del borde del canvas (y no sobre el HUD): la cámara se desliza hacia ese lado. */
   private edgeScroll(): { x: number; y: number } {
     const pointer = this.scene.input.activePointer;
@@ -165,6 +280,7 @@ export class CameraController {
   private startPinch(): void {
     this.dragStart = null;
     this.lastDrag = null;
+    this.anchor = null;
     this.velocity.set(0, 0);
     this.camera.panEffect.reset();
     const { distance, mid } = this.fingers();
@@ -179,7 +295,8 @@ export class CameraController {
     const zoom = this.camera.zoom;
     const anchorX = worldAt(this.camera.scrollX, this.pinch.mid.x, width, zoom);
     const anchorY = worldAt(this.camera.scrollY, this.pinch.mid.y, height, zoom);
-    const next = clampZoom(zoom * (Math.max(1, distance) / this.pinch.distance));
+    const max = zoomLevels[zoomLevels.length - 1];
+    const next = clamp(zoom * (Math.max(1, distance) / this.pinch.distance), this.minZoom * 0.85, max);
     this.camera.setZoom(next);
     this.camera.setScroll(scrollToKeep(anchorX, mid.x, width, next), scrollToKeep(anchorY, mid.y, height, next));
     this.targetZoom = next;
@@ -188,10 +305,12 @@ export class CameraController {
     this.dragged = true;
   }
 
-  /** Al soltar se acomoda a un zoom entero; el dedo que queda sigue arrastrando el mapa. */
+  /** Al soltar se acomoda (suave, sobre los dedos) a un zoom entero; el dedo que queda sigue arrastrando. */
   private endPinch(): void {
     if (!this.pinch) return;
-    this.targetZoom = settleZoomAfterPinch(this.pinch.startZoom, this.camera.zoom);
+    const mid = this.pinch.mid;
+    this.targetZoom = Math.max(this.minZoom, settleZoomAfterPinch(this.pinch.startZoom, this.camera.zoom));
+    this.anchor = this.anchorAt(mid);
     this.pinch = null;
     this.velocity.set(0, 0);
     const input = this.scene.input;

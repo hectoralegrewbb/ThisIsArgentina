@@ -19,6 +19,7 @@ const pointerHelp: Array<[string, string]> = [
   ['M A D G P R B S', 'órdenes; Q W E habilidades; T mejoras'],
   ['Ctrl+1..9 / 1..9', 'arma y llama grupos'],
   ['Flechas / borde', 'mueven la cámara; Esc pausa'],
+  ['Rueda · + / -', 'acercan o alejan hacia donde apunta el mouse'],
   ['Punto (.)', 'elige las tropas quietas; el rojo del minimapa marca dónde te atacan'],
 ];
 
