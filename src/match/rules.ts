@@ -16,6 +16,8 @@ export const matchRules = {
   commandCenterTurret: { dmg: 10, range: 4 },
   queueLimit: 5,
   structureCost: 100,
+  /** Edificios por bando a la vez (en obra o en pie). */
+  maxStructures: 3,
 } as const;
 
 /** Efecto económico o de apoyo del edificio de cada facción (GDD, tabla de estructuras). */

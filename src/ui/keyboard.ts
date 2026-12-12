@@ -20,7 +20,8 @@ function pressFeedback(key: string): void {
  * Atajos de PC estilo RTS:
  * Q/W/E habilidades · U/I/O producir · C construir · M A D G P B S órdenes · Ctrl o Shift + 1..9 arma grupo,
  * 1..9 lo llama (dos veces centra) · Ctrl+A todo el ejército · Esc cancela o suelta
- * · T abre la tienda de mejoras · Espacio centra · H oculta el HUD · flechas mueven la cámara (las maneja Phaser).
+ * · T abre la tienda de mejoras · R repara · Espacio centra · H oculta el HUD · Esc o Pausa pausan
+ * · flechas mueven la cámara (las maneja Phaser). En pausa solo responden Esc y Pausa.
  */
 export function bindKeyboard(actions: GameActions, store: Store<GameState>): () => void {
   const onKey = (event: KeyboardEvent): void => {
@@ -28,6 +29,15 @@ export function bindKeyboard(actions: GameActions, store: Store<GameState>): () 
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
     const command = event.ctrlKey || event.metaKey;
+    const state = store.getState();
+    if (event.code === 'Pause') {
+      actions.togglePause();
+      return;
+    }
+    if (state.paused) {
+      if (event.key === 'Escape') actions.togglePause(false);
+      return;
+    }
 
     const digit = /^Digit([1-9])$/.exec(event.code);
     if (digit) {
@@ -83,9 +93,11 @@ export function bindKeyboard(actions: GameActions, store: Store<GameState>): () 
         actions.toggleShop();
         break;
       case 'escape':
-        if (store.getState().shopOpen) actions.toggleShop(false);
-        else if (store.getState().pendingOrder) actions.cancelOrder();
-        else actions.deselect();
+        if (state.placing) actions.cancelPlacement();
+        else if (state.shopOpen) actions.toggleShop(false);
+        else if (state.pendingOrder) actions.cancelOrder();
+        else if (state.selection.length) actions.deselect();
+        else actions.togglePause(true);
         break;
       default:
         break;

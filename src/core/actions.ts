@@ -4,6 +4,7 @@ import { matchRules, type Difficulty } from '../match/rules';
 import { offerFor, roman, shopBonuses, upgradeById, type UpgradeId } from '../match/shop';
 import type { CombatRole } from '../units/battleSim';
 import type { EventBus, GameEvents } from './events';
+import { GameClock } from './gameClock';
 import {
   applyAbilityCast,
   applyControlledPoints,
@@ -11,10 +12,12 @@ import {
   applySpend,
   commandable,
   createInitialState,
+  inMatch,
   isPlaying,
   priceOf,
   sameSelectionIds,
   type GameState,
+  type PlacementSnapshot,
   type SelectedUnit,
   type Team,
 } from './gameState';
@@ -31,8 +34,13 @@ export class GameActions {
     private readonly store: Store<GameState>,
     private readonly events: EventBus<GameEvents>,
     private readonly haptics: Haptics,
-    private readonly clock: () => number = () => performance.now(),
+    private readonly clock: GameClock = new GameClock(),
   ) {}
+
+  /** Reloj de partida (se frena con la pausa). */
+  now(): number {
+    return this.clock.now();
+  }
 
   gainResources(influence: number, worldX = 0, worldY = 0): void {
     const before = this.store.getState();
@@ -61,7 +69,7 @@ export class GameActions {
     const state = this.store.getState();
     const ability = getFaction(state.factionId).abilities[slot];
     if (!ability || !isPlaying(state)) return false;
-    const patch = applyAbilityCast(state, ability, slot, this.clock());
+    const patch = applyAbilityCast(state, ability, slot, this.clock.now());
     if (!patch) {
       this.deny(state.level < ability.level ? `Se desbloquea en nivel ${ability.level}` : 'Todavía se está recargando');
       return false;
@@ -97,32 +105,83 @@ export class GameActions {
     return true;
   }
 
-  /** Paga el edificio de facción; la escena lo levanta en el próximo lugar libre. */
+  /** Botón o tecla de construir: entra (o sale) del modo para elegir dónde levantarlo. */
   buildStructure(): boolean {
     const state = this.store.getState();
     if (!isPlaying(state)) return false;
+    if (state.placing) {
+      this.cancelPlacement();
+      return true;
+    }
     const structure = getFaction(state.factionId).units.structure;
     if (state.production.buildSlotsFree <= 0) {
-      this.deny('No queda lugar para construir');
+      this.deny('Llegaste al máximo de edificios');
       return false;
     }
+    const cost = priceOf(state, structure.cost);
+    if (state.influence < cost) {
+      this.deny(`Necesitás ${cost} de Influencia`);
+      return false;
+    }
+    this.store.setState({ placing: { buildingId: 'structure', hasSpot: false, valid: false, problem: null }, pendingOrder: null, shopOpen: false });
+    this.haptics.play('tap');
+    return true;
+  }
+
+  /** La escena cuenta qué marca el fantasma del edificio. */
+  setPlacementPreview(preview: Omit<PlacementSnapshot, 'buildingId'>): void {
+    const placing = this.store.getState().placing;
+    if (!placing) return;
+    if (placing.hasSpot === preview.hasSpot && placing.valid === preview.valid && placing.problem === preview.problem) return;
+    this.store.setState({ placing: { ...placing, ...preview } });
+  }
+
+  /** Paga y manda levantar el edificio en la casilla elegida (la escena ya validó el lugar). */
+  confirmPlacement(col: number, row: number): boolean {
+    const state = this.store.getState();
+    if (!isPlaying(state) || !state.placing) return false;
+    const structure = getFaction(state.factionId).units.structure;
     const cost = priceOf(state, structure.cost);
     const patch = applySpend(state, cost);
     if (!patch) {
       this.deny(`Necesitás ${cost} de Influencia`);
       return false;
     }
-    this.store.setState({ ...patch, production: { ...state.production, buildSlotsFree: state.production.buildSlotsFree - 1 } });
+    const buildingId = state.placing.buildingId;
+    this.store.setState({ ...patch, placing: null, production: { ...state.production, buildSlotsFree: state.production.buildSlotsFree - 1 } });
     this.haptics.play('confirm');
-    this.events.emit('buildRequested');
+    this.events.emit('buildRequested', { buildingId, col, row });
     return true;
+  }
+
+  /** Botón "Colocar aquí" del HUD táctil. */
+  requestPlacementConfirm(): void {
+    if (this.store.getState().placing) this.events.emit('placementConfirm');
+  }
+
+  cancelPlacement(): void {
+    if (!this.store.getState().placing) return;
+    this.store.setState({ placing: null });
+    this.haptics.play('tap');
+  }
+
+  /** Pausa o reanuda (solo con la partida en curso). */
+  togglePause(force?: boolean): void {
+    const state = this.store.getState();
+    const paused = force ?? !state.paused;
+    if (paused === state.paused || !inMatch(state)) return;
+    if (paused) this.clock.pause();
+    else this.clock.resume();
+    this.store.setState({ paused, pendingOrder: null, shopOpen: false, placing: null });
+    this.haptics.play(paused ? 'tap' : 'confirm');
+    this.events.emit('pauseChanged', { paused });
   }
 
   /** Cierra la partida una sola vez (victoria o derrota). */
   endMatch(phase: 'won' | 'lost', reason: 'base' | 'objective'): void {
     const state = this.store.getState();
     if (!isPlaying(state)) return;
-    this.store.setState({ match: { ...state.match, phase, reason }, selection: [], pendingOrder: null });
+    this.store.setState({ match: { ...state.match, phase, reason }, selection: [], pendingOrder: null, placing: null });
     this.haptics.play(phase === 'won' ? 'victory' : 'defeat');
     this.events.emit('matchEnded', { phase, reason });
   }
@@ -147,6 +206,7 @@ export class GameActions {
   /** La escena escucha `rematch` y se reinicia leyendo las facciones del store. */
   private begin(factionId: FactionId, enemyFactionId: FactionId, difficulty: Difficulty): void {
     const state = this.store.getState();
+    this.clock.resume();
     this.store.setState({ ...createInitialState(factionId, state.preferences, { difficulty, enemyFactionId }), hudCollapsed: state.hudCollapsed });
     this.haptics.play('confirm');
     this.events.emit('rematch', { difficulty });
@@ -180,7 +240,8 @@ export class GameActions {
 
   /** Vuelve a la pantalla de elección de facción. */
   openSetup(): void {
-    this.store.setState((state) => ({ match: { ...state.match, phase: 'setup' } }));
+    this.clock.resume();
+    this.store.setState((state) => ({ match: { ...state.match, phase: 'setup' }, paused: false, placing: null }));
     this.tapFeedback();
   }
 
@@ -225,13 +286,14 @@ export class GameActions {
   /** Botón u atajo de orden: las de destino esperan un toque en el mapa, el resto sale ya. */
   requestOrder(kind: OrderKind): boolean {
     const state = this.store.getState();
+    if (!isPlaying(state)) return false;
     if (!commandable(state).length) {
       this.deny('Seleccioná tropas primero');
       return false;
     }
     if (needsTarget(kind)) {
       const pendingOrder = state.pendingOrder === kind ? null : kind;
-      this.store.setState({ pendingOrder });
+      this.store.setState({ pendingOrder, placing: null });
       this.haptics.play('tap');
       return true;
     }

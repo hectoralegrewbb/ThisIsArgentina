@@ -82,7 +82,7 @@ test.describe('HUD responsive', () => {
     await hud.locator('.action--all').click();
     const card = hud.locator('.commandCard');
     await expect(card).toBeVisible();
-    await expect(card.locator('.order')).toHaveCount(7);
+    await expect(card.locator('.order')).toHaveCount(8);
     await expect(hud.locator('.unitPanel__title')).toContainText('unidades');
 
     const problems = await page.evaluate(() =>
@@ -222,6 +222,71 @@ test.describe('HUD responsive', () => {
     const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
     expect(state).toMatchObject({ factionId: 'zurdos', enemyFactionId: 'k', match: { phase: 'playing', difficulty: 'easy' } });
     await expect(page.locator('#hud .ability')).toHaveCount(3);
+    expect(errors).toEqual([]);
+  });
+
+  test('pausa: congela, muestra el menú y vuelve', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+
+    type Tia = { getState(): { paused: boolean } };
+    const paused = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState().paused);
+    await page.locator('#hud .iconButton--pause').click();
+    const menu = page.locator('.pauseMenu');
+    await expect(menu).toBeVisible();
+    await expect.poll(paused).toBe(true);
+    await page.waitForTimeout(400);
+    const problems = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('.pauseMenu button, .pauseMenu__card'))
+        .filter((el) => el.offsetParent !== null)
+        .map((el) => ({ label: el.textContent?.trim() ?? el.className, rect: el.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.height < 44 || rect.left < -1 || rect.right > window.innerWidth + 1 || rect.top < -1 || rect.bottom > window.innerHeight + 1)
+        .map(({ label, rect }) => `${label}: ${Math.round(rect.left)},${Math.round(rect.top)} ${Math.round(rect.width)}x${Math.round(rect.height)}`),
+    );
+    expect(problems).toEqual([]);
+    await testInfo.attach(`pause-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    await menu.locator('.pauseOption--resume').click();
+    await expect(menu).toBeHidden();
+    await expect.poll(paused).toBe(false);
+    expect(errors).toEqual([]);
+  });
+
+  test('construir: elige lugar, cancela sin gastar y después levanta el edificio', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+
+    type Tia = { getState(): { influence: number; placing: unknown; production: { buildSlotsFree: number } }; gain(amount: number): void; placeAnywhere(): void };
+    const state = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
+    await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.gain(400));
+    const hud = page.locator('#hud');
+    const openBuild = async (): Promise<void> => {
+      await hud.locator('.action--primary').click();
+      await hud.locator('.trayOption[data-key="C"]').click();
+    };
+    await openBuild();
+    const bar = page.locator('.placementBar');
+    await expect(bar).toBeVisible();
+    const before = (await state()).influence;
+    await testInfo.attach(`placing-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    await bar.locator('.placementBar__cancel').click();
+    await expect(bar).toBeHidden();
+    // La Influencia sube sola con el tiempo: cancelar no debe restar nada.
+    expect((await state()).influence).toBeGreaterThanOrEqual(before);
+
+    await openBuild();
+    await expect(bar).toBeVisible();
+    const free = (await state()).production.buildSlotsFree;
+    const beforeBuild = (await state()).influence;
+    await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.placeAnywhere());
+    await expect(bar).toBeHidden();
+    await expect.poll(async () => (await state()).production.buildSlotsFree).toBe(free - 1);
+    expect((await state()).influence).toBeLessThan(beforeBuild);
     expect(errors).toEqual([]);
   });
 });

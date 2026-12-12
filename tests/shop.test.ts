@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GameActions } from '../src/core/actions';
+import { GameClock } from '../src/core/gameClock';
 import { createGameEvents } from '../src/core/events';
 import { createInitialState } from '../src/core/gameState';
 import { createHaptics } from '../src/core/haptics';
@@ -37,7 +38,7 @@ describe('tienda: compra del jugador', () => {
   const setup = () => {
     const store = createStore(createInitialState('peronismo', prefs));
     const events = createGameEvents();
-    const actions = new GameActions(store, events, createHaptics({ vibrate: vi.fn(() => true) }), () => 0);
+    const actions = new GameActions(store, events, createHaptics({ vibrate: vi.fn(() => true) }), new GameClock(() => 0));
     return { store, events, actions };
   };
 

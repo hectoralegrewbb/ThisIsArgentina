@@ -10,8 +10,12 @@ export interface GameEvents {
   levelUp: { level: number; abilityName: string };
   /** Se pagó y entró a la cola del Centro de Mando. */
   productionQueued: { role: CombatRole };
-  /** Se pagó el edificio de facción: la escena elige el lugar y arranca la obra. */
-  buildRequested: undefined;
+  /** Se pagó un edificio en un lugar elegido: la escena arranca la obra ahí. */
+  buildRequested: { buildingId: string; col: number; row: number };
+  /** Botón "Colocar aquí" del HUD (táctil): la escena confirma el lugar marcado. */
+  placementConfirm: undefined;
+  /** Se entró o salió de la pausa. */
+  pauseChanged: { paused: boolean };
   resourceGain: { influence: number; worldX: number; worldY: number };
   denied: { reason: string };
   centerCamera: undefined;

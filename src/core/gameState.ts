@@ -56,11 +56,23 @@ export interface MatchSnapshot {
   stats: MatchStats;
 }
 
+/** Modo colocación: el jugador elige dónde levantar un edificio. */
+export interface PlacementSnapshot {
+  /** Qué se va a construir (hoy: el edificio de facción). */
+  buildingId: string;
+  /** ¿Hay un lugar marcado en el mapa? */
+  hasSpot: boolean;
+  /** ¿El lugar marcado sirve? */
+  valid: boolean;
+  /** Por qué no sirve, en palabras. */
+  problem: string | null;
+}
+
 export interface ProductionSnapshot {
   queue: CombatRole[];
   /** 0..1 de la primera de la cola. */
   progress: number;
-  /** Lugares libres para levantar el edificio de facción. */
+  /** Cuántos edificios más se pueden levantar (máximo por partida menos los que hay). */
   buildSlotsFree: number;
   /** Frenada por una Huelga o un Sabotaje rival. */
   paused: boolean;
@@ -92,6 +104,10 @@ export interface GameState {
   upgrades: OwnedUpgrades;
   /** Panel de la tienda abierto. */
   shopOpen: boolean;
+  /** Partida en pausa (el mundo, la IA y las recargas se congelan). */
+  paused: boolean;
+  /** Eligiendo dónde construir (null = no). */
+  placing: PlacementSnapshot | null;
 }
 
 export const emptyStats = (): MatchStats => ({ kills: 0, losses: 0, produced: 0, captured: 0, built: 0, destroyed: 0 });
@@ -133,13 +149,19 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     costScale: 1,
     upgrades: noUpgrades(),
     shopOpen: false,
+    paused: false,
+    placing: null,
   };
 }
 
 /** Lo que cuesta hoy algo de lista, con el descuento que haya. */
 export const priceOf = (state: GameState, cost: number): number => Math.round(cost * state.costScale);
 
-export const isPlaying = (state: GameState): boolean => state.match.phase === 'playing';
+/** En partida (aunque esté en pausa). */
+export const inMatch = (state: GameState): boolean => state.match.phase === 'playing';
+
+/** En partida y corriendo: lo único que deja producir, ordenar y avanzar el mundo. */
+export const isPlaying = (state: GameState): boolean => inMatch(state) && !state.paused;
 
 /** Unidades propias seleccionadas (las únicas que reciben órdenes). */
 export const commandable = (state: GameState): SelectedUnit[] =>

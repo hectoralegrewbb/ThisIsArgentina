@@ -19,6 +19,7 @@ import type { WorldFx } from '../world/worldFx';
 import { AbilityRuntime } from './abilityRuntime';
 import { stepCapture, stepObjective, type CaptureState, type ObjectiveState, type Presence } from './capture';
 import { EnemyAi, type AiCommand, type AiWorld } from './enemyAi';
+import { footprintAt, pickSpot, placementProblem, type PlacementWorld } from './placement';
 import { ProductionQueue } from './productionQueue';
 import { noUpgrades, offerFor, roman, shopBonuses, upgradeById, type OwnedUpgrades, type UpgradeId } from './shop';
 import { difficulties, incomePerSecond, levelUpgrades, matchRules, structureTraits, type DifficultyProfile } from './rules';
@@ -39,16 +40,16 @@ export interface MatchDirectorDeps {
   focus(team: Team): GridPoint;
 }
 
-interface BuildSlot {
+interface BuildSite {
   footprint: Footprint;
-  structureId: string | null;
+  structureId: string;
   /** 0..1 mientras está en obra; 1 terminado. */
   progress: number;
 }
 
 interface Side {
   queue: ProductionQueue;
-  slots: BuildSlot[];
+  builds: BuildSite[];
   baseId: string;
   /** Solo el rival: la Influencia del jugador vive en el store. */
   wallet: number;
@@ -113,7 +114,7 @@ export class MatchDirector {
       });
       return {
         queue: new ProductionQueue(),
-        slots: layout.buildSlots[team].map((footprint) => ({ footprint, structureId: null, progress: 0 })),
+        builds: [],
         baseId: base.unitId,
         wallet: matchRules.startingInfluence,
         earned: 0,
@@ -139,7 +140,7 @@ export class MatchDirector {
     });
     this.unsubs.push(
       deps.events.on('productionQueued', ({ role }) => this.sides.player.queue.enqueue(role, factions.player.units[role].buildTime)),
-      deps.events.on('buildRequested', () => this.startBuilding('player')),
+      deps.events.on('buildRequested', ({ col, row }) => this.startBuilding('player', footprintAt({ col, row }))),
       deps.events.on('abilityCast', ({ abilityId }) => this.abilities.cast('player', abilityId)),
       deps.events.on('upgradeBought', () => {
         this.sides.player.upgrades = { ...deps.store.getState().upgrades };
@@ -262,7 +263,7 @@ export class MatchDirector {
 
   private structuresOf(team: Team): Array<{ id: string; isBase: boolean }> {
     const side = this.sides[team];
-    return [{ id: side.baseId, isBase: true }, ...side.slots.filter((slot) => slot.structureId && slot.progress >= 1).map((slot) => ({ id: slot.structureId!, isBase: false }))];
+    return [{ id: side.baseId, isBase: true }, ...side.builds.filter((site) => site.progress >= 1).map((site) => ({ id: site.structureId, isBase: false }))];
   }
 
   // ── Economía ───────────────────────────────────────────────────────
@@ -274,9 +275,9 @@ export class MatchDirector {
   private workingStructures(team: Team): Array<{ owner: Team }> {
     const working: Array<{ owner: Team }> = [];
     (['player', 'enemy'] as const).forEach((owner) =>
-      this.sides[owner].slots.forEach((slot) => {
-        if (!slot.structureId || slot.progress < 1) return;
-        const unit = this.deps.army.simUnit(slot.structureId);
+      this.sides[owner].builds.forEach((site) => {
+        if (site.progress < 1) return;
+        const unit = this.deps.army.simUnit(site.structureId);
         if (unit && unit.team === team && unit.disabled <= 0) working.push({ owner });
       }),
     );
@@ -340,27 +341,39 @@ export class MatchDirector {
   // ── Obras ──────────────────────────────────────────────────────────
 
   private freeSlots(team: Team): number {
-    return this.sides[team].slots.filter((slot) => !slot.structureId).length;
+    return Math.max(0, matchRules.maxStructures - this.sides[team].builds.length);
   }
 
-  private startBuilding(team: Team): boolean {
-    const slot = this.sides[team].slots.find((candidate) => !candidate.structureId);
-    if (!slot) return false;
+  /** Lo que hace falta para validar un lugar de obra (jugador e IA usan las mismas reglas). */
+  placementWorld(team: Team): PlacementWorld {
+    const { layout } = this.deps;
+    const base = layout.bases[team];
+    return {
+      nav: layout.nav,
+      team,
+      base: { col: base.col + base.w / 2, row: base.row + base.d / 2 },
+      structures: this.sides[team].builds.map(({ footprint }) => ({ col: footprint.col + footprint.w / 2, row: footprint.row + footprint.d / 2 })),
+      left: this.freeSlots(team),
+      keepClear: this.deps.points.map((point) => ({ col: point.col + 0.5, row: point.row + 0.5 })),
+    };
+  }
+
+  private startBuilding(team: Team, footprint: Footprint): boolean {
+    if (placementProblem(this.placementWorld(team), footprint)) return false;
     const { army, factions, layout, fx, teamColors } = this.deps;
     const faction = factions[team];
     const traits = structureTraits[faction.id];
     const view = army.addStructure({
       team,
       def: faction.units.structure,
-      footprint: slot.footprint,
+      footprint,
       textureKey: textureKeys.outpost(faction.id),
       progress: 0,
       heal: traits.healPerSecond ? { perSecond: traits.healPerSecond, radius: traits.healRadius } : null,
       tag: 'obra',
     });
-    slot.structureId = view.unitId;
-    slot.progress = 0;
-    setBlocked(layout.nav, slot.footprint.col, slot.footprint.row, true);
+    this.sides[team].builds.push({ footprint, structureId: view.unitId, progress: 0 });
+    setBlocked(layout.nav, footprint.col, footprint.row, true);
     fx.puff(view.x, view.y, 0xd8c8a8, 1.4);
     fx.burst(view.x, view.y - 10, [0xd4a83a, 0xffffff, teamColors[team]], 10, 'softDot');
     if (team === 'player') this.pushSnapshot();
@@ -369,13 +382,13 @@ export class MatchDirector {
 
   private stepConstruction(team: Team, dt: number): void {
     const buildTime = this.deps.factions[team].units.structure.buildTime;
-    this.sides[team].slots.forEach((slot) => {
-      if (!slot.structureId || slot.progress >= 1) return;
-      const delta = Math.min(1 - slot.progress, dt / buildTime);
-      slot.progress += delta;
-      this.deps.army.advanceConstruction(slot.structureId, slot.progress, delta);
-      if (slot.progress < 1) return;
-      const done = this.deps.army.get(slot.structureId);
+    this.sides[team].builds.forEach((site) => {
+      if (site.progress >= 1) return;
+      const delta = Math.min(1 - site.progress, dt / buildTime);
+      site.progress += delta;
+      this.deps.army.advanceConstruction(site.structureId, site.progress, delta);
+      if (site.progress < 1) return;
+      const done = this.deps.army.get(site.structureId);
       if (done) this.deps.fx.sparkle(done.x, done.y - 40, 0xffe7a3, 1.6);
       if (team === 'player') {
         this.stats.built += 1;
@@ -391,12 +404,12 @@ export class MatchDirector {
       return;
     }
     // Un edificio privatizado muere con el color prestado: el lugar es de su dueño original.
-    const team: Team = this.sides.player.slots.some((slot) => slot.structureId === id) ? 'player' : 'enemy';
-    const slot = this.sides[team].slots.find((candidate) => candidate.structureId === id);
-    if (!slot) return;
-    slot.structureId = null;
-    slot.progress = 0;
-    setBlocked(this.deps.layout.nav, slot.footprint.col, slot.footprint.row, false);
+    const team: Team = this.sides.player.builds.some((site) => site.structureId === id) ? 'player' : 'enemy';
+    const builds = this.sides[team].builds;
+    const index = builds.findIndex((candidate) => candidate.structureId === id);
+    if (index < 0) return;
+    const [site] = builds.splice(index, 1);
+    setBlocked(this.deps.layout.nav, site.footprint.col, site.footprint.row, false);
     const name = this.deps.factions[team].units.structure.name;
     if (team === 'enemy') {
       this.stats.destroyed += 1;
@@ -468,7 +481,7 @@ export class MatchDirector {
       costs: { melee: Math.round(faction.units.melee.cost * this.abilities.costScale('enemy')), ranged: Math.round(faction.units.ranged.cost * this.abilities.costScale('enemy')), tank: Math.round(faction.units.tank.cost * this.abilities.costScale('enemy')) },
       structureCost: faction.units.structure.cost,
       canBuild: this.freeSlots('enemy') > 0,
-      structures: side.slots.filter((slot) => slot.structureId).length,
+      structures: side.builds.length,
       units: enemyUnits.map((unit) => ({ id: unit.id, role: unit.role as CombatRole, pos: unit.pos, idle: this.deps.army.isIdle(unit.id) })),
       foes: units.filter((unit) => unit.team === 'player' && !unit.isStatic).map((unit) => unit.pos),
       points: this.deps.points.map((point, index) => ({ pos: { col: point.col + 0.5, row: point.row + 0.5 }, owner: this.captures[index].owner })),
@@ -504,7 +517,8 @@ export class MatchDirector {
     }
     if (command.type === 'build') {
       if (side.wallet < faction.units.structure.cost) return;
-      if (this.startBuilding('enemy')) side.wallet -= faction.units.structure.cost;
+      const spot = pickSpot(this.placementWorld('enemy'), this.deps.layout.buildSlots.enemy, this.deps.layout.rally.enemy);
+      if (spot && this.startBuilding('enemy', spot)) side.wallet -= faction.units.structure.cost;
       return;
     }
     const target = command.reason === 'wave' && distance(command.point, this.deps.layout.rally.player) < 1 ? this.sides.player.baseId : null;

@@ -12,18 +12,16 @@ export function createResourceBar(ctx: HudContext): HudComponent {
   const levelRing = h('div', { class: 'levelRing', role: 'img', 'aria-label': 'Nivel de facción 0' }, [levelNumber]);
   const levelHint = h('span', { class: 'levelHint', text: '' });
 
-  const resource = (icon: PixelIcon, label: string, value: HTMLElement, modifier: string): HTMLElement =>
-    h('div', { class: `resource resource--${modifier}`, title: label }, [
+  const resource = (icon: PixelIcon, label: string, short: string, tip: string, value: HTMLElement, modifier: string): HTMLElement =>
+    h('div', { class: `resource resource--${modifier}`, 'data-tip-title': label, 'data-tip': tip }, [
       h('span', { class: 'resource__icon', 'aria-hidden': 'true' }, [pixelIcon(icon)]),
       h('span', { class: 'srOnly', text: label }),
-      value,
+      h('span', { class: 'resource__body' }, [h('span', { class: 'resource__label', 'aria-hidden': 'true', text: short }), value]),
     ]);
 
-  const hapticsButton = h('button', { class: 'iconButton', type: 'button', 'aria-pressed': 'true', 'aria-label': 'Vibración' }, [
-    pixelIcon('vibrate'),
-  ]);
-  attachRipple(hapticsButton);
-  hapticsButton.addEventListener('click', () => ctx.actions.setHapticsEnabled(!ctx.store.getState().preferences.haptics));
+  const pauseButton = h('button', { class: 'iconButton iconButton--pause', type: 'button', 'aria-label': 'Pausa (Esc)', 'data-tip': 'Pausa, controles y vibración (Esc)' }, [pixelIcon('pause')]);
+  attachRipple(pauseButton);
+  pauseButton.addEventListener('click', () => ctx.actions.togglePause(true));
 
   const factionChip = h('div', { class: 'factionChip' }, [
     h('span', { class: 'factionChip__dot', 'aria-hidden': 'true' }),
@@ -32,11 +30,11 @@ export function createResourceBar(ctx: HudContext): HudComponent {
 
   const el = h('header', { class: 'hud__top resourceBar', 'aria-label': 'Recursos' }, [
     factionChip,
-    resource('influence', 'Influencia', influence, 'influence'),
-    resource('flag', 'Puntos estratégicos', points, 'points'),
-    resource('population', 'Población', population, 'population'),
-    h('div', { class: 'levelBox' }, [levelRing, levelHint]),
-    hapticsButton,
+    resource('influence', 'Influencia', 'Influencia', 'Se gana con puntos tomados, edificios y bajas rivales. Se gasta en tropas, edificios y mejoras.', influence, 'influence'),
+    resource('flag', 'Puntos estratégicos', 'Puntos', 'Banderas tomadas. Con 2 se puede subir de nivel.', points, 'points'),
+    resource('population', 'Población', 'Tropas', 'Tropas en juego sobre el máximo (las mejoras suben el máximo).', population, 'population'),
+    h('div', { class: 'levelBox', 'data-tip-title': 'Nivel de facción', 'data-tip': 'Cada nivel desbloquea una habilidad y mejora tus tropas. Pide Influencia ganada y 2 puntos tomados.' }, [levelRing, levelHint]),
+    pauseButton,
   ]);
 
   const render = (): void => {
@@ -48,9 +46,9 @@ export function createResourceBar(ctx: HudContext): HudComponent {
     levelNumber.textContent = String(progress.level);
     levelRing.setAttribute('aria-label', `Nivel de facción ${progress.level} de ${maxLevel}`);
     const needsPoints = progress.nextThreshold !== null && state.influenceTotal >= progress.nextThreshold && state.controlledPoints < requiredStrategicPoints;
-    levelHint.textContent = progress.nextThreshold === null ? 'Nivel máximo' : needsPoints ? `Tomá ${requiredStrategicPoints} puntos` : `${state.influenceTotal}/${progress.nextThreshold}`;
+    levelHint.textContent =
+      progress.nextThreshold === null ? 'Nivel máximo' : needsPoints ? `Nivel ${progress.level + 1}: tomá ${requiredStrategicPoints} puntos` : `Nivel ${progress.level + 1}: ${state.influenceTotal}/${progress.nextThreshold}`;
     levelRing.classList.toggle('is-waiting', needsPoints);
-    hapticsButton.setAttribute('aria-pressed', String(state.preferences.haptics));
   };
 
   const unsubs = [

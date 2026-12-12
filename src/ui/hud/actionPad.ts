@@ -43,7 +43,7 @@ export function createActionPad(ctx: HudContext): HudComponent {
 
   const trayButtons = options.map((option) => {
     const costText = h('span', { text: String(option.def.cost) });
-    const button = h('button', { class: 'trayOption', type: 'button', 'data-key': option.key, 'aria-label': `${option.def.name}, ${option.def.cost} de Influencia`, title: `${option.def.name} (${option.key})` }, [
+    const button = h('button', { class: 'trayOption', type: 'button', 'data-key': option.key, 'aria-label': `${option.def.name}, ${option.def.cost} de Influencia`, 'data-tip-title': `${option.def.name} (${option.key})`, 'data-tip': option.def.role === 'structure' ? `${option.def.passive} Elegís dónde levantarlo, cerca de tu base.` : `Vida ${option.def.hp} · Daño ${option.def.dmg}. ${option.def.passive}` }, [
       h('span', { class: 'trayOption__icon', 'aria-hidden': 'true' }, [pixelIcon(option.icon)]),
       h('span', { class: 'trayOption__name', text: option.def.name }),
       h('span', { class: 'trayOption__cost', 'aria-hidden': 'true' }, [pixelIcon('influence'), costText]),
@@ -56,7 +56,7 @@ export function createActionPad(ctx: HudContext): HudComponent {
   const tray = h('div', { class: 'productionTray', id: 'productionTray', role: 'menu', 'aria-label': 'Producir', hidden: true }, trayButtons.map(({ button }) => button));
 
   const queueCount = h('span', { class: 'action__badge action__badge--queue', 'aria-hidden': 'true', hidden: true });
-  const produce = h('button', { class: 'action action--primary', type: 'button', 'data-key': 'U', 'aria-label': 'Producir', 'aria-expanded': 'false', 'aria-controls': 'productionTray', title: 'Producir (U · I · O · C)' }, [
+  const produce = h('button', { class: 'action action--primary', type: 'button', 'data-key': 'U', 'aria-label': 'Producir', 'aria-expanded': 'false', 'aria-controls': 'productionTray', 'data-tip-title': 'Producir (U · I · O · C)', 'data-tip': 'Tropas y edificio de tu facción. Se pagan con Influencia.' }, [
     h('span', { class: 'action__icon', 'aria-hidden': 'true' }, [pixelIcon('produce')]),
     h('span', { class: 'action__label', text: 'Producir' }),
     queueCount,
@@ -65,7 +65,7 @@ export function createActionPad(ctx: HudContext): HudComponent {
   attachRipple(produce);
 
   const plain = (icon: PixelIcon, label: string, key: string, onPress: () => void, modifier = ''): HTMLButtonElement => {
-    const button = h('button', { class: `action ${modifier}`, type: 'button', 'data-key': key, 'aria-label': label, title: `${label} (${key})` }, [
+    const button = h('button', { class: `action ${modifier}`, type: 'button', 'data-key': key, 'aria-label': label, 'data-tip': `${label} (${key})` }, [
       h('span', { class: 'action__icon', 'aria-hidden': 'true' }, [pixelIcon(icon)]),
       h('span', { class: 'action__label', text: label }),
       h('kbd', { class: 'action__key', 'aria-hidden': 'true', text: key }),
@@ -128,6 +128,7 @@ export function createActionPad(ctx: HudContext): HudComponent {
     ctx.store.subscribe(render),
     ctx.events.on('productionQueued', () => replayClass(queueCount, 'is-bumped')),
     ctx.store.select((s) => s.match.phase, (phase) => phase !== 'playing' && setOpen(false)),
+    ctx.store.select((s) => s.placing !== null || s.paused, (busy) => busy && setOpen(false)),
   ];
   render(ctx.store.getState());
 

@@ -6,17 +6,20 @@ import { assignGroup, boxSelection, clickSelection, pruneGroups, type ControlGro
 import type { Store } from '../core/store';
 import { getFaction, type FactionDef } from '../factions';
 import { hexToNumber } from '../factions/types';
-import { buildLayout, type MapLayout } from '../maps/layout';
+import { buildLayout, type Footprint, type MapLayout } from '../maps/layout';
 import type { GridPoint, MapDef } from '../maps/types';
 import { MatchDirector } from '../match/matchDirector';
+import { footprintAt, placementProblem, problemText, validCells } from '../match/placement';
 import type { CombatRole } from '../units/battleSim';
 import type { OrderKind } from '../units/orders';
 import { Army, type ArmyDeath } from '../world/army';
 import { CameraController } from '../world/cameraController';
 import type { WorldEntity } from '../world/entity';
 import { gridToWorld, mapWorldBounds, worldToGrid } from '../world/isoMath';
+import { PlacementGhost } from '../world/placementGhost';
 import { SelectionInput, type SelectionIntents } from '../world/selectionInput';
 import { StrategicPoint } from '../world/strategicPoint';
+import { textureKeys } from '../world/textureFactory';
 import { buildWorld } from '../world/worldBuilder';
 import { WorldFx } from '../world/worldFx';
 
@@ -26,7 +29,13 @@ export interface BattleServices {
   events: EventBus<GameEvents>;
   map: MapDef;
   /** Ganchito para depurar y para el E2E (terminar la partida al instante). */
-  registerDebug?(api: { finish(phase: 'won' | 'lost'): void }): void;
+  registerDebug?(api: BattleDebug): void;
+}
+
+export interface BattleDebug {
+  finish(phase: 'won' | 'lost'): void;
+  /** Con el modo construcción abierto, coloca en el primer lugar válido. */
+  placeAnywhere(): void;
 }
 
 const syncEveryMs = 150;
@@ -40,6 +49,7 @@ const orderColors: Record<OrderKind, number> = {
   defend: 0xf6c445,
   guard: 0xc59bff,
   returnBase: 0xffffff,
+  repair: 0x5ad1c8,
   stop: 0x9aa1b0,
 };
 
@@ -64,6 +74,9 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private lastRecall: { slot: number; at: number } | null = null;
   private sinceSync = 0;
   private cleanups: Array<() => void> = [];
+  private ghost: PlacementGhost | null = null;
+  /** Casilla marcada para construir (en táctil, el segundo toque o el botón confirman). */
+  private placingSpot: Footprint | null = null;
 
   constructor(private readonly services: BattleServices) {
     super('battle');
@@ -85,6 +98,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.lastRecall = null;
     this.sinceSync = 0;
     this.cleanups = [];
+    this.ghost = null;
+    this.placingSpot = null;
     this.teamColors = { player: hexToNumber(factions.player.palette.primary), enemy: hexToNumber(factions.enemy.palette.primary) };
     this.cameras.main.setBackgroundColor('#1a1c2c');
     this.cameras.main.setRoundPixels(true);
@@ -101,6 +116,9 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       fx: this.fx,
       reducedMotion: this.reducedMotion,
       onDeath: (death) => this.onUnitGone(death),
+      onRepaired: (_id, team) => {
+        if (team === 'player') this.services.actions.alert('Edificio reparado', 'good');
+      },
     });
     this.director = new MatchDirector({
       scene: this,
@@ -116,7 +134,13 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       points: this.points,
       focus: (team) => this.armyFocus(team),
     });
-    this.services.registerDebug?.({ finish: (phase) => this.director.forceEnd(phase) });
+    this.services.registerDebug?.({
+      finish: (phase) => this.director.forceEnd(phase),
+      placeAnywhere: () => {
+        const cell = validCells(this.director.placementWorld('player'))[0];
+        if (cell && this.isPlacing()) this.tryPlace({ ...cell, w: 1, d: 1 });
+      },
+    });
     startingPlayer.forEach(([role, col, row]) => this.army.spawn('player', role, { col, row }));
     startingEnemy.forEach(([role, col, row]) => this.army.spawn('enemy', role, { col, row }, { kind: 'guard', anchor: { col, row } }));
     store.setState({ population: startingPlayer.length });
@@ -137,6 +161,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.bindServices();
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.cleanups.forEach((cleanup) => cleanup());
+      this.endPlacement();
       this.director.destroy();
     });
     this.time.delayedCall(600, () => this.services.actions.alert('Tomá los puntos y la Casa Rosada, o derribá su Centro de Mando', 'good'));
@@ -166,8 +191,10 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
 
   selectUnit(unit: WorldEntity, additive: boolean): void {
     if (unit.isStructure) {
-      // Los edificios no se eligen: si hay tropas, tocar uno rival es la orden de atacarlo.
-      if (unit.team === 'enemy' && this.hasCommandable()) this.issueAt('attack', unit.x, unit.y, unit);
+      // Los edificios no se eligen: con tropas, tocar uno rival lo ataca y uno propio dañado lo repara.
+      if (!this.hasCommandable()) return;
+      if (unit.team === 'enemy') this.issueAt('attack', unit.x, unit.y, unit);
+      else if (this.army.canRepair(unit.unitId)) this.issueAt('repair', unit.x, unit.y, unit);
       return;
     }
     if (unit.team === 'enemy') return this.setSelected([unit.unitId], 'single');
@@ -192,12 +219,18 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
 
   command(worldX: number, worldY: number, unit: WorldEntity | undefined): void {
     if (unit?.team === 'enemy') this.issueAt('attack', worldX, worldY, unit);
+    else if (unit?.isStructure && this.army.canRepair(unit.unitId)) this.issueAt('repair', worldX, worldY, unit);
     else this.issueAt('move', worldX, worldY, undefined);
   }
 
   completePending(worldX: number, worldY: number, unit: WorldEntity | undefined): void {
     const kind = this.services.store.getState().pendingOrder;
     if (!kind) return;
+    if (kind === 'repair') {
+      if (unit?.isStructure && this.army.canRepair(unit.unitId)) this.issueAt('repair', worldX, worldY, unit);
+      else this.services.actions.deny('Tocá un edificio tuyo que esté dañado');
+      return;
+    }
     this.issueAt(kind, worldX, worldY, unit?.team === 'enemy' ? unit : undefined);
   }
 
@@ -209,6 +242,62 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.services.actions.tapFeedback();
   }
 
+  isPlacing = (): boolean => this.services.store.getState().placing !== null;
+
+  placementMove(worldX: number, worldY: number): void {
+    if (this.ghost) this.previewSpot(footprintAt(worldToGrid(worldX, worldY)));
+  }
+
+  placementTap(worldX: number, worldY: number, touch: boolean): void {
+    const spot = footprintAt(worldToGrid(worldX, worldY));
+    // En táctil el primer toque marca el lugar y el segundo (en la misma casilla) confirma.
+    if (touch && (spot.col !== this.placingSpot?.col || spot.row !== this.placingSpot?.row)) {
+      this.previewSpot(spot);
+      this.services.actions.tapFeedback();
+      return;
+    }
+    this.tryPlace(spot);
+  }
+
+  placementCancel(): void {
+    this.services.actions.cancelPlacement();
+  }
+
+  // ── Colocación de edificios ─────────────────────────────────────────
+
+  private beginPlacement(): void {
+    this.endPlacement();
+    const world = this.director.placementWorld('player');
+    this.ghost = new PlacementGhost(this, textureKeys.outpost(this.factions.player.id), this.reducedMotion());
+    this.ghost.showZone(validCells(world));
+    this.input.setDefaultCursor('copy');
+  }
+
+  private endPlacement(): void {
+    this.ghost?.destroy();
+    this.ghost = null;
+    this.placingSpot = null;
+    this.input.setDefaultCursor('default');
+  }
+
+  private previewSpot(spot: Footprint): void {
+    const problem = placementProblem(this.director.placementWorld('player'), spot);
+    this.placingSpot = spot;
+    this.ghost?.moveTo(spot, !problem);
+    this.services.actions.setPlacementPreview({ hasSpot: true, valid: !problem, problem: problem ? problemText[problem] : null });
+  }
+
+  private tryPlace(spot: Footprint): void {
+    const problem = placementProblem(this.director.placementWorld('player'), spot);
+    if (problem) {
+      this.previewSpot(spot);
+      this.services.actions.deny(problemText[problem]);
+      return;
+    }
+    const at = gridToWorld(spot.col + 0.5, spot.row + 0.5);
+    if (this.services.actions.confirmPlacement(spot.col, spot.row)) this.fx.shockwave(at.x, at.y, 0x7dff8a);
+  }
+
   // ── Órdenes y selección ─────────────────────────────────────────────
 
   private issueAt(kind: OrderKind, worldX: number, worldY: number, target: WorldEntity | undefined): void {
@@ -216,7 +305,9 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     const point: GridPoint = { col: grid.col, row: grid.row };
     const count = this.army.issue(this.selected, kind, point, target?.unitId ?? null);
     if (count) {
-      if (target) {
+      if (target && kind === 'repair') {
+        this.fx.orderMarker(target.x, target.y, orderColors.repair, 'move');
+      } else if (target) {
         target.markTargeted();
         this.fx.orderMarker(target.x, target.y, orderColors.attack, 'attack');
       } else {
@@ -296,6 +387,19 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
           this.army.highlight(new Set());
         },
       ),
+      store.select(
+        (state) => state.placing !== null,
+        (placing) => (placing ? this.beginPlacement() : this.endPlacement()),
+      ),
+      // La pausa congela todo: tweens, timers, partículas e input del mundo.
+      store.select(
+        (state) => state.paused,
+        (paused) => (paused ? this.scene.pause() : this.scene.resume()),
+      ),
+      events.on('placementConfirm', () => {
+        if (this.placingSpot) this.tryPlace(this.placingSpot);
+        else actions.deny('Tocá el mapa para elegir el lugar');
+      }),
       events.on('orderRequested', ({ kind }) => this.issueInPlace(kind)),
       events.on('selectAllRequested', () => this.setSelected(this.army.ids('player'), 'box')),
       events.on('selectIdsRequested', ({ ids }) => this.setSelected(ids, 'single')),
@@ -310,7 +414,10 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         this.fx.flash(0xffffff);
       }),
       events.on('matchEnded', ({ phase }) => this.celebrateEnd(phase)),
-      events.on('rematch', () => this.scene.restart()),
+      events.on('rematch', () => {
+        this.scene.resume();
+        this.scene.restart();
+      }),
       events.on('centerCamera', () => {
         const center = this.army.centerOf(this.selected);
         const home = gridToWorld(this.layout.rally.player.col, this.layout.rally.player.row);

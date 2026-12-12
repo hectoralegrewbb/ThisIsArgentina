@@ -45,6 +45,10 @@ export interface SimUnit {
   dormant: boolean;
   /** Segundos de sabotaje restantes. */
   disabled: number;
+  /** Vida por segundo que repara a un edificio propio (0 = no repara). */
+  readonly repairRate: number;
+  /** Último momento (reloj de la sim) en que recibió daño. */
+  lastHurt: number;
 }
 
 export type SimEvent =
@@ -54,7 +58,8 @@ export type SimEvent =
   | { type: 'heal'; sourceId: string; unitIds: string[] }
   | { type: 'splash'; at: GridPoint; radius: number; team: Team }
   | { type: 'debuff'; unitIds: string[]; stat: BuffStat }
-  | { type: 'arrived'; unitId: string };
+  | { type: 'arrived'; unitId: string }
+  | { type: 'repair'; unitId: string; structureId: string; done: boolean };
 
 export interface StructureSpec {
   id: string;
@@ -78,6 +83,13 @@ interface Profile {
 }
 
 const attackEveryByRole: Record<UnitRole, number> = { melee: 0.9, ranged: 1.3, tank: 1.8, structure: 1.2 };
+/** Vida por segundo que repara cada rol (los vehículos no bajan a martillar). */
+export const repairPerSecondByRole: Record<UnitRole, number> = { melee: 12, ranged: 8, tank: 0, structure: 0 };
+/** Un edificio que pasa este tiempo sin recibir daño empieza a repararse solo. */
+export const selfRepairDelay = 8;
+/** Fracción de la vida máxima que recupera por segundo cuando se repara solo. */
+export const selfRepairRate = 0.004;
+const repairReach = 0.9;
 const speedScale = 1.6;
 const defendDamageTaken = 0.7;
 const separationRadius = 0.55;
@@ -134,6 +146,8 @@ export class BattleSim {
       mods: [],
       dormant: false,
       disabled: 0,
+      repairRate: repairPerSecondByRole[role],
+      lastHurt: -Infinity,
     };
     this.units.set(unit.id, unit);
     return unit;
@@ -167,9 +181,23 @@ export class BattleSim {
       mods: [],
       dormant: false,
       disabled: 0,
+      repairRate: 0,
+      lastHurt: this.time,
     };
     this.units.set(unit.id, unit);
     return unit;
+  }
+
+  /** ¿Se puede mandar a reparar este edificio? (propio, terminado y con daño). */
+  canRepair(structureId: string, team: Team): boolean {
+    const target = this.units.get(structureId);
+    return Boolean(target && target.isStatic && target.team === team && target.hp > 0 && !target.dormant && target.hp < target.maxHp);
+  }
+
+  /** ¿Se está reparando solo ahora mismo? */
+  isSelfRepairing(id: string): boolean {
+    const unit = this.units.get(id);
+    return Boolean(unit?.isStatic && !unit.dormant && unit.disabled <= 0 && unit.hp < unit.maxHp && this.time - unit.lastHurt >= selfRepairDelay);
   }
 
   /** Repara o termina de construir (sin pasarse del máximo). */
@@ -273,6 +301,13 @@ export class BattleSim {
     if (!group.length) return 0;
     const target = targetId ? this.units.get(targetId) : undefined;
 
+    if (kind === 'repair') {
+      if (!target || !this.canRepair(target.id, group[0].team)) return 0;
+      const crew = group.filter((unit) => unit.repairRate > 0);
+      crew.forEach((unit) => this.setOrder(unit, { kind: 'repair', targetId: target.id, target: { ...target.pos } }, findPath(this.nav, unit.pos, target.pos)));
+      return crew.length;
+    }
+
     if (kind === 'attack' && target) {
       group.forEach((unit) => this.setOrder(unit, { kind: 'attack', targetId: target.id, target: { ...target.pos } }, []));
       return group.length;
@@ -373,6 +408,11 @@ export class BattleSim {
       this.stepStructure(unit, target, dt, events);
       return;
     }
+    if (unit.order.kind === 'repair') {
+      unit.targetId = null;
+      this.stepRepair(unit, unit.order.targetId, dt, events);
+      return;
+    }
 
     const profile = this.profile(unit);
     if (!target && profile.aggro > 0) target = this.nearestEnemy(unit, profile.aggro);
@@ -393,6 +433,7 @@ export class BattleSim {
       unit.activity = 'idle';
       return;
     }
+    if (unit.hp < unit.maxHp && this.time - unit.lastHurt >= selfRepairDelay) unit.hp = Math.min(unit.maxHp, unit.hp + unit.maxHp * selfRepairRate * dt);
     if (unit.dmg > 0) {
       const reach = unit.range + unit.radius;
       const target = current && edgeDistance(unit.pos, current) <= reach ? current : this.nearestEnemy(unit, reach);
@@ -412,6 +453,32 @@ export class BattleSim {
       healed.push(other.id);
     }
     if (healed.length) events.push({ type: 'heal', sourceId: unit.id, unitIds: healed });
+  }
+
+  /** Camina hasta el borde del edificio y lo repara de a poco; al llenarlo queda esperando ahí. */
+  private stepRepair(unit: SimUnit, structureId: string, dt: number, events: SimEvent[]): void {
+    const structure = this.units.get(structureId);
+    if (!structure || !this.canRepair(structureId, unit.team)) {
+      if (structure && structure.hp >= structure.maxHp) events.push({ type: 'repair', unitId: unit.id, structureId, done: true });
+      this.setOrder(unit, { kind: 'idle', anchor: { ...unit.pos } }, []);
+      unit.activity = 'idle';
+      return;
+    }
+    if (edgeDistance(unit.pos, structure) > repairReach) {
+      if (unit.repathIn <= 0 || !unit.path.length) {
+        unit.path = findPath(this.nav, unit.pos, structure.pos);
+        unit.repathIn = repathEvery;
+      }
+      this.advance(unit, dt);
+      return;
+    }
+    this.face(unit, structure.pos.col - unit.pos.col, structure.pos.row - unit.pos.row);
+    unit.path = [];
+    unit.activity = 'attacking';
+    structure.hp = Math.min(structure.maxHp, structure.hp + unit.repairRate * dt);
+    if (unit.cooldown > 0) return;
+    unit.cooldown = 1;
+    events.push({ type: 'repair', unitId: unit.id, structureId, done: false });
   }
 
   private engage(unit: SimUnit, target: SimUnit, profile: Profile, dt: number, events: SimEvent[]): void {
@@ -451,6 +518,7 @@ export class BattleSim {
   private hurt(target: SimUnit, raw: number, events: SimEvent[]): void {
     const amount = Math.max(1, Math.round(raw));
     target.hp = Math.max(0, target.hp - amount);
+    target.lastHurt = this.time;
     events.push({ type: 'damage', unitId: target.id, amount, hpRatio: target.hp / target.maxHp });
   }
 

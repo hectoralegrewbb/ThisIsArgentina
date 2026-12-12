@@ -25,6 +25,8 @@ export interface ArmyConfig {
   reducedMotion: () => boolean;
   /** Avisa muertes (y edificios caídos) para población, selección y partida. */
   onDeath(death: ArmyDeath): void;
+  /** Un edificio quedó como nuevo gracias a una reparación. */
+  onRepaired?(id: string, team: Team): void;
 }
 
 export interface ArmyDeath {
@@ -62,6 +64,8 @@ export class Army {
   /** Definiciones mejoradas por nivel (N2 unidad básica, N3 tanque). */
   private readonly defs: Record<Team, Partial<Record<CombatRole, UnitDef>>> = { player: {}, enemy: {} };
   private counter = 0;
+  /** Último aviso de "reparado" por edificio (varias unidades terminan juntas). */
+  private readonly repairedAt = new Map<string, number>();
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -231,12 +235,22 @@ export class Army {
   update(deltaMs: number): void {
     const events = this.sim.step(deltaMs / 1000);
     events.forEach((event) => this.handle(event));
+    // La vida de los edificios también sube (obras, reparación y autorreparación).
+    this.structures.forEach((view, id) => {
+      const unit = this.sim.get(id);
+      if (unit && Math.abs(unit.hp / unit.maxHp - view.hpRatio) >= 0.004) view.setHp(unit.hp / unit.maxHp);
+    });
     for (const unit of this.sim.all()) {
       const view = this.views.get(unit.id);
       if (!view) continue;
       const p = gridToWorld(unit.pos.col, unit.pos.row);
       view.sync(p.x, p.y, unit.facing, unit.activity);
     }
+  }
+
+  /** Edificio propio, terminado y con daño: se lo puede mandar a reparar. */
+  canRepair(id: string, team: Team = 'player'): boolean {
+    return this.sim.canRepair(id, team);
   }
 
   issue(ids: string[], kind: OrderKind, point: GridPoint | null, targetId: string | null, team: Team = 'player'): number {
@@ -355,6 +369,22 @@ export class Army {
           const view = this.views.get(id);
           if (view) this.config.fx.heal(view.x, view.y - 30);
         });
+        break;
+      }
+      case 'repair': {
+        const structure = this.structures.get(event.structureId);
+        if (!structure) break;
+        this.views.get(event.unitId)?.attack();
+        const { x, y } = structure.bodyCenter;
+        if (!event.done) {
+          this.config.fx.heal(x + (Math.random() - 0.5) * 30, y);
+          break;
+        }
+        const now = this.scene.time.now;
+        if (now - (this.repairedAt.get(event.structureId) ?? -Infinity) < 1500) break;
+        this.repairedAt.set(event.structureId, now);
+        this.config.fx.sparkle(x, y - 20, 0x9fffe0, 1.3);
+        this.config.onRepaired?.(event.structureId, structure.team);
         break;
       }
       case 'death': {
