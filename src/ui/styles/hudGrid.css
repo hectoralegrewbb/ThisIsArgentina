@@ -29,7 +29,7 @@ body[data-bp='md'] .hud {
     'match match . minimap'
     'goal goal . minimap'
     '. . . .'
-    'collapse collapse collapse collapse'
+    '. collapse . .'
     'joy unit actions abilities'
     'joy orders actions abilities';
   align-items: end;
@@ -40,6 +40,12 @@ body[data-bp='md'] .hud__orders {
   justify-self: stretch;
   width: auto;
   max-width: 460px;
+}
+
+/* El botón de ocultar va como pestaña centrada sobre el panel de selección, no en el medio del mapa. */
+body[data-bp='md'] .hud__collapse {
+  justify-self: start;
+  margin-left: calc(min(100%, 460px) / 2 - 32px);
 }
 
 body[data-bp='md'] .hud__match {
