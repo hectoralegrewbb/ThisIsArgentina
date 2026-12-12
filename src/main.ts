@@ -106,6 +106,7 @@ async function start(): Promise<void> {
   boom: () => debug.boom(),
   life: () => debug.life(),
   zoom: () => debug.zoom(),
+  view: () => debug.view(),
 };
 
 void start();
