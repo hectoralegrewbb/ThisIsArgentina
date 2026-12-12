@@ -38,6 +38,16 @@ export interface ChapterDef {
 const cronista = { speaker: 'El Cronista', icon: '📻' };
 const abanderada = { speaker: 'La Abanderada', icon: '🌹' };
 const ingeniero = { speaker: 'El Ingeniero', icon: '🏗' };
+const delegada = { speaker: 'La Delegada', icon: '📣' };
+const comisario = { speaker: 'El Comisario', icon: '🔦' };
+const jefaDeCampana = { speaker: 'La Jefa de Campaña', icon: '📊' };
+const dePatillas = { speaker: 'El Economista de Patillas', icon: '📈' };
+const cordobes = { speaker: 'El Vecino del Cabildo', icon: '🧉' };
+const ministra = { speaker: 'La Ministra del Orden', icon: '🚓' };
+const comandante = { speaker: 'El Comandante', icon: '⭐' };
+const presidenta = { speaker: 'La Presidenta', icon: '🎙' };
+const general = { speaker: 'El General', icon: '🎖' };
+const mayordomo = { speaker: 'El Mayordomo de la Rosada', icon: '🛎' };
 
 /** "Camino a la Rosada": un capítulo por plaza, cada uno con otra facción. */
 export const chapters: ChapterDef[] = [
@@ -77,10 +87,151 @@ export const chapters: ChapterDef[] = [
       ],
     },
   },
-  { id: 'cap2', number: 2, title: 'Corte en la 9 de Julio', teaser: 'La avenida más ancha del mundo, cortada de punta a punta.', factionId: 'zurdos', mapId: 'nueveDeJulio' },
-  { id: 'cap3', number: 3, title: 'La Docta no se entrega', teaser: 'Córdoba elige su propio camino, como siempre.', factionId: 'liberales', mapId: 'cordoba' },
-  { id: 'cap4', number: 4, title: 'Bandera en alto', teaser: 'En Rosario, el Monumento se defiende con todo.', factionId: 'derecha', mapId: 'monumentoBandera' },
-  { id: 'cap5', number: 5, title: 'Adentro de la Rosada', teaser: 'El último pasillo hacia el sillón.', factionId: 'k', mapId: 'casaRosadaAdentro' },
+  {
+    id: 'cap2',
+    number: 2,
+    title: 'Corte en la 9 de Julio',
+    teaser: 'La avenida más ancha del mundo, cortada de punta a punta.',
+    factionId: 'zurdos',
+    mapId: 'nueveDeJulio',
+    mission: {
+      leaderId: 'laDelegada',
+      enemyFactionId: 'derecha',
+      enemyLeaderId: 'elComisario',
+      difficulty: 'easy',
+      goal: 'Cortá la avenida: tomá el Obelisco y aguantalo 30 segundos, o derribá el Centro de Mando rival.',
+      briefing: [
+        { ...cronista, text: 'Buenas tardes. El Cronista desde la 9 de Julio, donde el tránsito hoy viene... quieto.' },
+        { ...delegada, text: 'Compañera, la asamblea votó: cortamos hasta que nos escuchen. Fue por unanimidad, menos tres.' },
+        { ...comisario, text: 'Circulen, que acá no pasó nada. Bueno, todavía.' },
+        { ...delegada, text: 'Tomá Corrientes y Retiro, y plantate en el Obelisco. Si se ponen pesados, Barricada.' },
+        { ...cronista, text: 'Colectivos desviados y ollas en el fuego. Arranca el corte.' },
+      ],
+      beats: {
+        start: { ...delegada, text: 'Primero, más compañeros. Producí antes de salir a la avenida.' },
+        firstCapture: { ...cronista, text: 'Cayó el primer punto. Los automovilistas ya tocan bocina en do mayor.' },
+        levelUp: { ...delegada, text: 'Subimos de nivel. La Barricada aguanta mientras juntamos fuerza.' },
+        firstBuild: { ...delegada, text: 'Centro nuevo en pie. Ponelo detrás de la línea, que la avenida es ancha.' },
+      },
+      victory: [
+        { ...delegada, text: 'Nos escucharon. Ahora se vota cuándo levantamos, y eso lleva su tiempo.' },
+        { ...cronista, text: 'La 9 de Julio vuelve a circular. Próxima parada: Córdoba.' },
+      ],
+      defeat: [
+        { ...comisario, text: 'Liberado el carril. Circulen, circulen.' },
+        { ...cronista, text: 'Se levantó el corte, pero la asamblea ya convocó a otra. Reintentá.' },
+      ],
+    },
+  },
+  {
+    id: 'cap3',
+    number: 3,
+    title: 'La Docta no se entrega',
+    teaser: 'Córdoba elige su propio camino, como siempre.',
+    factionId: 'liberales',
+    mapId: 'cordoba',
+    mission: {
+      leaderId: 'laJefaDeCampana',
+      enemyFactionId: 'k',
+      enemyLeaderId: 'elDePatillas',
+      difficulty: 'normal',
+      goal: 'Ganá Córdoba: tomá el Cabildo y aguantalo 30 segundos, o derribá el Centro de Mando rival.',
+      briefing: [
+        { ...cronista, text: 'Desde Córdoba Capital, donde todos opinan y nadie se apura.' },
+        { ...jefaDeCampana, text: 'Según el Excel, Córdoba se define en los puentes de La Cañada. Lo tengo en tres colores.' },
+        { ...dePatillas, text: 'Con un buen plan de obras, el Cabildo es nuestro. El Estado presente cruza cualquier puente.' },
+        { ...cordobes, text: 'Vengan todos, loco, que acá se discute con fernet de por medio.' },
+        { ...jefaDeCampana, text: 'Usá el Ajuste para producir barato y cruzá antes que ellos. El que llega primero, gana la encuesta.' },
+      ],
+      beats: {
+        start: { ...jefaDeCampana, text: 'Los puentes son embudos. No cruces de a uno: juntá un grupo y avanzá.' },
+        firstCapture: { ...cordobes, text: 'Bien ahí. Pero acá el vecino se da vuelta rápido, eh.' },
+        levelUp: { ...jefaDeCampana, text: 'Nivel nuevo. Privatización te presta el edificio rival un ratito.' },
+        firstBuild: { ...jefaDeCampana, text: 'Fondo nuevo. Ponelo lejos del río, que los puentes son de todos.' },
+      },
+      victory: [
+        { ...cordobes, text: 'Ganaron, pero que quede claro: Córdoba no es de nadie. Es de Córdoba.' },
+        { ...cronista, text: 'La campaña sigue por la ruta 9. Destino: Rosario.' },
+      ],
+      defeat: [
+        { ...dePatillas, text: 'El modelo cerró. Bueno, cerró de nuevo.' },
+        { ...jefaDeCampana, text: 'Hay que rehacer el Excel. Probá cruzar por el otro puente.' },
+      ],
+    },
+  },
+  {
+    id: 'cap4',
+    number: 4,
+    title: 'Bandera en alto',
+    teaser: 'En Rosario, el Monumento se defiende con todo.',
+    factionId: 'derecha',
+    mapId: 'monumentoBandera',
+    mission: {
+      leaderId: 'laMinistra',
+      enemyFactionId: 'zurdos',
+      enemyLeaderId: 'elComandante',
+      difficulty: 'normal',
+      goal: 'Defendé Rosario: tomá el Monumento y aguantalo 30 segundos, o derribá el Centro de Mando rival.',
+      briefing: [
+        { ...cronista, text: 'El Cronista desde Rosario, a la sombra del Monumento y con el Paraná de testigo.' },
+        { ...ministra, text: 'Acá se viene a trabajar en orden. Formación cerrada y nadie se despeina.' },
+        { ...comandante, text: 'El Monumento es del pueblo, Ministra. Y el pueblo trajo bombos.' },
+        { ...ministra, text: 'Tanques al frente, tiradores atrás y la costanera bien cubierta. Sin improvisar.' },
+        { ...cronista, text: 'Viento del río, banderas al tope. Que empiece el operativo.' },
+      ],
+      beats: {
+        start: { ...ministra, text: 'Primero el Bunker y la tropa. Después se avanza, de a pasos firmes.' },
+        firstCapture: { ...cronista, text: 'Primer punto asegurado. El parque ya tiene vallas nuevas.' },
+        levelUp: { ...ministra, text: 'Subimos de nivel. Fuego de Supresión ablanda a los grupos grandes.' },
+        firstBuild: { ...ministra, text: 'Obra en pie. Ponela donde la cubran los francotiradores.' },
+      },
+      victory: [
+        { ...ministra, text: 'Monumento asegurado. Se informa que no pasó nada, pero en orden.' },
+        { ...cronista, text: 'Queda una sola puerta: la de la Casa Rosada. Mañana, la final.' },
+      ],
+      defeat: [
+        { ...comandante, text: 'Hasta la victoria, Ministra. La de hoy, al menos.' },
+        { ...cronista, text: 'Se desarmó la formación. Probá cubrir mejor la costanera.' },
+      ],
+    },
+  },
+  {
+    id: 'cap5',
+    number: 5,
+    title: 'Adentro de la Rosada',
+    teaser: 'El último pasillo hacia el sillón.',
+    factionId: 'k',
+    mapId: 'casaRosadaAdentro',
+    mission: {
+      leaderId: 'laPresidenta',
+      enemyFactionId: 'peronismo',
+      enemyLeaderId: 'elGeneral',
+      difficulty: 'hard',
+      goal: 'Llegá al Sillón y quedate 30 segundos, o derribá el Centro de Mando rival. Es la final.',
+      briefing: [
+        { ...mayordomo, text: 'Bienvenidos a la Casa Rosada. Por favor, no se suban a los bustos.' },
+        { ...presidenta, text: 'Llegamos hasta acá. Ahora vamos por todo: el Salón Blanco, los patios y el Sillón.' },
+        { ...general, text: 'Compañera, el Sillón se gana con organización. Y la organización, modestia aparte, la inventamos nosotros.' },
+        { ...cronista, text: 'Señoras y señores: la interna más famosa del país, en cadena nacional.' },
+        { ...mayordomo, text: 'El Sillón está recién lustrado. Quien se siente, que se quede tranquilo un ratito.' },
+      ],
+      beats: {
+        start: { ...presidenta, text: 'Los pasillos son angostos. Usá Cadena Nacional antes de cada choque.' },
+        firstCapture: { ...mayordomo, text: 'Tomaron un salón. Les recuerdo que las cortinas son patrimonio.' },
+        levelUp: { ...presidenta, text: 'Subimos de nivel. Con el Relato, cada pelea pega más fuerte.' },
+        firstBuild: { ...mayordomo, text: 'Una obra en plena Casa de Gobierno. Muy original, la verdad.' },
+      },
+      victory: [
+        { ...presidenta, text: 'El Sillón es nuestro. Bueno, hasta las próximas elecciones.' },
+        { ...mayordomo, text: 'Felicitaciones. Las llaves están en la mesa, y el Wi-Fi se pide en la entrada.' },
+        { ...cronista, text: 'Terminó el Camino a la Rosada. Y como siempre en este país, mañana empieza otro.' },
+      ],
+      defeat: [
+        { ...general, text: 'Mejor que decir es hacer, compañera. Y hoy hicimos nosotros.' },
+        { ...cronista, text: 'El Sillón sigue esperando. Reintentá y entrá por los patios.' },
+      ],
+    },
+  },
 ];
 
 export type ChapterStatus = 'cleared' | 'open' | 'locked' | 'soon';

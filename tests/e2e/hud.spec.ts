@@ -308,7 +308,10 @@ test.describe('HUD responsive', () => {
     await expect(end.locator('.endScreen__rematch')).toHaveText('Seguir la historia');
     await end.locator('.endScreen__rematch').click();
     await expect(story).toBeVisible();
+    await expect(story.locator('.story__title')).toHaveText('Corte en la 9 de Julio');
+    await page.keyboard.press('Escape');
     await expect(story.locator('[data-chapter="cap1"]')).toHaveAttribute('data-status', 'cleared');
+    await expect(story.locator('[data-chapter="cap2"]')).toHaveAttribute('data-status', 'open');
     await page.keyboard.press('Escape');
     await expect(story).toBeHidden();
     await expect(page.locator('.picker')).toBeVisible();

@@ -8,6 +8,7 @@ import { loadProgress, saveProgress } from '../src/core/preferences';
 import { createStore } from '../src/core/store';
 import { factions } from '../src/factions';
 import { allMaps } from '../src/maps';
+import { difficultyOrder } from '../src/match/rules';
 import { chapterStatus, chapters, getChapter, nextChapter } from '../src/story/chapters';
 
 const realNames = /per[oó]n|evita|eva duarte|milei|macri|kirchner|cristina|n[eé]stor|bullrich|kicillof|moyano|guevara|\bche\b|alberto|massa|larreta|villarruel/i;
@@ -46,6 +47,14 @@ describe('modo historia', () => {
     expect(chapters[0].mission).toBeDefined();
   });
 
+  it('los cinco capítulos se juegan, con otra facción cada uno y dificultad que no baja', () => {
+    expect(chapters.every((chapter) => chapter.mission)).toBe(true);
+    expect(new Set(chapters.map((chapter) => chapter.factionId)).size).toBe(chapters.length);
+    const levels = chapters.map((chapter) => difficultyOrder.indexOf(chapter.mission!.difficulty));
+    levels.slice(1).forEach((level, index) => expect(level).toBeGreaterThanOrEqual(levels[index]));
+    expect(chapters.at(-1)!.mission!.difficulty).toBe('hard');
+  });
+
   it('los textos usan personajes parodia, nunca nombres reales', () => {
     chapters.forEach((chapter) => {
       const mission = chapter.mission;
@@ -55,15 +64,17 @@ describe('modo historia', () => {
     });
   });
 
-  it('el capítulo 1 está abierto, el siguiente espera al anterior y los que faltan dicen próximamente', () => {
+  it('el capítulo 1 está abierto, cada uno espera al anterior y uno sin misión dice próximamente', () => {
     const [first] = chapters;
     expect(chapterStatus(first, [])).toBe('open');
     expect(chapterStatus(first, ['cap1'])).toBe('cleared');
     const fake = { ...chapters[1], mission: first.mission };
     expect(chapterStatus(fake, [])).toBe('locked');
     expect(chapterStatus(fake, ['cap1'])).toBe('open');
-    expect(chapterStatus(chapters[1], ['cap1'])).toBe('soon');
-    expect(nextChapter('cap1')).toBeUndefined();
+    expect(chapterStatus(chapters[1], ['cap1'])).toBe('open');
+    expect(chapterStatus({ ...chapters[1], mission: undefined }, ['cap1'])).toBe('soon');
+    expect(nextChapter('cap1')?.id).toBe('cap2');
+    expect(nextChapter('cap5')).toBeUndefined();
     expect(getChapter('noExiste')).toBeUndefined();
   });
 
@@ -96,11 +107,14 @@ describe('modo historia', () => {
     actions.endMatch('lost', 'base');
     actions.rematch('easy');
     expect(store.getState().chapterId).toBe('cap1');
-    actions.openStory();
+    actions.openStory('cap2');
     expect(store.getState().match.phase).toBe('setup');
-    expect(requested).toHaveBeenCalledTimes(1);
+    expect(requested).toHaveBeenCalledWith({ chapterId: 'cap2' });
+    actions.startChapter('noExiste');
+    expect(store.getState().match.phase).toBe('setup');
     actions.startChapter('cap2');
-    expect(store.getState().match.phase).toBe('setup');
+    expect(store.getState()).toMatchObject({ chapterId: 'cap2', factionId: 'zurdos', leaderId: 'laDelegada', enemyFactionId: 'derecha', mapId: 'nueveDeJulio' });
+    actions.openSetup();
     actions.startMatch({ factionId: 'k', rival: 'derecha', difficulty: 'normal', mapId: 'cordoba' });
     expect(store.getState().chapterId).toBeNull();
   });
