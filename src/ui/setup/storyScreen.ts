@@ -5,11 +5,10 @@ import { loadProgress, safeStorage } from '../../core/preferences';
 import type { Store } from '../../core/store';
 import { factions, getLeader } from '../../factions';
 import { getMap } from '../../maps';
-import { chapters, chapterStatus, getChapter, type ChapterDef, type ChapterStatus } from '../../story/chapters';
+import { campaign, campaignChapterOf, type CampaignChapter } from '../../story/campaign';
+import { chapters, chapterStatus, getChapter, type ChapterDef } from '../../story/chapters';
 import { attachRipple, h, replayClass } from '../dom';
-import { mapPreview } from './mapPreview';
-
-const badges: Record<ChapterStatus, string> = { cleared: '✓ Jugado', open: '▶ Disponible', locked: '🔒 Bloqueado', soon: 'Próximamente' };
+import { campaignStatus, missionCard, storyCard, yearArt } from './storyCards';
 
 export interface StoryScreen {
   el: HTMLElement;
@@ -17,12 +16,15 @@ export interface StoryScreen {
   destroy(): void;
 }
 
+/** Dónde está parado el jugador: la portada, un capítulo de la campaña, el Camino o la charla previa. */
+type View = { kind: 'home' } | { kind: 'campaign'; chapter: CampaignChapter } | { kind: 'road' } | { kind: 'briefing'; chapter: ChapterDef; from: View };
+
 /**
- * Modo historia "Camino a la Rosada": lista de capítulos y, al elegir uno, la charla previa
- * con los personajes, el objetivo y el botón para arrancar. Va encima de la elección de facción.
+ * Modo historia: la campaña "Historia argentina" (capítulos con misiones por objetivos) y el
+ * "Camino a la Rosada" (escaramuzas). Al elegir una misión, la charla previa y el botón para arrancar.
  */
 export function createStoryScreen(store: Store<GameState>, actions: GameActions, events: EventBus<GameEvents>): StoryScreen {
-  let current: ChapterDef | null = null;
+  let view: View = { kind: 'home' };
   const cleared = (): string[] => loadProgress(safeStorage()).chapters;
 
   const back = h('button', { class: 'story__back', type: 'button', 'aria-label': 'Volver' }, [h('span', { 'aria-hidden': 'true', text: '‹' }), h('span', { text: 'Volver' })]);
@@ -31,54 +33,114 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
   const title = h('h2', { class: 'story__title', id: 'storyTitle' });
   const list = h('ol', { class: 'story__chapters' });
   const briefing = h('section', { class: 'story__briefing', hidden: true });
-  const play = h('button', { class: 'story__play', type: 'button', 'data-key': 'Enter', hidden: true }, [h('span', { text: 'Empezar capítulo' })]);
+  const play = h('button', { class: 'story__play', type: 'button', 'data-key': 'Enter', hidden: true }, [h('span', { text: 'Empezar' })]);
   attachRipple(play);
   const card = h('div', { class: 'story__card' }, [h('header', { class: 'story__header' }, [back, h('div', {}, [eyebrow, title])]), list, briefing, play]);
   const el = h('div', { class: 'story', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'storyTitle', hidden: true }, [card]);
 
-  const chapterCard = (chapter: ChapterDef, status: ChapterStatus): HTMLElement => {
-    const faction = factions[chapter.factionId];
-    const button = h('button', { class: 'story__chapter', type: 'button', 'data-chapter': chapter.id, 'data-status': status, 'aria-disabled': String(status === 'locked' || status === 'soon') }, [
-      h('span', { class: 'story__chapterArt', 'aria-hidden': 'true' }, [mapPreview(getMap(chapter.mapId))]),
-      h('span', { class: 'story__chapterNumber', text: `Capítulo ${chapter.number}` }),
-      h('span', { class: 'story__chapterTitle', text: chapter.title }),
-      h('span', { class: 'story__chapterTeaser', text: chapter.teaser }),
-      h('span', { class: 'story__chapterMeta', text: `${faction.name} · ${getMap(chapter.mapId).name}` }),
-      h('span', { class: 'story__badge', text: badges[status] }),
-    ]);
-    button.style.setProperty('--chapterColor', faction.palette.primary);
-    attachRipple(button);
-    button.addEventListener('click', () => {
-      if (status === 'soon') return actions.notify('Este capítulo se está escribiendo');
-      if (status === 'locked') return actions.notify(`Primero jugá el capítulo ${chapter.number - 1}`);
-      actions.tapFeedback();
-      showBriefing(chapter);
-    });
-    return h('li', {}, [button]);
-  };
-
-  const showList = (): void => {
-    current = null;
-    const done = cleared();
-    const count = chapters.filter((chapter) => done.includes(chapter.id)).length;
-    eyebrow.textContent = count === chapters.length ? 'Modo historia · Camino completo 🏆' : `Modo historia · ${count} de ${chapters.length}`;
-    title.textContent = 'Camino a la Rosada';
-    list.replaceChildren(...chapters.map((chapter) => chapterCard(chapter, chapterStatus(chapter, done))));
+  const showList = (next: View, heading: string, label: string, items: HTMLElement[]): void => {
+    view = next;
+    eyebrow.textContent = label;
+    title.textContent = heading;
+    list.replaceChildren(...items);
     list.hidden = false;
     briefing.hidden = true;
     play.hidden = true;
     replayClass(list, 'is-swapped');
   };
 
-  const showBriefing = (chapter: ChapterDef): void => {
-    const mission = chapter.mission;
-    if (!mission) return;
-    current = chapter;
+  const sectionLabel = (text: string): HTMLElement => h('li', { class: 'story__section', text });
+
+  const showHome = (): void => {
+    const done = cleared();
+    const roadCount = chapters.filter((chapter) => done.includes(chapter.id)).length;
+    const chapterCards = campaign.map((chapter) => {
+      const status = campaignStatus(chapter, done);
+      const played = chapter.missions.filter((mission) => done.includes(mission.id)).length;
+      return storyCard({
+        status,
+        color: chapter.color,
+        art: yearArt(chapter),
+        number: `Capítulo ${chapter.number} · ${chapter.year}`,
+        title: chapter.title,
+        teaser: chapter.teaser,
+        meta: chapter.missions.length ? `${played} de ${chapter.missions.length} misiones · ${chapter.mechanic}` : chapter.mechanic,
+        progress: chapter.missions.length ? played / chapter.missions.length : undefined,
+        id: chapter.id,
+        onPick: () => {
+          if (status === 'soon') return actions.notify('Este capítulo se está escribiendo');
+          if (status === 'locked') return actions.notify(`Primero terminá el capítulo ${chapter.number - 1}`);
+          actions.tapFeedback();
+          showCampaign(chapter);
+        },
+      });
+    });
+    const road = storyCard({
+      status: roadCount === chapters.length ? 'cleared' : 'open',
+      color: '#f6c445',
+      art: h('span', { class: 'story__year', text: '🏛' }),
+      number: 'Escaramuzas',
+      title: 'Camino a la Rosada',
+      teaser: 'Cinco plazas, cinco facciones y un sillón.',
+      meta: `${roadCount} de ${chapters.length} capítulos`,
+      progress: roadCount / chapters.length,
+      id: 'camino',
+      onPick: () => {
+        actions.tapFeedback();
+        showRoad();
+      },
+    });
+    showList({ kind: 'home' }, 'Elegí una historia', 'Modo historia', [sectionLabel('Historia argentina'), ...chapterCards, sectionLabel('Más historias'), road]);
+  };
+
+  const showCampaign = (chapter: CampaignChapter): void => {
+    const done = cleared();
+    const here: View = { kind: 'campaign', chapter };
+    const cards = chapter.missions.map((mission, index) => {
+      const status = chapterStatus(mission, done);
+      return missionCard(mission, status, `Misión ${index + 1}`, () => {
+        if (status === 'locked') return actions.notify(`Primero jugá la misión ${index}`);
+        actions.tapFeedback();
+        showBriefing(mission, here);
+      });
+    });
+    showList(here, chapter.title, `Capítulo ${chapter.number} · ${chapter.year}`, cards);
+    list.style.setProperty('--chapterColor', chapter.color);
+  };
+
+  const showRoad = (): void => {
+    const done = cleared();
+    const count = chapters.filter((chapter) => done.includes(chapter.id)).length;
+    const here: View = { kind: 'road' };
+    const cards = chapters.map((chapter) => {
+      const status = chapterStatus(chapter, done);
+      return missionCard(chapter, status, `Capítulo ${chapter.number}`, () => {
+        if (status === 'soon') return actions.notify('Este capítulo se está escribiendo');
+        if (status === 'locked') return actions.notify(`Primero jugá el capítulo ${chapter.number - 1}`);
+        actions.tapFeedback();
+        showBriefing(chapter, here);
+      });
+    });
+    showList(here, 'Camino a la Rosada', count === chapters.length ? 'Modo historia · Camino completo 🏆' : `Modo historia · ${count} de ${chapters.length}`, cards);
+  };
+
+  const setupLine = (chapter: ChapterDef): string => {
+    const mission = chapter.mission!;
+    if (mission.cast) return mission.cast;
     const faction = factions[chapter.factionId];
     const leader = getLeader(chapter.factionId, mission.leaderId);
-    eyebrow.textContent = `Capítulo ${chapter.number} · ${getMap(chapter.mapId).name}`;
+    return `Jugás con ${faction.name} y ${leader.icon} ${leader.name} (${leader.perk.toLowerCase()}). Rival: ${factions[mission.enemyFactionId].name}.`;
+  };
+
+  const showBriefing = (chapter: ChapterDef, from: View): void => {
+    const mission = chapter.mission;
+    if (!mission) return;
+    view = { kind: 'briefing', chapter, from };
+    const parent = campaignChapterOf(chapter.id);
+    const where = getMap(chapter.mapId).name;
+    eyebrow.textContent = parent ? `${parent.title} · Misión ${parent.missions.indexOf(chapter) + 1} · ${where}` : `Capítulo ${chapter.number} · ${where}`;
     title.textContent = chapter.title;
-    briefing.style.setProperty('--chapterColor', faction.palette.primary);
+    briefing.style.setProperty('--chapterColor', parent?.color ?? factions[chapter.factionId].palette.primary);
     briefing.replaceChildren(
       h('ol', { class: 'story__dialogue' }, mission.briefing.map((line, index) => {
         const item = h('li', { class: 'story__line' }, [
@@ -89,13 +151,20 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
         return item;
       })),
       h('div', { class: 'story__goal' }, [h('strong', { text: 'Objetivo' }), h('span', { text: mission.goal })]),
-      h('p', { class: 'story__setup', text: `Jugás con ${faction.name} y ${leader.icon} ${leader.name} (${leader.perk.toLowerCase()}). Rival: ${factions[mission.enemyFactionId].name}.` }),
+      h('p', { class: 'story__setup', text: setupLine(chapter) }),
     );
     list.hidden = true;
     briefing.hidden = false;
     play.hidden = false;
     replayClass(briefing, 'is-swapped');
     play.focus({ preventScroll: true });
+  };
+
+  const showView = (target: View): void => {
+    if (target.kind === 'home') showHome();
+    else if (target.kind === 'campaign') showCampaign(target.chapter);
+    else if (target.kind === 'road') showRoad();
+    else showBriefing(target.chapter, target.from);
   };
 
   const close = (): void => {
@@ -105,9 +174,12 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
 
   const open = ({ chapterId }: { chapterId: string | null } = { chapterId: null }): void => {
     el.hidden = false;
-    showList();
     const chapter = getChapter(chapterId);
-    if (chapter && chapterStatus(chapter, cleared()) === 'open') showBriefing(chapter);
+    const parent = campaignChapterOf(chapterId);
+    if (parent) showCampaign(parent);
+    else if (chapter) showRoad();
+    else showHome();
+    if (chapter && chapterStatus(chapter, cleared()) === 'open') showBriefing(chapter, view);
     requestAnimationFrame(() => {
       el.classList.add('is-open');
       back.focus({ preventScroll: true });
@@ -116,13 +188,14 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
 
   back.addEventListener('click', () => {
     actions.tapFeedback();
-    if (current) showList();
-    else close();
+    if (view.kind === 'briefing') showView(view.from);
+    else if (view.kind === 'home') close();
+    else showHome();
   });
   play.addEventListener('click', () => {
-    if (!current) return;
+    if (view.kind !== 'briefing') return;
     replayClass(play, 'is-pressed');
-    const id = current.id;
+    const id = view.chapter.id;
     close();
     actions.startChapter(id);
   });
@@ -134,7 +207,7 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
     if (event.key === 'Escape') {
       event.preventDefault();
       back.click();
-    } else if (event.key === 'Enter' && current && !(event.target instanceof HTMLButtonElement)) {
+    } else if (event.key === 'Enter' && view.kind === 'briefing' && !(event.target instanceof HTMLButtonElement)) {
       event.preventDefault();
       play.click();
     }
@@ -157,4 +230,3 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
     },
   };
 }
-

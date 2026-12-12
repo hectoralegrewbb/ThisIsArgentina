@@ -65,12 +65,15 @@ export const footprintCells = (f: Footprint): GridPoint[] => {
   return cells;
 };
 
-export function buildLayout(map: MapDef): MapLayout {
+/**
+ * Grilla de paso y lugares fijos del mapa. Las misiones del modo historia no tienen bases:
+ * con `withBases` en false esos lotes quedan libres para caminar.
+ */
+export function buildLayout(map: MapDef, withBases = true): MapLayout {
   const bases = { player: baseFootprint('player', map), enemy: baseFootprint('enemy', map) };
   const casaRosada = { col: map.objectiveTile.col - 1, row: map.objectiveTile.row - 1, w: 3, d: 2 };
   const blocked = [
-    ...footprintCells(bases.player),
-    ...footprintCells(bases.enemy),
+    ...(withBases ? [...footprintCells(bases.player), ...footprintCells(bases.enemy)] : []),
     ...footprintCells(casaRosada),
     ...map.coverTiles,
     ...map.decorativeProps.filter((prop) => solidProps.has(prop.kind)),

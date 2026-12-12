@@ -1,5 +1,6 @@
 import type { FactionId } from '../factions/types';
 import type { Difficulty } from '../match/rules';
+import { campaignMissions } from './campaign';
 import type { MissionScript, StoryLine } from './missionScript';
 
 export type { StoryLine } from './missionScript';
@@ -14,6 +15,8 @@ export interface StoryMission {
   difficulty: Difficulty;
   /** Qué hay que hacer, en una línea. */
   goal: string;
+  /** Con qué se juega y contra qué, en una línea (para las misiones, que no tienen líder ni facción a elegir). */
+  cast?: string;
   briefing: StoryLine[];
   beats: Partial<Record<StoryTrigger, StoryLine>>;
   victory: StoryLine[];
@@ -237,24 +240,30 @@ export const chapters: ChapterDef[] = [
 
 export type ChapterStatus = 'cleared' | 'open' | 'locked' | 'soon';
 
-/** Capítulos y misiones sueltas (la práctica), para buscar por id. */
-const allChapters = (): ChapterDef[] => [...chapters];
+/** Los capítulos del Camino y las misiones de la campaña, para buscar por id. */
+const allChapters = (): ChapterDef[] => [...chapters, ...campaignMissions()];
 
 export const getChapter = (id: string | null | undefined): ChapterDef | undefined => allChapters().find((chapter) => chapter.id === id);
 
 /** ¿El capítulo se juega como misión por objetivos? */
 export const isScripted = (id: string | null | undefined): boolean => Boolean(getChapter(id)?.mission?.script);
 
+/** La lista en la que se juega en orden (el Camino o la campaña). */
+const sequenceOf = (id: string): ChapterDef[] => (chapters.some((chapter) => chapter.id === id) ? chapters : campaignMissions());
+
 /** Jugado, abierto, bloqueado por el anterior o todavía sin escribir. */
 export function chapterStatus(chapter: ChapterDef, cleared: readonly string[]): ChapterStatus {
   if (!chapter.mission) return 'soon';
   if (cleared.includes(chapter.id)) return 'cleared';
-  const previous = chapters.find((candidate) => candidate.number === chapter.number - 1);
+  const sequence = sequenceOf(chapter.id);
+  const previous = sequence[sequence.findIndex((candidate) => candidate.id === chapter.id) - 1];
   return !previous || cleared.includes(previous.id) ? 'open' : 'locked';
 }
 
-/** El capítulo que sigue a uno jugado, si ya está escrito. */
+/** El que sigue a uno jugado, si ya está escrito (el siguiente capítulo o la siguiente misión). */
 export const nextChapter = (id: string): ChapterDef | undefined => {
-  const current = chapters.find((chapter) => chapter.id === id);
-  return current ? chapters.find((chapter) => chapter.number === current.number + 1 && chapter.mission) : undefined;
+  const sequence = sequenceOf(id);
+  const index = sequence.findIndex((chapter) => chapter.id === id);
+  const next = index >= 0 ? sequence[index + 1] : undefined;
+  return next?.mission ? next : undefined;
 };

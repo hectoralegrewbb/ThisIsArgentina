@@ -1,0 +1,45 @@
+import type { ChapterDef } from '../chapters';
+import { diciembreNegro } from './diciembreNegro';
+
+/**
+ * Campaña "Historia argentina" (GDD §7): siete capítulos, cada uno con 3 o 4 misiones por
+ * objetivos y una mecánica propia. Los que todavía no tienen misiones se muestran como "Próximamente".
+ */
+export interface CampaignChapter {
+  id: string;
+  number: number;
+  year: string;
+  title: string;
+  teaser: string;
+  /** La mecánica propia del capítulo, en una línea. */
+  mechanic: string;
+  /** Color del capítulo en la pantalla de historia. */
+  color: string;
+  missions: ChapterDef[];
+}
+
+export const campaign: CampaignChapter[] = [
+  {
+    id: 'diciembreNegro',
+    number: 1,
+    year: '2001',
+    title: 'Diciembre negro',
+    teaser: 'Del Puente Pueyrredón a la puerta de la Rosada, con un bombo y muchas cacerolas.',
+    mechanic: 'La columna crece sumando gente en el camino.',
+    color: '#e2453c',
+    missions: diciembreNegro,
+  },
+  { id: 'hiper', number: 2, year: '1989', title: 'Hiperinflación', teaser: 'Los precios suben mientras jugás.', mechanic: 'Ollas populares y precios en vivo.', color: '#f6c445', missions: [] },
+  { id: 'campo', number: 3, year: '2008', title: 'El campo', teaser: 'Tractores cortando la ruta.', mechanic: 'Cortes de ruta con tractorazos.', color: '#79bd62', missions: [] },
+  { id: 'toneladas', number: 4, year: '2017', title: 'Las 14 toneladas', teaser: 'La plaza del Congreso y una lluvia de piedras.', mechanic: 'Pedradas que cambian el terreno.', color: '#9aa3b5', missions: [] },
+  { id: 'vacunatorio', number: 5, year: '2021', title: 'Vacunatorio VIP', teaser: 'Entrar sin que te vean.', mechanic: 'Infiltración.', color: '#74acdf', missions: [] },
+  { id: 'motosierra', number: 6, year: '2023', title: 'La motosierra', teaser: 'El ajuste como jefe final.', mechanic: 'El jefe recorta lo que tenés.', color: '#8b5cf6', missions: [] },
+  { id: 'scaloneta', number: 7, year: '2022', title: 'La Scaloneta', teaser: 'Epílogo: todas las facciones festejan juntas en el Obelisco.', mechanic: 'Festejo final.', color: '#f4f1ea', missions: [] },
+];
+
+/** Todas las misiones de la campaña, en orden de juego. */
+export const campaignMissions = (): ChapterDef[] => campaign.flatMap((chapter) => chapter.missions);
+
+/** El capítulo de la campaña al que pertenece una misión. */
+export const campaignChapterOf = (missionId: string | null | undefined): CampaignChapter | undefined =>
+  campaign.find((chapter) => chapter.missions.some((mission) => mission.id === missionId));

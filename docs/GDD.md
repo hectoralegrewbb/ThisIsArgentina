@@ -185,3 +185,119 @@ En el medio del mapa aparecen cosas que cualquier bando quiere llevarse a su bas
 - **Cuándo y dónde:** el primero aparece a los 40 s y después uno cada 45 s, con dos como máximo en el mapa (tirados o en viaje). Salen en casillas libres casi a la misma distancia de las dos bases y a 7 o más de cada una, así nadie arranca con ventaja. Nunca salen dos iguales seguidos.
 - **La IA** manda a su tropa a pie más cercana (hasta 14 casillas) a buscar cada uno, y quien lo levanta vuelve a su base. Se puede cortarle el paso y quedárselo.
 - **Cómo se ve:** cada uno tiene su ícono pixel art que flota con un brillo dorado y sombra; cuando alguien lo lleva, viaja sobre su cabeza. En el minimapa es un rombo dorado (con borde blanco si va cargado). Aparecer, levantarlo y entregarlo avisan con un cartel, vibración y sonido; al entregarlo saltan chispas en la base y sube la Influencia.
+
+## 7. Modo historia: "Historia argentina" (diciembre 2026)
+
+Campaña de siete capítulos sobre momentos que el país vivió en la calle. Cada capítulo tiene 3 o 4
+misiones por objetivos y una mecánica propia. Tono épico con humor: sátira de situaciones, nombres
+paródicos y ninguna cara ni nombre real. Rulo, militante veterano con bombo, es el hilo de toda la
+campaña: presenta cada misión, comenta en combate y envejece capítulo a capítulo. El "Camino a la
+Rosada" (escaramuzas contra la IA) sigue disponible como "Más historias".
+
+### 7.1 Qué tomamos de las campañas que funcionaron (sin copiarlas)
+
+- **Objetivos variados** (Age of Empires II, Warcraft III, StarCraft): llegar, escoltar, tomar,
+  aguantar, romper. Nada de "construí base y destruí la del otro" en cada misión.
+- **Presión suave antes que reloj visible**: oleadas que llegan, gas que va y viene, una toma que se
+  enfría si la dejás vacía. El tiempo límite queda para pocas misiones.
+- **El enemigo se mueve**: patrullas, refuerzos que avanzan, un hidrante que empuja. Nada esperando
+  quieto a que llegues.
+- **Tropa con nombre** (Company of Heroes, Warcraft III): un personaje que habla y aguanta más,
+  pocas tropas y cada una importa.
+- **Más de una solución**: rodear, esperar el hueco del gas, usar un colectivo de cubierta o la
+  Barricada; el guion no exige un único camino.
+
+### 7.2 Sistema de misiones (implementado)
+
+- **Guion como dato** (`src/story/missionScript.ts`): tropas iniciales, estructuras, reclutas,
+  peligros y pasos en orden. Cada paso tiene objetivo, pista, eventos al empezar y al terminar y
+  oleadas a los N segundos.
+- **Objetivos**: llegar (`reach`), sostener uno (`hold`) o varios a la vez (`holdAll`), destruir lo
+  que tenga una etiqueta (`destroy`), derrotar N (`defeat`), aguantar (`survive`), escoltar con una
+  parte mínima que tiene que llegar (`escort`) y sumar reclutas (`recruit`).
+- **Lugares** normalizados (0..1) o por nombre de punto del mapa: aguantan que el mapa cambie de tamaño.
+- **Sin bases, producción ni tienda**: la columna crece reclutando gente en el camino. El HUD
+  esconde Influencia, producir y mejoras; muestra el paso, la pista y la barra de avance.
+- **Piezas reutilizables**: gas que frena (con ciclo de aparecer y disiparse), colectivos cruzados
+  que cortan el paso y protegen, hidrante que moja y empuja, caceroleras que no pelean pero dan
+  velocidad y daño a los de al lado, vallas que cortan el paso, cierre en helicóptero.
+- **Derrota**: cae toda la columna, no llegan suficientes de la escolta o se acaba el tiempo.
+- **Motor puro y testeado** (`MissionRunner`): no conoce Phaser; `MissionDirector` lo conecta a la
+  simulación, el HUD, los efectos y los haptics.
+
+### 7.3 Capítulo 1 · Diciembre negro (2001) · implementado
+
+Mecánica propia: **la columna crece sumando gente** (no se produce). Personajes: **Rulo** 🥁,
+**Doña Chela** 🍳 (cacerolera, la voz del barrio), **Don Lentísimo** 🐢 (presidente que tarda en
+todo) y **El Comisario** 🔦.
+
+1. **El puente** (Puente Pueyrredón, mapa nuevo): Rulo y 6 compañeros. Sumar las columnas de los
+   galpones, la estación y el mercado, llegar al puente y romper el cordón (vallas y policías de
+   cordón) que tapa el único paso. Cruzar hasta el cartel de la Capital.
+2. **La 9 de Julio**: escoltar a 6 caceroleras hasta el Obelisco; gana si llega la mitad. Gas que
+   va y viene, hidrante que empuja, colectivos como cubierta y refuerzos desde Retiro y Corrientes.
+3. **La Plaza**: tomar la Pirámide, la Catedral y el Cabildo y tenerlos los tres juntos 90 s contra
+   oleadas; la última es la Montada. Se enseña la Barricada.
+4. **La Rosada**: romper el vallado y llegar a la puerta. **Final fijo**: la policía se repliega,
+   Don Lentísimo se va en helicóptero desde la terraza y la plaza festeja con fuegos.
+
+### 7.4 Capítulos siguientes (diseño)
+
+**Capítulo 2 · Hiperinflación (1989).** Rulo tiene 20 años y estrena su primer bombo.
+Mecánica: **precios en vivo**. Un cartel de precios sube cada 20 s; cada suba vuelve más fuertes a
+los rivales y más lentas a las ollas. Tomar almacenes y supermercados congela la suba un rato.
+Personajes: **Rulito** 🥁, **la Tía Pocha** 🥘 (cocina la olla popular y la defiende con el
+cucharón), **El Remarcador** 🏷 (jefe con pistola de etiquetas).
+1. *La olla*: juntar ingredientes en tres almacenes y llevarlos a la olla antes de que el precio
+   pase la raya; la olla cura a los que están cerca.
+2. *Remarcadas*: tomar tres supermercados y sostenerlos; cada uno que se pierde vuelve a subir los precios.
+3. *El Remarcador*: jefe que remarca en vivo (cambia los números de tus tropas); romper su camión de
+   etiquetas mientras la Tía Pocha alimenta a la columna.
+
+**Capítulo 3 · El campo (2008).** Rulo es camionero y queda varado en el corte: le toca ver la otra cara.
+Mecánica: **tractorazo**. Los tractores son barricadas que se manejan: se mueven lento, cortan rutas
+y protegen. Personajes: **Don Cosecha** 🚜 (chacarero de pocas palabras), **La Patrona del Silo**
+🌾, **El Ministro de la Retención** 📉.
+1. *La ruta*: cortar la ruta en tres puntos a la vez con tractores y gente.
+2. *Caravana*: llevar la caravana de tractores hasta la ciudad por caminos de tierra que se embarran.
+3. *El desempate*: aguantar la plaza mientras un contador de votos va y viene; cierre fijo con
+   **El Desempatador** 🔔 (vicepresidente parodia) votando de madrugada.
+
+**Capítulo 4 · Las 14 toneladas (2017).** Plaza del Congreso, Rulo con canas.
+Mecánica: **el suelo cambia**. Los adoquines se levantan y dejan escombros que frenan y dan
+cubierta; el mapa se rearma durante la misión. Personajes: **El Diputado Dormilón** 😴 (sesión
+especial), **La Vendedora de Choripán** 🌭 (cura y da ánimo), **El Comisario** vuelve.
+1. *Sesión especial*: llegar al Congreso antes de que empiece la sesión, por calles que se cierran.
+2. *Escombros*: escoltar a la columna de jubilados por una plaza que cambia de forma.
+3. *Catorce*: juntar las 14 "toneladas" (montones de escombro) para armar la barricada final antes
+   de que el Dormilón se despierte y vote.
+
+**Capítulo 5 · Vacunatorio VIP (2021).** Rulo hace la fila y se entera de que hay otra fila.
+Mecánica: **infiltración**. Guardias con conos de visión; si te ven sube la alarma. Credenciales de
+"amigo" que dejan pasar un rato. Personajes: **La Enfermera Firme** 💉 (aliada que abre puertas),
+**El Ministro Amigable** 🤝, **El Padrino de la Lista** 📋.
+1. *La fila*: llegar a la puerta del ministerio sin que te vean, con gente que se suma a la fila.
+2. *La lista*: entrar a la oficina y robar la lista VIP; si suena la alarma, a correr.
+3. *Escándalo*: llevar la lista hasta el móvil de la tele mientras el ministerio manda a todos a buscarte.
+
+**Capítulo 6 · La motosierra (2023).** Rulo jubilado, con el bombo más gastado que nunca.
+Mecánica: **recortes**. El jefe final, **El Ajustador** 🪚, corta algo tuyo en cada fase (una
+habilidad, la velocidad, los reclutas); lo recuperás tomando ministerios. Personajes: **El
+Ajustador**, **La Contadora** 🧮 (su mano derecha, que todo lo licúa), **Doña Chela** vuelve.
+1. *Ministerios*: tomar ministerios antes de que los cierren; cada uno que cae te saca algo.
+2. *Licuadora*: aguantar mientras la Contadora licúa tus recursos; hay que ir cambiando de lugar.
+3. *La motosierra*: jefe en tres fases; en cada una corta algo distinto y hay que adaptarse.
+
+**Capítulo 7 · La Scaloneta (2022) · epílogo.** Rulo con su nieta en los hombros.
+Mecánica: **festejo**. No hay pelea: todas las facciones mezcladas, y el rival es el amontonamiento.
+Personajes: **La Nieta** 🧒, **La Hinchada** 🥳, todos los personajes de la campaña de fondo.
+1. *El último penal*: juntar a los vecinos en el bar antes del penal (reclutar contra reloj).
+2. *Al Obelisco*: abrir paso en una 9 de Julio llena con gente de todas las facciones.
+3. *La vuelta*: tomar los puntos del festejo a la vez; créditos con todos los personajes saludando.
+
+### 7.5 Retención y sensaciones
+
+- Avance por capítulo en la portada ("2 de 4 misiones") con barra, y el año grande como arte.
+- Cada misión cierra con una línea de Rulo que adelanta la siguiente y el botón "Seguir la historia".
+- Momentos de festejo al cumplir cada paso (onda dorada, chispas, haptic) y al sumar gente (+N).
+- Propuesta: tres medallas por misión (ganar, sin perder a nadie, rápido) para volver a jugarlas.

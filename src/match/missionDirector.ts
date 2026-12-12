@@ -61,7 +61,7 @@ const snapshotEvery = 0.15;
 const spawnStaggerMs = 110;
 const lossLines: Record<LossReason, string> = {
   wiped: 'Cayó toda tu columna',
-  escort: 'No llegaron suficientes caceroleros',
+  escort: 'Ya no llegan suficientes de los que escoltabas',
   time: 'Se acabó el tiempo',
 };
 
@@ -350,7 +350,7 @@ export class MissionDirector implements Director {
       ...base,
       id: customId(faction.id, unit.name),
       name: unit.name,
-      passive: unit.support ? 'No pelea: da velocidad y ganas a los de al lado' : base.passive,
+      passive: unit.passive ?? (unit.support ? 'No pelea: da velocidad y ganas a los de al lado' : base.passive),
       hp: unit.hp ?? base.hp,
       dmg: unit.support ? 0 : unit.dmg ?? base.dmg,
       speed: unit.speed ?? base.speed,

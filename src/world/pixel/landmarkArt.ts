@@ -119,7 +119,25 @@ function drawSillon(): IsoArt {
   return { canvas: pc, anchor: north };
 }
 
+/** Cartel verde de autopista sobre dos postes: "Capital" y la flecha para arriba. */
+function drawCartel(): IsoArt {
+  const { pc, north } = createIsoArt(3, 2, 44, 10);
+  isoBox(pc, north, 3, 2, 2, { top: 0x79bd62, left: 0x8a6d4f, right: 0x6e5640 });
+  const c = centerOf({ x: north.x, y: north.y - 2 });
+  [-13, 13].forEach((dx) => pc.rect(c.x + dx, c.y - 30, 2, 30, 0x8d93a1).rect(c.x + dx, c.y - 30, 1, 30, 0xb5bac6));
+  const top = c.y - 44;
+  pc.rect(c.x - 19, top, 38, 18, 0xf4f1ea).rect(c.x - 18, top + 1, 36, 16, 0x1f7a4d);
+  // "CAPITAL" en bloques de 3 px y la flecha hacia el puente.
+  const letters = [[0, 1, 1], [1, 1, 1], [1, 1, 0], [1, 0, 1], [1, 1, 1], [1, 1, 1], [1, 0, 0]];
+  letters.forEach((cols, i) => cols.forEach((on, row) => on && pc.rect(c.x - 15 + i * 4, top + 4 + row * 2, 3, 2, 0xffffff)));
+  pc.rect(c.x + 13, top + 5, 2, 9, 0xffffff).polygon([{ x: c.x + 10, y: top + 7 }, { x: c.x + 14, y: top + 2 }, { x: c.x + 18, y: top + 7 }], 0xffffff);
+  pc.rect(c.x - 15, top + 13, 22, 1, 0xf6c445);
+  pc.outline(ink);
+  return { canvas: pc, anchor: north };
+}
+
 const painters: Record<ObjectiveArt, () => IsoArt> = {
+  cartel: drawCartel,
   casaRosada: drawCasaRosada,
   obelisco: drawObelisco,
   monumentoBandera: drawMonumentoBandera,

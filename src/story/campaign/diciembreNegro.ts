@@ -1,0 +1,329 @@
+import type { ChapterDef } from '../chapters';
+import type { MissionSquad, SquadUnit } from '../missionScript';
+import { comisario, donaChela, donLentisimo, rulo } from './cast';
+
+/**
+ * Capítulo 1 · Diciembre negro (2001). Rulo y su columna cruzan el Puente Pueyrredón, llevan a
+ * las caceroleras hasta el Obelisco, toman la Plaza y llegan a la puerta de la Rosada mientras
+ * Don Lentísimo se va en helicóptero. Sin producción: la columna crece sumando gente.
+ */
+
+const ruloUnit: SquadUnit = { name: 'Rulo', hp: 260, dmg: 15, speed: 1.35, passive: 'Marca el paso con el bombo: el que más aguanta de la columna' };
+const cacerolera: SquadUnit = { name: 'Cacerolera', hp: 95, speed: 1.1, support: true, passive: 'No pelea: con la cacerola los de al lado corren y pegan con más ganas' };
+const agente: SquadUnit = { name: 'Agente', passive: 'Cumple órdenes, aunque nadie sepa bien cuáles' };
+const cordon: SquadUnit = { name: 'Policía de Cordón', passive: 'Escudo en alto: recibe 35% menos de daño' };
+const hidrante: SquadUnit = { name: 'Camión Hidrante', hp: 720, dmg: 4, speed: 0.6, passive: 'Moja y empuja a los que tiene cerca. Pegarle de costado' };
+const montada: SquadUnit = { name: 'La Montada', hp: 240, dmg: 13, speed: 1.7, passive: 'Llega rápido y empuja; de a uno no se la para' };
+
+const rulos = (at: MissionSquad['at']): MissionSquad => ({ at, troops: [{ kind: 'melee', count: 1 }], unit: ruloUnit, tag: 'rulo' });
+
+const shared = { leaderId: 'laDelegada', enemyFactionId: 'derecha', enemyLeaderId: 'elComisario', difficulty: 'normal', beats: {} } as const;
+
+export const diciembreNegro: ChapterDef[] = [
+  {
+    id: 'dic1',
+    number: 1,
+    title: 'El puente',
+    teaser: 'Siete con un bombo. Del otro lado del Riachuelo, la Capital.',
+    factionId: 'zurdos',
+    mapId: 'puentePueyrredon',
+    mission: {
+      ...shared,
+      difficulty: 'easy',
+      goal: 'Sumá las 3 columnas del barrio y rompé el cordón del puente.',
+      cast: 'Tu columna: Rulo y 6 compañeros. Enfrente: el cordón de la Policía.',
+      briefing: [
+        { ...rulo, text: 'Diciembre de 2001. Hace un calor bárbaro, no hay un peso y el bombo está más afinado que la economía.' },
+        { ...donLentisimo, text: 'Queridos compatriotas... (pausa)... (pausa más larga)... ¿ya estamos al aire?' },
+        { ...rulo, text: 'Somos siete. Juntemos a las columnas del barrio y crucemos el puente. Sin prisa y sin pausa. Bueno, con menos pausa que él.' },
+      ],
+      victory: [
+        { ...rulo, text: '¡Cruzamos! Del otro lado nos esperan la 9 de Julio y un montón de vecinos con hambre de cacerola.' },
+        { ...donLentisimo, text: 'Me informan... que hay gente... cruzando un puente. Voy a analizarlo con calma. Con muchísima calma.' },
+      ],
+      defeat: [{ ...rulo, text: 'Nos desparramaron, pero el barrio no se rinde. Juntemos a la gente antes de ir al puente.' }],
+      script: {
+        level: 1,
+        player: [
+          rulos({ u: 0.8, v: 0.82 }),
+          { at: { u: 0.76, v: 0.86 }, troops: [{ kind: 'melee', count: 4 }, { kind: 'ranged', count: 2 }] },
+        ],
+        enemy: [
+          { at: { u: 0.46, v: 0.46 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'hold', tag: 'cordon' },
+          { at: { point: 'Estación' }, troops: [{ kind: 'melee', count: 2 }], unit: agente, stance: 'patrol', to: { u: 0.7, v: 0.55 } },
+        ],
+        structures: [
+          { team: 'enemy', at: { u: 0.5, v: 0.569 }, name: 'Valla del cordón', hp: 240, tag: 'cordon' },
+          { team: 'enemy', at: { u: 0.534, v: 0.534 }, name: 'Valla del cordón', hp: 240, tag: 'cordon' },
+          { team: 'enemy', at: { u: 0.569, v: 0.5 }, name: 'Valla del cordón', hp: 240, tag: 'cordon' },
+        ],
+        recruits: [
+          { at: { point: 'Galpones' }, troops: [{ kind: 'melee', count: 2 }], tag: 'columna', say: [{ ...rulo, text: '¡Los de los galpones! Traigan el termo, que esto va para largo.' }] },
+          { at: { point: 'Estación' }, troops: [{ kind: 'melee', count: 1 }, { kind: 'ranged', count: 1 }], tag: 'columna', say: [{ ...rulo, text: 'Los de la estación se suman. Llegaron tarde porque el tren también.' }] },
+          { at: { point: 'Mercado' }, troops: [{ kind: 'meleeAlt', count: 2 }], tag: 'columna', say: [{ ...rulo, text: '¡Los pibes del mercado! Rápidos como un vuelto que no te dan.' }] },
+        ],
+        steps: [
+          {
+            title: 'Juntá las columnas',
+            hint: 'Pasá cerca de cada columna para sumarla. Faltan {n}.',
+            objective: { kind: 'recruit', count: 3, tag: 'columna' },
+            onStart: { say: [{ ...rulo, text: 'Primero la gente. Hay columnas en los galpones, en la estación y en el mercado.' }] },
+            onDone: { say: [{ ...rulo, text: '¡Ahora sí somos un montón! Al puente.' }] },
+          },
+          {
+            title: 'Llegá al puente',
+            hint: 'Llevá la columna hasta la cabecera del puente.',
+            objective: { kind: 'reach', at: { u: 0.57, v: 0.57 }, radius: 2.5 },
+            onDone: { say: [{ ...comisario, text: 'Señores, esto es un cordón. Por acá no pasa nadie. Salvo el colectivo, que tiene abono.' }] },
+          },
+          {
+            title: 'Rompé el cordón',
+            hint: 'Tirá las vallas y pasá a los del cordón. Quedan {n}.',
+            objective: { kind: 'destroy', tag: 'cordon' },
+            waves: [
+              {
+                after: 25,
+                event: {
+                  alert: '¡Refuerzos del otro lado!',
+                  say: [{ ...comisario, text: 'Manden a dos más. No, a tres. Bueno, a los que haya.' }],
+                  squads: [{ team: 'enemy', at: { point: 'Capital' }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: cordon, stance: 'advance', to: { point: 'Cabecera' } }],
+                },
+              },
+            ],
+            onDone: { say: [{ ...rulo, text: '¡Se abrió el puente! Que suene el bombo.' }] },
+          },
+          {
+            title: 'Cruzá a la Capital',
+            hint: 'Llegá al cartel de la Capital.',
+            objective: { kind: 'reach', at: { point: 'Capital' }, radius: 2.5 },
+          },
+        ],
+      },
+    },
+  },
+  {
+    id: 'dic2',
+    number: 2,
+    title: 'La 9 de Julio',
+    teaser: 'Las caceroleras marchan al Obelisco. Hay gases, hidrante y colectivos cruzados.',
+    factionId: 'zurdos',
+    mapId: 'nueveDeJulio',
+    mission: {
+      ...shared,
+      difficulty: 'easy',
+      goal: 'Llevá a las caceroleras hasta el Obelisco: alcanza con que llegue la mitad.',
+      cast: 'Tu columna: Rulo, 8 compañeros y 6 caceroleras. Enfrente: gases, el hidrante y la Policía.',
+      briefing: [
+        { ...rulo, text: 'La 9 de Julio, la avenida más ancha del mundo. Ideal para que nos vean desde el helicóptero.' },
+        { ...donaChela, text: 'Nosotras ponemos la cacerola, ustedes ponen el cuerpo. Y no me pisen el ruedo, que es nuevo.' },
+        { ...rulo, text: 'Las caceroleras no pelean, pero al lado de ellas corremos más y pegamos con ganas. Cuidalas: el gas frena y el hidrante empuja.' },
+        { ...donLentisimo, text: 'Ante el ruido de cacerolas... he decidido... formar una comisión... que estudie... el ruido.' },
+      ],
+      victory: [
+        { ...donaChela, text: '¡Llegamos al Obelisco! Y con la cacerola sin abollar, que es lo más difícil.' },
+        { ...rulo, text: 'Mañana, la Plaza de Mayo. Hoy, un mate y a dormir con el ruido de fondo.' },
+      ],
+      defeat: [{ ...donaChela, text: 'Nos mojaron hasta los ruleros. Volvamos, pero esta vez por detrás de los colectivos.' }],
+      script: {
+        level: 2,
+        player: [
+          rulos({ u: 0.82, v: 0.82 }),
+          { at: { u: 0.86, v: 0.78 }, troops: [{ kind: 'melee', count: 4 }, { kind: 'ranged', count: 2 }, { kind: 'meleeAlt', count: 2 }] },
+          { at: { u: 0.88, v: 0.88 }, troops: [{ kind: 'ranged', count: 6 }], unit: cacerolera, tag: 'caceroleras' },
+        ],
+        enemy: [
+          { at: { u: 0.6, v: 0.62 }, troops: [{ kind: 'tankAlt', count: 1 }], unit: hidrante, gear: 'hydrant', stance: 'guard', tag: 'hidrante' },
+          { at: { u: 0.64, v: 0.56 }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: cordon, stance: 'guard' },
+          { at: { u: 0.55, v: 0.7 }, troops: [{ kind: 'melee', count: 2 }], unit: agente, stance: 'guard' },
+        ],
+        hazards: [
+          { kind: 'gas', at: { u: 0.72, v: 0.72 }, radius: 1.8, on: 4, off: 3, tag: 'gas' },
+          { kind: 'gas', at: { u: 0.62, v: 0.68 }, radius: 1.6, on: 3.5, off: 3.5, tag: 'gas' },
+          { kind: 'cover', at: { u: 0.68, v: 0.76 } },
+          { kind: 'cover', at: { u: 0.76, v: 0.64 } },
+          { kind: 'cover', at: { u: 0.58, v: 0.74 } },
+        ],
+        recruits: [
+          { at: { point: 'Corrientes' }, troops: [{ kind: 'melee', count: 2 }], tag: 'vecinos', say: [{ ...rulo, text: 'Los de Corrientes se suman. Salieron del teatro y siguieron la función acá.' }] },
+          { at: { point: 'Retiro' }, troops: [{ kind: 'ranged', count: 2 }], tag: 'vecinos', say: [{ ...rulo, text: '¡Llegaron los de Retiro! Con hondas y con hambre.' }] },
+        ],
+        steps: [
+          {
+            title: 'Escoltá a las caceroleras',
+            hint: 'Que lleguen al Obelisco. Faltan {n}.',
+            objective: { kind: 'escort', tag: 'caceroleras', at: { objective: true }, radius: 2.5, share: 0.5 },
+            onStart: { say: [{ ...donaChela, text: '¡A la carga, chicas! Cucharón en alto y paso de procesión.' }] },
+            waves: [
+              {
+                after: 22,
+                event: {
+                  alert: '¡Avanzan desde Retiro!',
+                  squads: [{ team: 'enemy', at: { point: 'Retiro' }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: cordon, stance: 'advance', to: { objective: true } }],
+                },
+              },
+              {
+                after: 48,
+                event: {
+                  alert: '¡Más policía por Corrientes!',
+                  say: [{ ...comisario, text: 'Atención: despejen la avenida. Y si pueden, también el Metrobus.' }],
+                  squads: [{ team: 'enemy', at: { point: 'Teatro Colón' }, troops: [{ kind: 'melee', count: 3 }], unit: agente, stance: 'advance', to: { objective: true } }],
+                },
+              },
+              { after: 70, event: { clear: ['gas'], say: [{ ...rulo, text: 'Se fue el humo. ¡Ahora o nunca!' }] } },
+            ],
+          },
+        ],
+      },
+    },
+  },
+  {
+    id: 'dic3',
+    number: 3,
+    title: 'La Plaza',
+    teaser: 'Pirámide, Catedral y Cabildo. Hay que tenerlos los tres a la vez.',
+    factionId: 'zurdos',
+    mapId: 'plazaDeMayo',
+    mission: {
+      ...shared,
+      goal: 'Tomá la Pirámide, la Catedral y el Cabildo y aguantalos los tres juntos 90 segundos.',
+      cast: 'Tu columna: Rulo, 12 compañeros y 3 caceroleras. Enfrente: oleadas de la Policía y, al final, la Montada.',
+      briefing: [
+        { ...rulo, text: 'La Plaza de Mayo. Acá está medio país, y la otra mitad lo está mirando por la tele.' },
+        { ...donLentisimo, text: 'Desde el balcón veo... muchísima gente... ¿es un acto mío? Ah. No.' },
+        { ...rulo, text: 'Tomamos los tres lugares y los aguantamos juntos. Si uno queda vacío, el reloj se enfría. La Barricada ayuda.' },
+      ],
+      victory: [
+        { ...rulo, text: 'La Plaza es de la gente. Desde acá la Rosada se ve tan cerca que da miedo.' },
+        { ...donLentisimo, text: 'Que alguien... prepare... el plan B. El que tiene hélices.' },
+      ],
+      defeat: [{ ...rulo, text: 'Nos sacaron de la Plaza. Repartí mejor la gente: un grupo por lugar y la Barricada donde más aprieta.' }],
+      script: {
+        level: 2,
+        player: [
+          rulos({ u: 0.86, v: 0.86 }),
+          { at: { u: 0.9, v: 0.82 }, troops: [{ kind: 'melee', count: 5 }, { kind: 'ranged', count: 3 }] },
+          { at: { u: 0.82, v: 0.9 }, troops: [{ kind: 'meleeAlt', count: 2 }, { kind: 'ranged', count: 2 }] },
+          { at: { u: 0.9, v: 0.9 }, troops: [{ kind: 'ranged', count: 3 }], unit: cacerolera, tag: 'caceroleras' },
+        ],
+        enemy: [{ at: { u: 0.6, v: 0.6 }, troops: [{ kind: 'melee', count: 2 }], unit: agente, stance: 'guard' }],
+        recruits: [
+          { at: { u: 0.5, v: 0.86 }, troops: [{ kind: 'melee', count: 2 }], tag: 'vecinos', say: [{ ...donaChela, text: 'Los del edificio de la esquina bajaron en pantuflas. Cuentan igual.' }] },
+          { at: { u: 0.86, v: 0.5 }, troops: [{ kind: 'meleeAlt', count: 2 }], tag: 'vecinos', say: [{ ...rulo, text: '¡Los estudiantes! Dejaron el parcial para marzo.' }] },
+        ],
+        steps: [
+          {
+            title: 'Entrá a la Plaza',
+            hint: 'Llevá la columna hasta la Pirámide.',
+            objective: { kind: 'reach', at: { u: 0.6, v: 0.6 }, radius: 2.5 },
+            onDone: { say: [{ ...comisario, text: 'Atención: se va a despejar la Plaza. Despéjense solos, así no hacemos fuerza.' }] },
+          },
+          {
+            title: 'Tomá los tres lugares',
+            hint: 'Pirámide, Catedral y Cabildo a la vez, sin policías adentro. Quedan {n}.',
+            objective: { kind: 'holdAll', at: [{ u: 0.6, v: 0.6 }, { u: 0.3, v: 0.55 }, { u: 0.62, v: 0.88 }], seconds: 90 },
+            onStart: { say: [{ ...rulo, text: 'Un grupo por lugar. Si aprietan uno, mandá ayuda, pero no lo dejes vacío.' }] },
+            waves: [
+              {
+                after: 12,
+                event: { alert: '¡Vienen a la Catedral!', squads: [{ team: 'enemy', at: { u: 0.15, v: 0.3 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'advance', to: { u: 0.3, v: 0.55 } }] },
+              },
+              {
+                after: 32,
+                event: {
+                  alert: '¡El hidrante va a la Pirámide!',
+                  squads: [{ team: 'enemy', at: { u: 0.35, v: 0.35 }, troops: [{ kind: 'tankAlt', count: 1 }], unit: hidrante, gear: 'hydrant', stance: 'advance', to: { u: 0.6, v: 0.6 } }],
+                  hazards: [{ kind: 'gas', at: { u: 0.52, v: 0.66 }, radius: 1.5, on: 4, off: 4, tag: 'gasPlaza' }],
+                },
+              },
+              {
+                after: 52,
+                event: { alert: '¡Vienen al Cabildo!', squads: [{ team: 'enemy', at: { u: 0.95, v: 0.6 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'meleeAlt', count: 2 }], unit: agente, stance: 'advance', to: { u: 0.62, v: 0.88 } }] },
+              },
+              {
+                after: 70,
+                event: {
+                  alert: '¡Viene la Montada!',
+                  say: [{ ...rulo, text: '¡La Montada! Todos juntos, que los caballos no muerden. Creo.' }],
+                  squads: [{ team: 'enemy', at: { u: 0.3, v: 0.2 }, troops: [{ kind: 'meleeAlt', count: 4 }], unit: montada, stance: 'advance', to: { u: 0.6, v: 0.6 } }],
+                },
+              },
+            ],
+            onDone: { clear: ['gasPlaza'] },
+          },
+        ],
+      },
+    },
+  },
+  {
+    id: 'dic4',
+    number: 4,
+    title: 'La Rosada',
+    teaser: 'Vallas, cordón y la puerta. Don Lentísimo busca las llaves del helicóptero.',
+    factionId: 'zurdos',
+    mapId: 'plazaDeMayo',
+    mission: {
+      ...shared,
+      goal: 'Rompé las vallas y llegá a la puerta de la Rosada.',
+      cast: 'Tu columna: Rulo, 14 compañeros, el camión y 4 caceroleras. Enfrente: el vallado y el último cordón.',
+      briefing: [
+        { ...rulo, text: 'Es ahora. Vallas, cordón y la puerta de la Rosada. Que suene el bombo como nunca.' },
+        { ...donLentisimo, text: 'Estoy evaluando... la situación... con la serenidad que me caracteriza... ¿Alguien vio las llaves del helicóptero?' },
+        { ...donaChela, text: 'Rulo, traje la cacerola grande. La de los ñoquis del 29.' },
+      ],
+      victory: [
+        { ...rulo, text: 'Esa noche nadie durmió. Las cacerolas sonaron hasta que salió el sol.' },
+        { ...donaChela, text: 'Diciembre negro, final feliz. Bueno, feliz por un rato: esto es Argentina.' },
+      ],
+      defeat: [{ ...rulo, text: 'La puerta sigue cerrada. Respirá, juntá a la gente y probá por el costado de las vallas.' }],
+      script: {
+        level: 3,
+        player: [
+          rulos({ u: 0.66, v: 0.66 }),
+          { at: { u: 0.72, v: 0.62 }, troops: [{ kind: 'melee', count: 5 }, { kind: 'ranged', count: 3 }] },
+          { at: { u: 0.62, v: 0.72 }, troops: [{ kind: 'meleeAlt', count: 3 }, { kind: 'ranged', count: 3 }] },
+          { at: { u: 0.74, v: 0.74 }, troops: [{ kind: 'tank', count: 1 }] },
+          { at: { u: 0.78, v: 0.7 }, troops: [{ kind: 'ranged', count: 4 }], unit: cacerolera, tag: 'caceroleras' },
+        ],
+        enemy: [
+          { at: { u: 0.47, v: 0.52 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'hold' },
+          { at: { u: 0.52, v: 0.47 }, troops: [{ kind: 'meleeAlt', count: 2 }, { kind: 'melee', count: 1 }], unit: cordon, stance: 'hold' },
+          { at: { u: 0.4, v: 0.56 }, troops: [{ kind: 'tankAlt', count: 1 }], unit: hidrante, gear: 'hydrant', stance: 'guard' },
+        ],
+        structures: [
+          { team: 'enemy', at: { u: 0.5, v: 0.58 }, name: 'Valla de la Rosada', hp: 280, tag: 'vallas' },
+          { team: 'enemy', at: { u: 0.54, v: 0.56 }, name: 'Valla de la Rosada', hp: 280, tag: 'vallas' },
+          { team: 'enemy', at: { u: 0.56, v: 0.54 }, name: 'Valla de la Rosada', hp: 280, tag: 'vallas' },
+          { team: 'enemy', at: { u: 0.58, v: 0.5 }, name: 'Valla de la Rosada', hp: 280, tag: 'vallas' },
+        ],
+        steps: [
+          {
+            title: 'Rompé las vallas',
+            hint: 'Tirá abajo el vallado. Quedan {n}.',
+            objective: { kind: 'destroy', tag: 'vallas' },
+            onStart: { say: [{ ...rulo, text: 'El camión rompe vallas como si fueran de cartón. Bueno, son de cartón.' }] },
+            waves: [
+              { after: 20, event: { alert: '¡Refuerzos por la Catedral!', squads: [{ team: 'enemy', at: { u: 0.12, v: 0.45 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'advance', to: { u: 0.6, v: 0.6 } }] } },
+              { after: 42, event: { alert: '¡Refuerzos por el Banco!', squads: [{ team: 'enemy', at: { u: 0.45, v: 0.12 }, troops: [{ kind: 'melee', count: 3 }], unit: agente, stance: 'advance', to: { u: 0.6, v: 0.6 } }] } },
+            ],
+            onDone: { say: [{ ...rulo, text: '¡Cayó el vallado! Derecho a la puerta.' }] },
+          },
+          {
+            title: 'Llegá a la puerta',
+            hint: 'Llevá a la columna hasta la puerta de la Rosada.',
+            objective: { kind: 'reach', at: { objective: true }, radius: 2 },
+            onStart: { say: [{ ...comisario, text: 'Me ordenan resistir hasta nuevo aviso. El aviso tarda: lo tiene que firmar Don Lentísimo.' }] },
+          },
+        ],
+        finale: 'helicopter',
+        finaleLines: {
+          rotor: [{ ...donLentisimo, text: 'Bueno... creo que... ya es hora... de irme. Despacito.' }],
+          liftoff: [{ ...rulo, text: '¡Se va! ¡Se va por arriba!' }],
+          gone: [
+            { ...donaChela, text: '¡Y se llevó la birome del decreto!' },
+            { ...rulo, text: 'Ganó la Plaza. Ganó la gente. Mañana vemos qué hacemos con el país.' },
+          ],
+        },
+      },
+    },
+  },
+];
