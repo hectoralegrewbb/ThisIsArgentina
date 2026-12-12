@@ -58,6 +58,15 @@ body[data-bp='md'] .action {
   padding: 0 10px;
 }
 
+/* En md el atajo de teclado se ve en el tooltip: así las acciones dejan lugar a la selección. */
+body[data-bp='md'] .action__key {
+  display: none;
+}
+
+body[data-bp='md'] .order__label {
+  font-size: 0.64rem;
+}
+
 body[data-bp='md'] .hud__abilities {
   align-self: end;
 }
