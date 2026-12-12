@@ -27,6 +27,11 @@ const grids = {
   ranged: ['......oo.', '....oo#o.', '..oo###o.', 'oo#####o.', 'o#*####o.', 'oo#####o.', '..oo###o.', '....oo#o.', '......oo.'],
   tank: ['.........', '...ooo...', '..o###ooo', '..o###***', 'ooooooooo', 'o#######o', 'o#o#o#o#o', '.ooooooo.', '.........'],
   build: ['....o....', '...o#o...', '..o###o..', '.o#####o.', 'ooooooooo', '.o#*#*#o.', '.o#####o.', '.o##o##o.', '.ooooooo.'],
+  repair: ['......oo.', '.....o#*o', '....o###o', '...o###o.', '..o#oo.o.', '.o#o.....', 'o#o......', 'o#o......', '.o.......'],
+  pause: ['.........', '.ooo.ooo.', '.o#o.o#o.', '.o#o.o#o.', '.o#o.o#o.', '.o#o.o#o.', '.o#o.o#o.', '.ooo.ooo.', '.........'],
+  play: ['.oo......', '.o#oo....', '.o###oo..', '.o#####o.', '.o######o', '.o#####o.', '.o###oo..', '.o#oo....', '.oo......'],
+  lock: ['..ooooo..', '.o#...#o.', '.o#...#o.', 'ooooooooo', 'o*******o', 'o***o***o', 'o***o***o', 'o*******o', 'ooooooooo'],
+  check: ['.........', '.......oo', '......ogo', '.oo..ogo.', 'ogo.ogo..', '.ogogo...', '..ogo....', '...o.....', '.........'],
   star: ['....o....', '...o*o...', 'oooo**ooo', 'o*******o', '.o*****o.', '..o***o..', '.o**o**o.', '.o*o.o*o.', '.oo...oo.'],
 } as const;
 
@@ -38,7 +43,7 @@ export function pixelIconMarkup(name: PixelIcon): string {
   let markup = cache.get(name);
   if (!markup) {
     const pc = new PixelCanvas(9, 9).grid([...grids[name]], palette);
-    markup = pixelCanvasToSvg(pc, `pixelIcon pixelIcon--${name}`);
+    markup = pixelCanvasToSvg(pc, `pixelSvg pixelIcon pixelIcon--${name}`);
     cache.set(name, markup);
   }
   return markup;

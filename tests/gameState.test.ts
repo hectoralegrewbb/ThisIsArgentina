@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { GameActions } from '../src/core/actions';
+import { GameClock } from '../src/core/gameClock';
 import { createGameEvents } from '../src/core/events';
 import { abilityStatus, applyControlledPoints, applyResourceGain, applySpend, cooldownRatio, createInitialState } from '../src/core/gameState';
 import { createHaptics } from '../src/core/haptics';
@@ -48,7 +49,7 @@ describe('acciones', () => {
     const store = createStore(createInitialState('peronismo', prefs));
     const events = createGameEvents();
     const vibrate = vi.fn(() => true);
-    const actions = new GameActions(store, events, createHaptics({ vibrate }), () => now);
+    const actions = new GameActions(store, events, createHaptics({ vibrate }), new GameClock(() => now));
     return { store, events, vibrate, actions };
   };
 
@@ -91,15 +92,46 @@ describe('acciones', () => {
     expect(actions.produce('melee')).toBe(false);
   });
 
-  it('construir paga y ocupa un lote libre', () => {
+  it('construir entra en modo colocación y paga al confirmar el lugar', () => {
     const { actions, store, events } = setup();
     const requested = vi.fn();
     events.on('buildRequested', requested);
-    store.setState({ production: { queue: [], progress: 0, buildSlotsFree: 1, paused: false } });
+    store.setState({ influence: 500, production: { queue: [], progress: 0, buildSlotsFree: 1, paused: false } });
     expect(actions.buildStructure()).toBe(true);
+    expect(store.getState().placing).not.toBeNull();
+    expect(store.getState().influence).toBe(500);
+    expect(actions.confirmPlacement(3, 4)).toBe(true);
+    expect(store.getState().placing).toBeNull();
     expect(store.getState().production.buildSlotsFree).toBe(0);
-    expect(requested).toHaveBeenCalled();
+    expect(store.getState().influence).toBeLessThan(500);
+    expect(requested).toHaveBeenCalledWith({ buildingId: 'structure', col: 3, row: 4 });
     expect(actions.buildStructure()).toBe(false);
+  });
+
+  it('cancelar la colocación no gasta nada', () => {
+    const { actions, store } = setup();
+    store.setState({ influence: 500 });
+    actions.buildStructure();
+    actions.cancelPlacement();
+    expect(store.getState().placing).toBeNull();
+    expect(store.getState().influence).toBe(500);
+  });
+
+  it('la pausa congela el reloj de partida y bloquea las órdenes', () => {
+    let raw = 1000;
+    const store = createStore(createInitialState('peronismo', prefs));
+    const actions = new GameActions(store, createGameEvents(), createHaptics({ vibrate: () => true }), new GameClock(() => raw));
+    store.setState((state) => ({ match: { ...state.match, phase: 'playing' } }));
+    actions.togglePause();
+    expect(store.getState().paused).toBe(true);
+    const frozen = actions.now();
+    raw += 5000;
+    expect(actions.now()).toBe(frozen);
+    expect(actions.produce('melee')).toBe(false);
+    actions.togglePause();
+    expect(store.getState().paused).toBe(false);
+    raw += 100;
+    expect(actions.now()).toBe(frozen + 100);
   });
 
   it('la partida termina una sola vez y la revancha la reinicia', () => {

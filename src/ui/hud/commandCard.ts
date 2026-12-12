@@ -11,6 +11,7 @@ const iconByOrder: Record<OrderKind, PixelIcon> = {
   guard: 'guard',
   patrol: 'patrol',
   returnBase: 'returnBase',
+  repair: 'repair',
   stop: 'stop',
 };
 
@@ -29,7 +30,7 @@ export function createCommandCard(ctx: HudContext): HudComponent {
   const grid = h('div', { class: 'commandCard__grid', role: 'toolbar', 'aria-label': 'Órdenes' });
   for (const kind of orderKinds) {
     const info = orderInfo[kind];
-    const button = h('button', { class: `order order--${kind}`, type: 'button', 'data-order': kind, 'data-key': info.key, 'aria-label': `${info.label}. ${info.hint}`, title: `${info.label} (${info.key})` }, [
+    const button = h('button', { class: `order order--${kind}`, type: 'button', 'data-order': kind, 'data-key': info.key, 'aria-label': `${info.label}. ${info.hint}`, 'data-tip-title': `${info.label} (${info.key})`, 'data-tip': info.hint }, [
       h('span', { class: 'order__icon', 'aria-hidden': 'true' }, [pixelIcon(iconByOrder[kind])]),
       h('span', { class: 'order__label', text: info.label }),
       h('kbd', { class: 'order__key', 'aria-hidden': 'true', text: info.key }),

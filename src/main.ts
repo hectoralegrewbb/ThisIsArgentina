@@ -8,16 +8,18 @@ import './ui/styles/pixelTheme.css';
 import './ui/styles/match.css';
 import './ui/styles/picker.css';
 import './ui/styles/shop.css';
+import './ui/styles/hudPlus.css';
 import Phaser from 'phaser';
 import { GameActions } from './core/actions';
 import { createGameEvents } from './core/events';
+import { GameClock } from './core/gameClock';
 import { createInitialState } from './core/gameState';
 import { createHaptics } from './core/haptics';
 import { loadLastSetup, loadPreferences, safeStorage } from './core/preferences';
 import { createStore } from './core/store';
 import { getFaction } from './factions';
 import { plazaDeMayo } from './maps/plazaDeMayo';
-import { BattleScene } from './scenes/battleScene';
+import { BattleScene, type BattleDebug } from './scenes/battleScene';
 import { BootScene } from './scenes/bootScene';
 import { mountHud } from './ui/hud/hud';
 import { bindKeyboard } from './ui/keyboard';
@@ -33,9 +35,14 @@ const backdropRival = lastSetup.enemyFactionId ?? (startFaction === 'derecha' ? 
 const store = createStore(createInitialState(startFaction, preferences, { difficulty: lastSetup.difficulty, enemyFactionId: backdropRival, phase: 'setup' }));
 const events = createGameEvents();
 const haptics = createHaptics(navigator, preferences.haptics);
-const actions = new GameActions(store, events, haptics);
+const actions = new GameActions(store, events, haptics, new GameClock());
 
-const debug: { finish(phase: 'won' | 'lost'): void } = { finish: () => undefined };
+// Si el jugador cambia de pestaña o bloquea el teléfono, la partida espera.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) actions.togglePause(true);
+});
+
+const debug: BattleDebug = { finish: () => undefined, placeAnywhere: () => undefined };
 
 let markReady: () => void = () => undefined;
 const gameReady = new Promise<void>((resolve) => {
@@ -79,6 +86,7 @@ async function start(): Promise<void> {
   getState: store.getState,
   gain: (amount: number) => actions.gainResources(amount),
   finish: (phase: 'won' | 'lost') => debug.finish(phase),
+  placeAnywhere: () => debug.placeAnywhere(),
 };
 
 void start();

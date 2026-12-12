@@ -14,11 +14,11 @@ export function createAbilityBar(ctx: HudContext): HudComponent {
 
   const buttons = ctx.faction.abilities.map((ability, slot) => {
     const cooldownText = h('span', { class: 'ability__cooldown', 'aria-hidden': 'true' });
-    const button = h('button', { class: 'ability', type: 'button', 'data-status': 'locked', 'data-key': abilityKeys[slot], 'aria-label': `${ability.name}. ${ability.description}` }, [
+    const button = h('button', { class: 'ability', type: 'button', 'data-status': 'locked', 'data-key': abilityKeys[slot], 'aria-label': `${ability.name}. ${ability.description}`, 'data-tip-title': `${ability.name} (${abilityKeys[slot]})`, 'data-tip': `${ability.description} Se desbloquea en Nivel ${ability.level}.` }, [
       h('span', { class: 'ability__icon', 'aria-hidden': 'true' }, [pixelIcon(abilityIcons[slot] ?? 'star')]),
       h('span', { class: 'ability__name', text: ability.name }),
       h('kbd', { class: 'ability__key', 'aria-hidden': 'true', text: abilityKeys[slot] ?? '' }),
-      h('span', { class: 'ability__lock', 'aria-hidden': 'true', text: `N${ability.level}` }),
+      h('span', { class: 'ability__lock', 'aria-hidden': 'true' }, [pixelIcon('lock'), h('span', { text: `Nivel ${ability.level}` })]),
       cooldownText,
     ]);
     attachRipple(button);

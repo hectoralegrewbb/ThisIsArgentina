@@ -1,0 +1,498 @@
+/*
+ * HUD más claro (M2): objetivo guía, pausa, modo construcción, ayudas flotantes,
+ * etiquetas de recursos y un dock más liviano. Va último: pisa lo que haga falta.
+ */
+
+/* ---------- Ubicación del objetivo por breakpoint ---------- */
+.hud {
+  grid-template-rows: auto auto auto 1fr auto auto auto auto auto;
+  grid-template-areas:
+    'top top'
+    'match minimap'
+    'goal goal'
+    '. .'
+    'collapse collapse'
+    'unit unit'
+    'orders orders'
+    'joy actions'
+    'joy abilities';
+}
+
+body[data-bp='md'] .hud {
+  grid-template-areas:
+    'top top top'
+    '. match minimap'
+    '. goal .'
+    '. collapse .'
+    'joy unit actions'
+    'joy orders abilities';
+}
+
+body[data-bp='lg'] .hud,
+body[data-bp='xl'] .hud {
+  grid-template-areas:
+    'top top top top'
+    'joy match match goal'
+    'orders orders orders orders'
+    'collapse collapse collapse collapse'
+    'minimap unit actions abilities';
+}
+
+/* ---------- Objetivo guía ---------- */
+.goal {
+  grid-area: goal;
+  position: relative;
+  align-self: start;
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(78vw, 320px);
+  padding: 6px 10px 9px 6px;
+  pointer-events: none;
+  background: rgba(13, 16, 34, 0.72);
+  box-shadow: var(--pixelFrame);
+  overflow: hidden;
+}
+
+body[data-bp='lg'] .goal,
+body[data-bp='xl'] .goal {
+  justify-self: end;
+}
+
+.goal__badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  font-weight: 700;
+  color: #1a1c2c;
+  background: var(--factionAccent);
+  box-shadow: var(--pixelFrame);
+}
+
+.goal__check {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  background: #5ad15a;
+}
+
+.goal__check .pixelSvg {
+  width: 21px;
+  height: 21px;
+}
+
+.goal__text {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.goal__title {
+  font-weight: 700;
+  font-size: var(--textSm);
+  line-height: 1.1;
+}
+
+.goal__hint {
+  font-size: var(--textXs);
+  color: var(--textDim);
+  line-height: 1.15;
+}
+
+.goal__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--px);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.goal__bar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--progress, 0));
+  background: var(--factionAccent);
+  transition: transform 400ms var(--easeOut);
+}
+
+.goal.is-done {
+  animation: goalDone 900ms var(--easeOutBack);
+}
+
+.goal.is-done .goal__check {
+  animation: goalCheck 900ms ease;
+}
+
+@keyframes goalDone {
+  0% { transform: scale(1); }
+  20% { transform: scale(1.06); filter: brightness(1.5); }
+  100% { transform: scale(1); filter: none; }
+}
+
+@keyframes goalCheck {
+  0%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* ---------- Recursos con etiqueta y nivel explicado ---------- */
+.resource__body {
+  display: grid;
+  line-height: 1;
+}
+
+.resource__label {
+  display: none;
+  font-size: 0.62rem;
+  font-weight: 500;
+  color: var(--textDim);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+body[data-bp='lg'] .resource__label,
+body[data-bp='xl'] .resource__label {
+  display: block;
+}
+
+.levelHint {
+  color: var(--textDim);
+}
+
+.levelRing.is-waiting + .levelHint {
+  color: var(--gold);
+}
+
+.iconButton--pause {
+  min-width: var(--touch);
+  min-height: var(--touch);
+}
+
+/* ---------- Dock más liviano ---------- */
+body[data-bp='lg'] .hud__dock,
+body[data-bp='xl'] .hud__dock {
+  background: linear-gradient(180deg, rgba(20, 24, 49, 0.62), rgba(14, 17, 36, 0.86));
+  backdrop-filter: blur(3px);
+}
+
+/* ---------- Habilidad bloqueada: dice el nivel con candado ---------- */
+.ability[data-status='locked'] {
+  filter: grayscale(0.85) brightness(0.72);
+}
+
+.ability[data-status='locked'] .ability__lock {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.ability__lock .pixelSvg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ---------- Orden "Reparar" ---------- */
+.order--repair .pixelSvg {
+  filter: drop-shadow(0 0 0 #5ad1c8);
+}
+
+/* ---------- Modo construcción ---------- */
+.placementBar {
+  position: fixed;
+  left: 50%;
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 60px);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--edge));
+  padding: 6px 6px 6px 10px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, var(--panelTop) 0 50%, var(--panelBottom) 50% 100%);
+  box-shadow: var(--pixelFrame), var(--pixelBevel), var(--pixelDrop);
+  pointer-events: auto;
+}
+
+.placementBar[hidden] {
+  display: none;
+}
+
+.placementBar.is-entering {
+  animation: placementIn 260ms var(--easeOutBack);
+}
+
+@keyframes placementIn {
+  from { opacity: 0; transform: translate(-50%, -12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.placementBar__text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--textSm);
+  line-height: 1.15;
+}
+
+.placementBar[data-state='ok'] .placementBar__text {
+  color: #8dff9a;
+}
+
+.placementBar[data-state='bad'] .placementBar__text {
+  color: var(--danger);
+}
+
+.placementBar__confirm,
+.placementBar__cancel {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--touch);
+  min-width: var(--touch);
+  padding: 0 10px;
+  border: 0;
+  font: inherit;
+  font-size: var(--textXs);
+  font-weight: 700;
+  color: var(--text);
+  background: #232a4b;
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight);
+  cursor: pointer;
+}
+
+.placementBar__confirm {
+  color: #10240f;
+  background: #5ad15a;
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 #a7f59f;
+}
+
+.placementBar__confirm[hidden] {
+  display: none;
+}
+
+.placementBar__confirm.is-pressed,
+.placementBar__cancel:active {
+  transform: translateY(var(--px));
+}
+
+.placementBar .pixelSvg {
+  width: 18px;
+  height: 18px;
+}
+
+body[data-bp='xs'] .placementBar__cancel span {
+  display: none;
+}
+
+/* El HUD de abajo se aparta un poco para ver bien dónde se construye. */
+body[data-placing='true'] .hud__unit,
+body[data-placing='true'] .hud__orders {
+  opacity: 0.35;
+}
+
+/* ---------- Pausa ---------- */
+.pauseMenu {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: var(--edge);
+}
+
+.pauseMenu[hidden] {
+  display: none;
+}
+
+.pauseMenu__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 10, 20, 0.62);
+  backdrop-filter: grayscale(0.6) blur(2px);
+}
+
+.pauseMenu__card {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  width: min(100%, 380px);
+  max-height: calc(100dvh - 2 * var(--edge));
+  overflow-y: auto;
+  padding: 16px;
+  background: linear-gradient(180deg, var(--panelTop) 0 50%, var(--panelBottom) 50% 100%);
+  box-shadow: var(--pixelFrame), var(--pixelBevel), var(--pixelDrop);
+}
+
+.pauseMenu__card.is-entering {
+  animation: pauseIn 300ms var(--easeOutBack);
+}
+
+@keyframes pauseIn {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+.pauseMenu__head {
+  text-align: center;
+}
+
+.pauseMenu__title {
+  margin: 0;
+  font-size: var(--textLg);
+  color: var(--factionAccent);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pauseMenu__sub {
+  margin: 2px 0 0;
+  font-size: var(--textXs);
+  color: var(--textDim);
+}
+
+.pauseMenu__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pauseOption {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 0;
+  font: inherit;
+  font-size: var(--textSm);
+  font-weight: 700;
+  color: var(--text);
+  background: #232a4b;
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight);
+  cursor: pointer;
+  transition: filter var(--fast);
+}
+
+.pauseOption:hover {
+  filter: brightness(1.15);
+}
+
+.pauseOption.is-pressed {
+  transform: translateY(var(--px));
+}
+
+.pauseOption--resume {
+  min-height: 56px;
+  font-size: var(--textMd);
+  color: #1a1c2c;
+  background: var(--factionAccent);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.5), var(--pixelDrop);
+}
+
+.pauseOption--resume .pixelSvg {
+  filter: invert(1);
+}
+
+.pauseOption--vibration[aria-pressed='false'] {
+  opacity: 0.6;
+}
+
+.pauseOption--vibration[aria-pressed='false']::after {
+  content: 'apagada';
+  font-weight: 400;
+  font-size: var(--textXs);
+}
+
+.pauseOption .pixelSvg {
+  width: 21px;
+  height: 21px;
+}
+
+.pauseMenu__help summary {
+  min-height: var(--touch);
+  display: flex;
+  align-items: center;
+  font-size: var(--textSm);
+  color: var(--celesteSoft);
+  cursor: pointer;
+}
+
+.pauseHelp {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: var(--textXs);
+}
+
+.pauseHelp dt {
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.pauseHelp dd {
+  margin: 0;
+  color: var(--textDim);
+}
+
+body[data-input='touch'] .pauseHelp--pointer,
+body:not([data-input='touch']) .pauseHelp--touch {
+  display: none;
+}
+
+/* ---------- Ayuda flotante (mouse) ---------- */
+.tooltip {
+  position: fixed;
+  z-index: 40;
+  display: grid;
+  gap: 2px;
+  max-width: 260px;
+  padding: 6px 9px;
+  pointer-events: none;
+  font-size: var(--textXs);
+  line-height: 1.2;
+  color: var(--text);
+  background: #0f1228;
+  box-shadow: var(--pixelFrame), var(--pixelDrop);
+  animation: tooltipIn 140ms var(--easeOut);
+}
+
+.tooltip[hidden] {
+  display: none;
+}
+
+.tooltip__title {
+  color: var(--gold);
+}
+
+.tooltip__title[hidden] {
+  display: none;
+}
+
+@keyframes tooltipIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .goal.is-done,
+  .placementBar.is-entering,
+  .pauseMenu__card.is-entering,
+  .tooltip {
+    animation: none;
+  }
+}

@@ -4,14 +4,18 @@ import { createAbilityBar } from './abilityBar';
 import { createActionPad } from './actionPad';
 import { createCommandCard } from './commandCard';
 import { createEndScreen } from './endScreen';
+import { createGoalTracker } from './goalTracker';
 import { createMatchBar } from './matchBar';
 import type { HudComponent, HudContext } from './context';
 import { createJoystick } from './joystick';
 import { createMinimap } from './minimap';
+import { createPauseMenu } from './pauseMenu';
+import { createPlacementBar } from './placementBar';
 import { createResourceBar } from './resourceBar';
 import { createToasts } from './toasts';
 import { createSelectionPanel } from './selectionPanel';
 import { createShopPanel } from './shopPanel';
+import { createTooltip } from './tooltip';
 
 /**
  * Monta el HUD en DOM sobre el canvas. El layout lo decide CSS con data-bp (ancho) y
@@ -29,6 +33,7 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
   const components: HudComponent[] = [
     createResourceBar(ctx),
     createMatchBar(ctx),
+    createGoalTracker(ctx),
     createMinimap(ctx),
     createSelectionPanel(ctx),
     createCommandCard(ctx),
@@ -36,6 +41,7 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
     createAbilityBar(ctx),
     createJoystick(ctx),
     createToasts(ctx),
+    createPlacementBar(ctx),
   ];
 
   const collapse = h('button', { class: 'hud__collapse collapseToggle', type: 'button', 'aria-expanded': 'true', 'aria-label': 'Ocultar panel (H)' }, [
@@ -49,7 +55,9 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
   // La pantalla final va fuera de la grilla del HUD: tapa todo y no empuja nada.
   const endScreen = createEndScreen(ctx);
   const shop = createShopPanel(ctx);
-  root.append(hud, shop.el, endScreen.el);
+  const pause = createPauseMenu(ctx);
+  const tooltip = createTooltip(root);
+  root.append(hud, shop.el, pause.el, endScreen.el, tooltip.el);
 
   const unsubCollapse = ctx.store.select(
     (s) => s.hudCollapsed,
@@ -62,8 +70,10 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
   hud.dataset.collapsed = 'false';
 
   let frame = 0;
-  const loop = (now: number): void => {
-    components.forEach((component) => component.update?.(now));
+  const loop = (): void => {
+    // Las recargas corren con el reloj de partida (se frena en pausa), no con el del navegador.
+    const gameNow = ctx.actions.now();
+    components.forEach((component) => component.update?.(gameNow));
     frame = requestAnimationFrame(loop);
   };
   frame = requestAnimationFrame(loop);
@@ -76,8 +86,12 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
     components.forEach((component) => component.destroy());
     endScreen.destroy();
     shop.destroy();
+    pause.destroy();
+    tooltip.destroy();
     hud.remove();
     shop.el.remove();
+    pause.el.remove();
+    tooltip.el.remove();
     endScreen.el.remove();
   };
 }

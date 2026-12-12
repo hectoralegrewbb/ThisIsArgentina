@@ -17,6 +17,11 @@ export interface SelectionIntents {
   completePending(worldX: number, worldY: number, unit: WorldEntity | undefined): void;
   cancelPending(): void;
   longPressFeedback(): void;
+  /** Modo "elegir dónde construir": el puntero mueve el fantasma y el toque lo coloca. */
+  isPlacing(): boolean;
+  placementMove(worldX: number, worldY: number): void;
+  placementTap(worldX: number, worldY: number, touch: boolean): void;
+  placementCancel(): void;
 }
 
 const dragThreshold = 8;
@@ -63,7 +68,8 @@ export class SelectionInput {
       return;
     }
     if (!this.touch && pointer.rightButtonDown()) {
-      if (this.intents.hasPendingOrder()) this.intents.cancelPending();
+      if (this.intents.isPlacing()) this.intents.placementCancel();
+      else if (this.intents.hasPendingOrder()) this.intents.cancelPending();
       else if (this.intents.hasCommandable()) this.intents.command(pointer.worldX, pointer.worldY, this.intents.pick(pointer.worldX, pointer.worldY, 0));
       return;
     }
@@ -71,7 +77,7 @@ export class SelectionInput {
     this.start = { x: pointer.x, y: pointer.y };
     this.moved = false;
     this.boxing = false;
-    if (this.touch) {
+    if (this.touch && !this.intents.isPlacing()) {
       this.longPress = this.scene.time.delayedCall(longPressMs, () => {
         if (!this.start || this.moved || this.isMultiTouch()) return;
         this.boxing = true;
@@ -82,6 +88,10 @@ export class SelectionInput {
   }
 
   private onMove(pointer: Phaser.Input.Pointer): void {
+    if (!pointer.isDown && !pointer.wasTouch && this.intents.isPlacing()) {
+      this.intents.placementMove(pointer.worldX, pointer.worldY);
+      return;
+    }
     if (!this.start || !pointer.isDown) return;
     if (this.isMultiTouch()) {
       this.reset();
@@ -90,7 +100,7 @@ export class SelectionInput {
     const far = Phaser.Math.Distance.Between(this.start.x, this.start.y, pointer.x, pointer.y) >= dragThreshold;
     if (far && !this.boxing) {
       this.moved = true;
-      if (!this.touch) this.boxing = true;
+      if (!this.touch && !this.intents.isPlacing()) this.boxing = true;
     }
     if (this.boxing) this.drawBox(pointer.x, pointer.y);
   }
@@ -108,6 +118,10 @@ export class SelectionInput {
       return;
     }
     if (moved) return;
+    if (this.intents.isPlacing()) {
+      this.intents.placementTap(pointer.worldX, pointer.worldY, this.touch);
+      return;
+    }
     this.tap(pointer, additive);
   }
 
