@@ -7,6 +7,7 @@ import { HpTrail, hpTrailColor } from './hpTrail';
 import { personFootY } from './pixel/personArt';
 import { personFrame, vehicleFrame } from './pixel/unitArt';
 import { pixelScale, textureKeys, unitAnimKey } from './textureFactory';
+import { bodyPose, MotionClock } from './unitMotion';
 
 export interface UnitViewConfig {
   id: string;
@@ -39,6 +40,10 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
   private activity: Activity = 'idle';
   private readonly textureKey: string;
   private readonly sprite: Phaser.GameObjects.Sprite;
+  /** Cuerpo que respira, rebota y se aplasta; el sprite adentro hace golpes y caídas. */
+  private readonly rig: Phaser.GameObjects.Container;
+  private readonly shadow: Phaser.GameObjects.Image;
+  private readonly motion = new MotionClock();
   private readonly ring: Phaser.GameObjects.Image;
   private readonly hpBar: Phaser.GameObjects.Graphics;
   private readonly hpTrail: HpTrail;
@@ -48,6 +53,8 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
   private readonly reducedMotion: boolean;
   /** Tinte permanente (élite); el destello de golpe vuelve a él. */
   private baseTint: number | null = null;
+  /** Ya está cayendo: el cuerpo deja de respirar. */
+  private dying = false;
 
   constructor(scene: Phaser.Scene, config: UnitViewConfig) {
     super(scene, config.x, config.y);
@@ -63,7 +70,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.bodyHeight = (vehicle ? 20 : 19) * pixelScale;
 
     this.ring = scene.add.image(0, 0, vehicle ? textureKeys.ringLarge : textureKeys.ringSmall).setScale(pixelScale).setTint(ringTint[config.team]).setVisible(false);
-    const shadow = scene.add.image(0, 0, vehicle ? textureKeys.shadowLarge : textureKeys.shadowSmall).setScale(pixelScale);
+    this.shadow = scene.add.image(0, 0, vehicle ? textureKeys.shadowLarge : textureKeys.shadowSmall).setScale(pixelScale);
     this.sprite = scene.add
       .sprite(0, 0, this.textureKey, 'idle0')
       .setOrigin((vehicle ? 20 : 12) / frame.width, (vehicle ? 24 : personFootY + 1) / frame.height)
@@ -73,7 +80,8 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.hpTrail = new HpTrail(scene, () => this.active && this.drawHp());
     this.once(Phaser.GameObjects.Events.DESTROY, () => this.hpTrail.destroy());
     this.shield = scene.add.image(0, -this.bodyHeight / 2, 'shield').setScale(pixelScale * (vehicle ? 1.6 : 1)).setVisible(false);
-    this.add([this.ring, shadow, this.sprite, this.hpBar, this.shield]);
+    this.rig = scene.add.container(0, 0, [this.sprite]);
+    this.add([this.ring, this.shadow, this.rig, this.hpBar, this.shield]);
     this.setDepth(config.y);
     scene.add.existing(this);
 
@@ -94,6 +102,34 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
       this.activity = activity;
       if (!this.attacking) this.playState();
     }
+    this.animateBody(facing);
+  }
+
+  /** Respira, rebota al caminar, se agacha al arrancar y tambalea al frenar. */
+  private animateBody(facing: 1 | -1): void {
+    if (this.reducedMotion || this.dying || !this.rig.active) return;
+    const now = this.scene.time.now;
+    if (this.motion.update(this.activity, now) && this.motion.restBefore > 500) this.kickDust();
+    const pose = bodyPose({ role: this.role, activity: this.activity, sinceChange: this.motion.since(now), now, phase: this.motion.phase, facing });
+    this.rig.setPosition(0, pose.y * pixelScale).setScale(pose.scaleX, pose.scaleY).setAngle(pose.angle);
+  }
+
+  /** Polvito en los pies al arrancar. */
+  private kickDust(): void {
+    const vehicle = this.role === 'tank';
+    const puff = this.scene.add.particles(0, 0, 'softDot', {
+      x: { min: -this.halfWidth * 0.6, max: this.halfWidth * 0.6 },
+      speedX: { min: -50, max: 50 },
+      speedY: { min: -26, max: -6 },
+      lifespan: 420,
+      scale: { start: pixelScale * (vehicle ? 1.1 : 0.7), end: pixelScale * 1.8 },
+      alpha: { start: 0.5, end: 0 },
+      tint: [0xc4bdae, 0xe8e2d4],
+      emitting: false,
+    });
+    this.addAt(puff, 2);
+    puff.explode(vehicle ? 6 : 3);
+    this.scene.time.delayedCall(480, () => puff.destroy());
   }
 
   /**
@@ -107,7 +143,12 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     const facing = this.sprite.flipX ? -1 : 1;
     const lunge = this.role === 'melee' ? kick : -kick;
     this.scene.tweens.add({ targets: this.sprite, x: facing * lunge * pixelScale, duration: this.role === 'melee' ? 90 : 70, yoyo: true, ease: 'Quad.easeOut' });
-    if (this.role === 'tank') this.scene.tweens.add({ targets: this.sprite, scaleY: pixelScale * 0.92, duration: 70, yoyo: true });
+    if (this.role === 'tank') this.scene.tweens.add({ targets: this.sprite, scaleY: this.spriteScale * 0.92, duration: 70, yoyo: true });
+  }
+
+  /** Escala del dibujo (las élite son un poco más grandes). */
+  private get spriteScale(): number {
+    return pixelScale * (this.baseTint === null ? 1 : 1.12);
   }
 
   /** De qué lado mira (para gestos y fogonazos). */
@@ -126,13 +167,26 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.sprite.setTintFill(0xffffff);
     this.scene.time.delayedCall(70, () => this.restoreTint());
     if (this.reducedMotion || this.role === 'tank' || this.attacking) return;
-    this.scene.tweens.add({ targets: this.sprite, scaleY: pixelScale * 0.9, scaleX: pixelScale * 1.06, duration: 60, yoyo: true, ease: 'Quad.easeOut' });
+    this.scene.tweens.add({ targets: this.sprite, scaleY: this.spriteScale * 0.9, scaleX: this.spriteScale * 1.06, duration: 60, yoyo: true, ease: 'Quad.easeOut' });
+  }
+
+  /** Recibió una orden: un saltito estirado de "¡vamos!". */
+  acknowledge(): void {
+    if (this.reducedMotion || this.attacking || this.dying) return;
+    const scale = this.spriteScale;
+    this.scene.tweens.add({
+      targets: this.sprite,
+      scaleX: { from: scale * 0.86, to: scale },
+      scaleY: { from: scale * 1.2, to: scale },
+      duration: 300,
+      ease: 'Back.easeOut',
+    });
   }
 
   /** Élite (Operativo y similares): dorada y un poco más grande. */
   markElite(): void {
     this.baseTint = 0xffe7a3;
-    this.sprite.setScale(pixelScale * 1.12);
+    this.sprite.setScale(this.spriteScale);
     this.restoreTint();
   }
 
@@ -201,9 +255,29 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.scene.tweens.add({ targets: this.shield, alpha: 0, delay: durationMs, duration: 400, onComplete: () => this.shield.setVisible(false) });
   }
 
+  /** Cae de arriba, aterriza aplastada y rebota como gelatina; la sombra crece mientras baja. */
   popIn(): void {
-    this.setScale(0);
-    this.scene.tweens.add({ targets: this, scale: 1, duration: 420, ease: 'Back.easeOut' });
+    if (this.reducedMotion) {
+      this.setAlpha(0);
+      this.scene.tweens.add({ targets: this, alpha: 1, duration: 200 });
+      return;
+    }
+    const drop = (this.role === 'tank' ? 10 : 16) * pixelScale;
+    this.sprite.setY(-drop).setScale(this.spriteScale * 0.86, this.spriteScale * 1.18);
+    this.shadow.setScale(pixelScale * 0.4).setAlpha(0.4);
+    this.scene.tweens.add({ targets: this.shadow, scale: pixelScale, alpha: 1, duration: 230, ease: 'Quad.easeIn' });
+    this.scene.tweens.add({
+      targets: this.sprite,
+      y: 0,
+      duration: 230,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        if (!this.sprite.active) return;
+        this.sprite.setScale(this.spriteScale * 1.3, this.spriteScale * 0.66);
+        this.kickDust();
+        this.scene.tweens.add({ targets: this.sprite, scaleX: this.spriteScale, scaleY: this.spriteScale, duration: 520, ease: 'Elastic.easeOut', easeParams: [1.1, 0.4] });
+      },
+    });
   }
 
   /**
@@ -211,11 +285,13 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
    * quedan como chatarra humeante un rato. `onDone` corre cuando ya no se ve.
    */
   die(onDone: () => void): void {
+    this.dying = true;
     this.hpBar.setVisible(false);
     this.ring.setVisible(false);
     this.shield.setVisible(false);
     this.sprite.stop();
     this.scene.tweens.killTweensOf(this.sprite);
+    this.rig.setPosition(0, 0).setScale(1).setAngle(0);
     this.sprite.setPosition(0, 0).setScale(pixelScale * (this.baseTint === null ? 1 : 1.12));
     if (this.role === 'tank') this.dieWreck(onDone);
     else this.dieKnockout(onDone);

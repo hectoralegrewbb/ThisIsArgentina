@@ -881,3 +881,37 @@ test.describe('rotación del mapa', () => {
     await expect(page.locator('#hud .turnEdge--left')).toBeVisible();
   });
 });
+
+test.describe('menú de inicio a pantalla completa', () => {
+  test('tapa todo, es opaco y no deja pasar avisos', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    const picker = page.locator('.picker');
+    await expect(picker).toBeVisible();
+    await page.waitForTimeout(1500);
+    const cover = await page.evaluate(() => {
+      const el = document.querySelector<HTMLElement>('.picker')!;
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return {
+        left: rect.left,
+        top: rect.top,
+        right: rect.right - window.innerWidth,
+        bottom: rect.bottom - window.innerHeight,
+        bg: style.backgroundColor,
+        image: style.backgroundImage,
+        toasts: Array.from(document.querySelectorAll<HTMLElement>('.toast')).filter((t) => t.offsetParent !== null).length,
+      };
+    });
+    expect(Math.abs(cover.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(cover.top)).toBeLessThanOrEqual(1);
+    expect(cover.right).toBeGreaterThanOrEqual(-1);
+    expect(cover.bottom).toBeGreaterThanOrEqual(-1);
+    expect(cover.bg).toBe('rgb(11, 14, 28)');
+    expect(cover.toasts).toBe(0);
+    await testInfo.attach(`menu-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    expect(errors).toEqual([]);
+  });
+});

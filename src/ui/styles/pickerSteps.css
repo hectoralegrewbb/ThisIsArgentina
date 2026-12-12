@@ -310,3 +310,44 @@
     animation: none;
   }
 }
+
+/*
+ * Menú de inicio a pantalla completa: fondo opaco con el color del bando, así no se ve
+ * la partida ni sus avisos detrás. En celular la tarjeta ocupa toda la pantalla, de borde a borde.
+ */
+.picker {
+  background:
+    radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--pickColor) 34%, transparent), transparent 70%),
+    radial-gradient(90% 55% at 50% 105%, color-mix(in srgb, var(--pickAccent) 16%, transparent), transparent 70%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px),
+    #0b0e1c;
+}
+
+@media (max-width: 639px) {
+  .picker {
+    padding: 0;
+  }
+
+  .picker__card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding:
+      max(18px, calc(env(safe-area-inset-top) + 12px)) max(14px, env(safe-area-inset-right))
+      max(14px, calc(env(safe-area-inset-bottom) + 10px)) max(14px, env(safe-area-inset-left));
+    box-shadow: none;
+    background: transparent;
+  }
+
+  /* La portada respira centrada; los pasos arrancan arriba y el pie queda abajo de todo. */
+  .picker[data-step='home'] .picker__card {
+    justify-content: center;
+  }
+
+  .picker__foot {
+    margin-top: auto;
+    background: linear-gradient(180deg, transparent, #0b0e1c 24%);
+  }
+}
