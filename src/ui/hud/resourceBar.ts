@@ -1,5 +1,6 @@
 import { levelProgress, maxLevel } from '../../core/progression';
 import { animateNumber, attachRipple, h, replayClass } from '../dom';
+import { pixelIcon, type PixelIcon } from '../pixelIcons';
 import type { HudComponent, HudContext } from './context';
 
 /** Barra superior: oro, influencia, población, anillo de nivel y ajustes rápidos. */
@@ -11,15 +12,15 @@ export function createResourceBar(ctx: HudContext): HudComponent {
   const levelRing = h('div', { class: 'levelRing', role: 'img', 'aria-label': 'Nivel de facción 0' }, [levelNumber]);
   const levelHint = h('span', { class: 'levelHint', text: '' });
 
-  const resource = (icon: string, label: string, value: HTMLElement, modifier: string): HTMLElement =>
+  const resource = (icon: PixelIcon, label: string, value: HTMLElement, modifier: string): HTMLElement =>
     h('div', { class: `resource resource--${modifier}`, title: label }, [
-      h('span', { class: 'resource__icon', 'aria-hidden': 'true', text: icon }),
+      h('span', { class: 'resource__icon', 'aria-hidden': 'true' }, [pixelIcon(icon)]),
       h('span', { class: 'srOnly', text: label }),
       value,
     ]);
 
   const hapticsButton = h('button', { class: 'iconButton', type: 'button', 'aria-pressed': 'true', 'aria-label': 'Vibración' }, [
-    h('span', { 'aria-hidden': 'true', text: '📳' }),
+    pixelIcon('vibrate'),
   ]);
   attachRipple(hapticsButton);
   hapticsButton.addEventListener('click', () => ctx.actions.setHapticsEnabled(!ctx.store.getState().preferences.haptics));
@@ -31,9 +32,9 @@ export function createResourceBar(ctx: HudContext): HudComponent {
 
   const el = h('header', { class: 'hud__top resourceBar', 'aria-label': 'Recursos' }, [
     factionChip,
-    resource('🪙', 'Oro', gold, 'gold'),
-    resource('✦', 'Influencia', influence, 'influence'),
-    resource('👥', 'Población', population, 'population'),
+    resource('gold', 'Oro', gold, 'gold'),
+    resource('influence', 'Influencia', influence, 'influence'),
+    resource('population', 'Población', population, 'population'),
     h('div', { class: 'levelBox' }, [levelRing, levelHint]),
     hapticsButton,
   ]);

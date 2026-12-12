@@ -1,3 +1,5 @@
+import type { OrderKind } from '../units/orders';
+
 /** Bus de eventos tipado para cosas que pasan una vez (FX, banners), no para estado. */
 export interface GameEvents {
   abilityCast: { abilityId: string; slot: number };
@@ -7,6 +9,16 @@ export interface GameEvents {
   denied: { reason: string };
   centerCamera: undefined;
   cameraJump: { u: number; v: number };
+  /** Orden sin destino (defender, guardia, volver, detener): la escena la ejecuta ya. */
+  orderRequested: { kind: OrderKind };
+  orderIssued: { kind: OrderKind; count: number };
+  selectAllRequested: undefined;
+  /** Desde el HUD: quedarse solo con estas unidades (tocar un retrato). */
+  selectIdsRequested: { ids: string[] };
+  groupAssign: { slot: number };
+  groupRecall: { slot: number };
+  /** Aviso informativo corto (no es un error). */
+  notice: { text: string };
 }
 
 type Handler<P> = (payload: P) => void;

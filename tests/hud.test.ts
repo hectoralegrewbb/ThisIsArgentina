@@ -53,10 +53,37 @@ describe('HUD', () => {
 
   it('el panel muestra la unidad seleccionada', () => {
     const { root, actions, unmount } = mount();
-    actions.select({ unitId: 'x', defId: 'tanqueDeAsalto', team: 'enemy', hpRatio: 0.5 });
+    actions.setSelection([{ id: 'x', defId: 'tanqueDeAsalto', team: 'enemy', role: 'tank', hpRatio: 0.5, status: 'En guardia' }]);
     expect(root.querySelector('.unitPanel__title')?.textContent).toBe('Tanque de Asalto');
-    actions.select(null);
+    expect(root.querySelector<HTMLElement>('.commandCard')?.hidden).toBe(true);
+    actions.deselect();
     expect(root.querySelector('.unitPanel__title')?.textContent).toBe('Peronismo');
+    unmount();
+  });
+
+  it('con tropas propias muestra el grupo y la botonera de órdenes', () => {
+    const { root, actions, events, unmount } = mount();
+    const issued = vi.fn();
+    events.on('orderRequested', issued);
+    actions.setSelection(
+      ['a', 'b', 'c'].map((id) => ({ id, defId: 'militanteDeBase', team: 'player' as const, role: 'melee' as const, hpRatio: 1, status: 'Quietos' })),
+      'box',
+    );
+    expect(root.querySelector('.unitPanel__title')?.textContent).toBe('3 unidades');
+    expect(root.querySelectorAll('.squad__tile')).toHaveLength(3);
+    const card = root.querySelector<HTMLElement>('.commandCard')!;
+    expect(card.hidden).toBe(false);
+    expect(card.querySelectorAll('.order')).toHaveLength(7);
+
+    card.querySelector<HTMLButtonElement>('[data-order="attack"]')!.click();
+    expect(actions['store'].getState().pendingOrder).toBe('attack');
+    expect(card.querySelector('[data-order="attack"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(card.querySelector<HTMLElement>('.commandCard__hint')?.hidden).toBe(false);
+    actions.cancelOrder();
+    expect(card.querySelector<HTMLElement>('.commandCard__hint')?.hidden).toBe(true);
+
+    card.querySelector<HTMLButtonElement>('[data-order="defend"]')!.click();
+    expect(issued).toHaveBeenCalledWith({ kind: 'defend' });
     unmount();
   });
 

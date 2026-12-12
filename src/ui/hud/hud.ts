@@ -2,12 +2,13 @@ import { attachRipple, h } from '../dom';
 import { getBreakpoint, getInputMode } from '../layout';
 import { createAbilityBar } from './abilityBar';
 import { createActionPad } from './actionPad';
+import { createCommandCard } from './commandCard';
 import type { HudComponent, HudContext } from './context';
 import { createJoystick } from './joystick';
 import { createMinimap } from './minimap';
 import { createResourceBar } from './resourceBar';
 import { createToasts } from './toasts';
-import { createUnitPanel } from './unitPanel';
+import { createSelectionPanel } from './selectionPanel';
 
 /**
  * Monta el HUD en DOM sobre el canvas. El layout lo decide CSS con data-bp (ancho) y
@@ -25,7 +26,8 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
   const components: HudComponent[] = [
     createResourceBar(ctx),
     createMinimap(ctx),
-    createUnitPanel(ctx),
+    createSelectionPanel(ctx),
+    createCommandCard(ctx),
     createActionPad(ctx),
     createAbilityBar(ctx),
     createJoystick(ctx),

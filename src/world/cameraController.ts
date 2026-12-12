@@ -4,17 +4,28 @@ import { clamp } from './isoMath';
 export interface CameraInput {
   /** Vector del joystick virtual en -1..1. */
   joystick(): { x: number; y: number };
+  /** Mientras se dibuja una caja de selección no se panea. */
+  isBoxing(): boolean;
 }
 
-const minZoom = 0.45;
-const maxZoom = 1.7;
+/**
+ * Zooms "enteros" para el pixel art: cada píxel del arte (3 unidades de mundo)
+ * cae en 2, 3, 4, 5 o 6 píxeles de pantalla, sin píxeles deformes.
+ */
+export const zoomLevels = [2 / 3, 1, 4 / 3, 5 / 3, 2];
+const minZoom = zoomLevels[0];
+const maxZoom = zoomLevels[zoomLevels.length - 1];
 const dragThreshold = 8;
 const panSpeed = 900; // px/s a zoom 1
 const inertiaDecay = 0.9;
+const edgeSize = 14;
+
+export const nearestZoomLevel = (zoom: number): number =>
+  zoomLevels.reduce((best, level) => (Math.abs(level - zoom) < Math.abs(best - zoom) ? level : best), zoomLevels[0]);
 
 /**
- * Cámara RTS: arrastre con inercia, rueda, pinch, teclado y joystick.
- * Cualquier gesto que supere el umbral cuenta como arrastre y no selecciona unidades.
+ * Cámara RTS: paneo con dedo o botón del medio (con inercia), bordes de pantalla,
+ * rueda y pinch con zoom que se acomoda a escalas enteras, flechas y joystick.
  */
 export class CameraController {
   private readonly camera: Phaser.Cameras.Scene2D.Camera;
@@ -24,7 +35,7 @@ export class CameraController {
   private lastDrag: { x: number; y: number; t: number } | null = null;
   private dragged = false;
   private pinchDistance: number | null = null;
-  private readonly keys?: Record<'up' | 'down' | 'left' | 'right' | 'w' | 'a' | 's' | 'd', Phaser.Input.Keyboard.Key>;
+  private readonly keys?: Record<'up' | 'down' | 'left' | 'right', Phaser.Input.Keyboard.Key>;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -32,16 +43,13 @@ export class CameraController {
     initialZoom: number,
   ) {
     this.camera = scene.cameras.main;
-    this.targetZoom = initialZoom;
-    this.camera.setZoom(initialZoom);
+    this.targetZoom = nearestZoomLevel(initialZoom);
+    this.camera.setZoom(this.targetZoom);
 
     const keyboard = scene.input.keyboard;
     if (keyboard) {
       const codes = Phaser.Input.Keyboard.KeyCodes;
-      this.keys = keyboard.addKeys(
-        { up: codes.UP, down: codes.DOWN, left: codes.LEFT, right: codes.RIGHT, w: codes.W, a: codes.A, s: codes.S, d: codes.D },
-        false,
-      ) as CameraController['keys'];
+      this.keys = keyboard.addKeys({ up: codes.UP, down: codes.DOWN, left: codes.LEFT, right: codes.RIGHT }, false) as CameraController['keys'];
     }
 
     scene.input.on('pointerdown', this.onPointerDown, this);
@@ -67,11 +75,14 @@ export class CameraController {
     let dx = stick.x;
     let dy = stick.y;
     if (this.keys) {
-      if (this.keys.left.isDown || this.keys.a.isDown) dx -= 1;
-      if (this.keys.right.isDown || this.keys.d.isDown) dx += 1;
-      if (this.keys.up.isDown || this.keys.w.isDown) dy -= 1;
-      if (this.keys.down.isDown || this.keys.s.isDown) dy += 1;
+      if (this.keys.left.isDown) dx -= 1;
+      if (this.keys.right.isDown) dx += 1;
+      if (this.keys.up.isDown) dy -= 1;
+      if (this.keys.down.isDown) dy += 1;
     }
+    const edge = this.edgeScroll();
+    dx += edge.x;
+    dy += edge.y;
     if (dx !== 0 || dy !== 0) {
       const length = Math.min(1, Math.hypot(dx, dy)) / (Math.hypot(dx, dy) || 1);
       this.camera.scrollX += dx * length * step;
@@ -97,6 +108,8 @@ export class CameraController {
       this.pinchDistance = this.currentPinchDistance();
       return;
     }
+    // Con mouse, el arrastre izquierdo es la caja de selección: solo panea el botón del medio.
+    if (!pointer.wasTouch && !pointer.middleButtonDown()) return;
     this.dragStart = { x: pointer.x, y: pointer.y };
     this.lastDrag = { x: pointer.x, y: pointer.y, t: pointer.time };
   }
@@ -110,6 +123,11 @@ export class CameraController {
       return;
     }
     if (!pointer.isDown || !this.dragStart || !this.lastDrag) return;
+    if (this.input.isBoxing()) {
+      this.dragStart = null;
+      this.velocity.set(0, 0);
+      return;
+    }
     if (!this.dragged && Phaser.Math.Distance.Between(this.dragStart.x, this.dragStart.y, pointer.x, pointer.y) < dragThreshold) return;
     this.dragged = true;
     const dx = pointer.x - this.lastDrag.x;
@@ -122,7 +140,10 @@ export class CameraController {
   }
 
   private onPointerUp(pointer: Phaser.Input.Pointer): void {
-    if (!this.isPinching()) this.pinchDistance = null;
+    if (this.pinchDistance !== null && !this.isPinching()) {
+      this.pinchDistance = null;
+      this.targetZoom = nearestZoomLevel(this.targetZoom);
+    }
     this.dragStart = null;
     const stale = !this.lastDrag || pointer.time - this.lastDrag.t > 80;
     if (!this.dragged || stale) this.velocity.set(0, 0);
@@ -130,7 +151,19 @@ export class CameraController {
   }
 
   private onWheel(_pointer: Phaser.Input.Pointer, _objects: unknown, _dx: number, dy: number): void {
-    this.setTargetZoom(this.targetZoom * (dy > 0 ? 0.9 : 1.1));
+    const index = zoomLevels.indexOf(nearestZoomLevel(this.targetZoom));
+    const next = clamp(index + (dy > 0 ? -1 : 1), 0, zoomLevels.length - 1);
+    this.targetZoom = zoomLevels[next];
+  }
+
+  /** Mouse cerca del borde del canvas (y no sobre el HUD): la cámara se desliza hacia ese lado. */
+  private edgeScroll(): { x: number; y: number } {
+    const pointer = this.scene.input.activePointer;
+    if (pointer.wasTouch || pointer.isDown || !this.scene.input.isOver) return { x: 0, y: 0 };
+    const { width, height } = this.scene.scale;
+    const x = pointer.x < edgeSize ? -1 : pointer.x > width - edgeSize ? 1 : 0;
+    const y = pointer.y < edgeSize ? -1 : pointer.y > height - edgeSize ? 1 : 0;
+    return { x, y };
   }
 
   private setTargetZoom(zoom: number): void {

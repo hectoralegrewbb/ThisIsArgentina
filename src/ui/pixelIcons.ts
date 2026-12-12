@@ -1,0 +1,43 @@
+import { PixelCanvas } from '../world/pixel/pixelCanvas';
+import { pixelCanvasToSvg, svgNode } from './pixelSvg';
+
+/**
+ * Íconos pixel 9×9 dibujados con grillas. '#' = color principal, 'o' = contorno,
+ * '+' = brillo, '*' = acento. Se renderizan a SVG una sola vez y se clonan.
+ */
+const palette = { '#': 0xf4f6fb, o: 0x1a1c2c, '+': 0xffffff, '*': 0xf6c445, r: 0xe2453c, c: 0x74acdf, g: 0x5ad15a, y: 0xffd76a };
+
+const grids = {
+  gold: ['..ooooo..', '.oyyyyyo.', 'oyy+yyy*o', 'oy+yyyy*o', 'oyyyyyy*o', 'oyyyyy**o', 'oyyy***.o', '.o*****o.', '..ooooo..'],
+  influence: ['....o....', '...oco...', '...oco...', 'oooo+oooo', 'occ+++cco', 'oooo+oooo', '...oco...', '...oco...', '....o....'],
+  population: ['.ooo.ooo.', 'o###o###o', 'o###o###o', '.ooo.ooo.', 'o###o###o', 'o###o###o', 'o###o###o', 'o###o###o', 'ooooooooo'],
+  produce: ['..o.o.o..', '.o#o#o#o.', '.o#o#o#oo', '.o######o', 'oo######o', 'o#######o', '.o#####o.', '..o###o..', '..ooooo..'],
+  center: ['....o....', '...o#o...', '..o...o..', '.o..o..o.', 'o#.o*o.#o', '.o..o..o.', '..o...o..', '...o#o...', '....o....'],
+  all: ['ooo.ooo..', 'o#o.o#o..', 'ooo.ooo..', '.........', 'ooo.ooo.o', 'o#o.o#oo#', 'ooo.ooo.o', '.........', '..ooooooo'],
+  move: ['....o....', '...o#o...', '..o###o..', '.o#####o.', 'ooo###ooo', '..o###o..', '..o###o..', '..o###o..', '..ooooo..'],
+  attack: ['o.......o', 'oo.....oo', '.o#...#o.', '..o#.#o..', '...o#o...', '..o#.#o..', '.o#...#o.', 'oo.....oo', 'o.......o'],
+  defend: ['ooooooooo', 'o###+###o', 'o##+*+##o', 'o###+###o', 'o#######o', '.o#####o.', '.o#####o.', '..o###o..', '...ooo...'],
+  guard: ['.........', '..ooooo..', '.o#####o.', 'o##ooo##o', 'o#o*+o#oo', 'o##ooo##o', '.o#####o.', '..ooooo..', '.........'],
+  patrol: ['..oooo...', '.o####o..', 'o#o..o#o.', 'o#o...ooo', '.......o.', 'ooo...o#o', '.o#o..o#o', '..o####o.', '...oooo..'],
+  returnBase: ['....o....', '...o#o...', '..o###o..', '.o#####o.', 'ooo###ooo', '.o#ooo#o.', '.o#o*o#o.', '.o#o*o#o.', '.ooooooo.'],
+  stop: ['..ooooo..', '.o#####o.', 'o##o#o##o', 'o##o#o##o', 'o##o#o##o', 'o##o#o##o', 'o#######o', '.o#####o.', '..ooooo..'],
+  vibrate: ['o.ooooo.o', 'o.o###o.o', '..o#+#o..', 'o.o###o.o', 'o.o###o.o', '..o###o..', 'o.o###o.o', 'o.oo*oo.o', '..ooooo..'],
+  close: ['.........', '.oo...oo.', '.o#o.o#o.', '..o#o#o..', '...o#o...', '..o#o#o..', '.o#o.o#o.', '.oo...oo.', '.........'],
+  star: ['....o....', '...o*o...', 'oooo**ooo', 'o*******o', '.o*****o.', '..o***o..', '.o**o**o.', '.o*o.o*o.', '.oo...oo.'],
+} as const;
+
+export type PixelIcon = keyof typeof grids;
+
+const cache = new Map<PixelIcon, string>();
+
+export function pixelIconMarkup(name: PixelIcon): string {
+  let markup = cache.get(name);
+  if (!markup) {
+    const pc = new PixelCanvas(9, 9).grid([...grids[name]], palette);
+    markup = pixelCanvasToSvg(pc, `pixelIcon pixelIcon--${name}`);
+    cache.set(name, markup);
+  }
+  return markup;
+}
+
+export const pixelIcon = (name: PixelIcon): Element => svgNode(pixelIconMarkup(name));

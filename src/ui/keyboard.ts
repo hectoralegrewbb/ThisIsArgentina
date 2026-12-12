@@ -1,25 +1,66 @@
 import type { GameActions } from '../core/actions';
+import type { GameState } from '../core/gameState';
+import type { Store } from '../core/store';
+import { orderInfo, orderKinds, type OrderKind } from '../units/orders';
 
-/** Atajos de PC: 1-2-3 habilidades, P producir, Espacio centrar, H ocultar HUD. */
-export function bindKeyboard(actions: GameActions): () => void {
+const orderByKey = new Map<string, OrderKind>(orderKinds.map((kind) => [orderInfo[kind].key.toLowerCase(), kind]));
+const abilityByCode: Record<string, number> = { KeyQ: 0, KeyW: 1, KeyE: 2 };
+
+/** Ilumina el botón del HUD que corresponde a la tecla, para que el atajo se "sienta". */
+function pressFeedback(key: string): void {
+  const button = document.querySelector<HTMLElement>(`#hud [data-key="${key}"]`);
+  if (!button) return;
+  button.classList.add('is-keyPressed');
+  window.setTimeout(() => button.classList.remove('is-keyPressed'), 140);
+}
+
+/**
+ * Atajos de PC estilo RTS:
+ * Q/W/E habilidades · U producir · M A D G P B S órdenes · Ctrl o Shift + 1..9 arma grupo,
+ * 1..9 lo llama (dos veces centra) · Ctrl+A todo el ejército · Esc cancela o suelta
+ * · Espacio centra · H oculta el HUD · flechas mueven la cámara (las maneja Phaser).
+ */
+export function bindKeyboard(actions: GameActions, store: Store<GameState>): () => void {
   const onKey = (event: KeyboardEvent): void => {
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.repeat || event.altKey) return;
     const target = event.target as HTMLElement | null;
     if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)) return;
-    const pressFeedback = (slot: number): void => {
-      document.querySelectorAll<HTMLElement>('.ability')[slot]?.classList.add('is-keyPressed');
-      window.setTimeout(() => document.querySelectorAll<HTMLElement>('.ability')[slot]?.classList.remove('is-keyPressed'), 140);
-    };
-    switch (event.key.toLowerCase()) {
-      case '1':
-      case '2':
-      case '3': {
-        const slot = Number(event.key) - 1;
-        pressFeedback(slot);
-        actions.castAbility(slot);
-        break;
+    const command = event.ctrlKey || event.metaKey;
+
+    const digit = /^Digit([1-9])$/.exec(event.code);
+    if (digit) {
+      const slot = Number(digit[1]);
+      if (command || event.shiftKey) {
+        event.preventDefault();
+        actions.assignGroup(slot);
+      } else actions.recallGroup(slot);
+      return;
+    }
+    if (command) {
+      if (event.code === 'KeyA') {
+        event.preventDefault();
+        pressFeedback('Ctrl+A');
+        actions.selectAllArmy();
       }
-      case 'p':
+      return;
+    }
+
+    if (event.code in abilityByCode) {
+      const slot = abilityByCode[event.code];
+      pressFeedback(['Q', 'W', 'E'][slot]);
+      actions.castAbility(slot);
+      return;
+    }
+    const key = event.key.toLowerCase();
+    const order = orderByKey.get(key);
+    if (order) {
+      pressFeedback(orderInfo[order].key);
+      actions.requestOrder(order);
+      return;
+    }
+    switch (key) {
+      case 'u':
+        pressFeedback('U');
         actions.produceBasicUnit();
         break;
       case ' ':
@@ -28,6 +69,10 @@ export function bindKeyboard(actions: GameActions): () => void {
         break;
       case 'h':
         actions.toggleHud();
+        break;
+      case 'escape':
+        if (store.getState().pendingOrder) actions.cancelOrder();
+        else actions.deselect();
         break;
       default:
         break;
