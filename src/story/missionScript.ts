@@ -1,5 +1,7 @@
 import type { Team } from '../core/gameState';
+import type { PropKind } from '../maps/types';
 import type { TroopKind } from '../units/troops';
+import type { PriceRules } from './priceMeter';
 
 /**
  * Misiones por objetivos (GDD §7): tropas fijas, pasos en orden y eventos con diálogo y
@@ -40,20 +42,24 @@ export type SquadStance = 'hold' | 'guard' | 'patrol' | 'advance';
 
 /**
  * Tropa con nombre y números propios: un personaje (Rulo), la montada o los caceroleros.
- * `support`: no pelea (daño 0) y le da velocidad y moral a los compañeros de alrededor.
+ * `support`: no pelea (daño 0) y le da velocidad y moral a los compañeros de alrededor;
+ * con 'heal' (la Tía Pocha y su olla) cura de a poco a los de al lado.
  */
 export interface SquadUnit {
   name: string;
   hp?: number;
   dmg?: number;
   speed?: number;
-  support?: boolean;
+  support?: boolean | 'heal';
   /** Lo que se lee en su ficha (su personalidad en una línea). */
   passive?: string;
 }
 
-/** Equipo especial de una escuadra: el hidrante moja y empuja a los que tiene adelante. */
-export type SquadGear = 'hydrant';
+/**
+ * Equipo especial de una escuadra: el hidrante moja y empuja a los que tiene adelante; la
+ * remarcadora le pega etiquetas a tus tropas y les cambia los números un rato.
+ */
+export type SquadGear = 'hydrant' | 'labeler';
 
 export interface MissionSquad {
   at: MissionAnchor;
@@ -87,10 +93,12 @@ export interface MissionRecruit {
  * Cosas del lugar que cambian cómo se juega:
  * - gas: nube que frena a la tropa propia; con `on`/`off` aparece y se va (segundos), así se cruza a tiempo.
  * - cover: colectivo cruzado que corta el paso y protege a los que se arriman (reciben menos daño).
+ * - heal: olla popular: cura de a poco a la tropa propia de alrededor (`perSecond`, fracción de la vida).
  */
 export type MissionHazard =
   | { kind: 'gas'; at: MissionAnchor; radius: number; on?: number; off?: number; tag?: string }
-  | { kind: 'cover'; at: MissionAnchor; tag?: string };
+  | { kind: 'cover'; at: MissionAnchor; tag?: string }
+  | { kind: 'heal'; at: MissionAnchor; radius: number; perSecond: number; tag?: string };
 
 /** Estructura fija del guion (vallado, puesto, camión): no dispara y corta el paso. */
 export interface MissionStructure {
@@ -98,8 +106,8 @@ export interface MissionStructure {
   at: MissionAnchor;
   name: string;
   hp: number;
-  /** Dibujo: barricada (por defecto) o uno de los tres edificios de la facción (0..2). */
-  art?: 'barricade' | 0 | 1 | 2;
+  /** Dibujo: barricada (por defecto), uno de los tres edificios de la facción (0..2) o un prop suelto. */
+  art?: 'barricade' | 0 | 1 | 2 | { prop: PropKind };
   tag?: string;
 }
 
@@ -115,7 +123,9 @@ export type MissionObjective =
   /** Sumar `count` grupos de reclutas (con esa etiqueta, si se pasa). */
   | { kind: 'recruit'; count: number; tag?: string }
   /** Tener todos los lugares a la vez, sin rivales adentro, durante `seconds`. */
-  | { kind: 'holdAll'; at: MissionAnchor[]; seconds: number; radius?: number };
+  | { kind: 'holdAll'; at: MissionAnchor[]; seconds: number; radius?: number }
+  /** Pasar por todos los lugares, en cualquier orden (juntar ingredientes, tomar los súper). */
+  | { kind: 'collect'; at: MissionAnchor[]; radius?: number };
 
 /** Lo que pasa al empezar o terminar un paso. */
 export interface MissionEvent {
@@ -129,6 +139,8 @@ export interface MissionEvent {
   clear?: string[];
   /** Aviso corto en pantalla. */
   alert?: string;
+  /** Congela los precios esos segundos; Infinity los para hasta el final. */
+  freezePrices?: number;
 }
 
 /** Algo que pasa a los `after` segundos de empezado un paso (oleadas). */
@@ -162,6 +174,11 @@ export interface MissionScript {
   steps: MissionStep[];
   /** Si se pasa, se pierde (segundos). */
   timeLimit?: number;
+  /**
+   * Precios en vivo: el cartel remarca solo y, si llega al límite, se pierde. Con `stores`, cada
+   * súper tomado (tropa propia y nadie rival) frena la suba; con todos tomados no se mueve.
+   */
+  prices?: PriceRules & { stores?: MissionAnchor[]; storeRadius?: number };
   finale?: MissionFinale;
   /** Lo que se dice en cada momento del cierre. */
   finaleLines?: Partial<Record<FinaleMoment, StoryLine[]>>;

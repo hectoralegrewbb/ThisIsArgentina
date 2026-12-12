@@ -1,5 +1,6 @@
 import type { ChapterDef } from '../chapters';
 import { diciembreNegro } from './diciembreNegro';
+import { hiperinflacion } from './hiperinflacion';
 
 /**
  * Campaña "Historia argentina" (GDD §7): siete capítulos, cada uno con 3 o 4 misiones por
@@ -29,7 +30,16 @@ export const campaign: CampaignChapter[] = [
     color: '#e2453c',
     missions: diciembreNegro,
   },
-  { id: 'hiper', number: 2, year: '1989', title: 'Hiperinflación', teaser: 'Los precios suben mientras jugás.', mechanic: 'Ollas populares y precios en vivo.', color: '#f6c445', missions: [] },
+  {
+    id: 'hiper',
+    number: 2,
+    year: '1989',
+    title: 'Hiperinflación',
+    teaser: 'Rulito estrena su bombo mientras los precios suben solos, de Rosario a la City.',
+    mechanic: 'El cartel remarca en vivo: tomá almacenes y súper para frenarlo.',
+    color: '#f6c445',
+    missions: hiperinflacion,
+  },
   { id: 'campo', number: 3, year: '2008', title: 'El campo', teaser: 'Tractores cortando la ruta.', mechanic: 'Cortes de ruta con tractorazos.', color: '#79bd62', missions: [] },
   { id: 'toneladas', number: 4, year: '2017', title: 'Las 14 toneladas', teaser: 'La plaza del Congreso y una lluvia de piedras.', mechanic: 'Pedradas que cambian el terreno.', color: '#9aa3b5', missions: [] },
   { id: 'vacunatorio', number: 5, year: '2021', title: 'Vacunatorio VIP', teaser: 'Entrar sin que te vean.', mechanic: 'Infiltración.', color: '#74acdf', missions: [] },

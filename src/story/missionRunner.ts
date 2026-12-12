@@ -1,3 +1,4 @@
+import { PriceMeter, type PriceSnapshot } from './priceMeter';
 import {
   defaultHoldRadius,
   defaultReachRadius,
@@ -25,12 +26,16 @@ export interface MissionWorld {
   joined(tag?: string): number;
 }
 
-export type LossReason = 'wiped' | 'escort' | 'time';
+export type LossReason = 'wiped' | 'escort' | 'time' | 'prices';
 
 export type MissionOutput =
   | { type: 'stepStarted'; index: number }
   | { type: 'stepDone'; index: number }
   | { type: 'wave'; index: number; wave: number }
+  /** Pasó por uno de los lugares de un paso "juntá" (`place` es su índice). */
+  | { type: 'collected'; index: number; place: number }
+  /** El cartel remarcó: `level` subas en total. */
+  | { type: 'priceUp'; level: number; value: number }
   | { type: 'won' }
   | { type: 'lost'; reason: LossReason };
 
@@ -46,6 +51,10 @@ export interface MissionSnapshot {
   timeLeft: number | null;
   /** Lo que se cuenta en el centro de la barra de partida ("12 s", "3"). */
   counter: string | null;
+  /** Cartel de precios, si la misión lo tiene. */
+  price: PriceSnapshot | null;
+  /** Lugares del paso "juntá" que ya se tocaron (índices). */
+  collected: number[];
 }
 
 /** Tiempo sin nadie adentro antes de que una toma empiece a enfriarse. */
@@ -65,8 +74,17 @@ export class MissionRunner {
   private elapsed = 0;
   private done = false;
   private wavesFired = 0;
+  private visited = new Set<number>();
+  private readonly prices: PriceMeter | null;
 
-  constructor(private readonly script: MissionScript) {}
+  constructor(private readonly script: MissionScript) {
+    this.prices = script.prices ? new PriceMeter(script.prices) : null;
+  }
+
+  /** Congela los precios (eventos del guion); Infinity los para. */
+  freezePrices(seconds: number): void {
+    this.prices?.freeze(seconds);
+  }
 
   get current(): MissionStep | undefined {
     return this.script.steps[this.index];
@@ -102,7 +120,13 @@ export class MissionRunner {
       this.done = true;
       return [{ type: 'lost', reason: lost }];
     }
-    const waves = this.dueWaves(step);
+    const waves = [...this.dueWaves(step), ...this.trackCollect(step, world)];
+    const priced = this.stepPrices(dt, world);
+    if (priced === 'over') {
+      this.done = true;
+      return [...waves, { type: 'lost', reason: 'prices' }];
+    }
+    waves.push(...priced);
     this.trackHold(step, world, dt);
     if (this.ratio(step, world) < 1) return waves;
     const out: MissionOutput[] = [...waves, { type: 'stepDone', index: this.index }];
@@ -127,6 +151,8 @@ export class MissionRunner {
       progress: this.ratio(step, world),
       timeLeft: this.script.timeLimit === undefined ? null : Math.max(0, Math.ceil(this.script.timeLimit - this.elapsed)),
       counter,
+      price: this.prices?.snapshot() ?? null,
+      collected: [...this.visited],
     };
   }
 
@@ -136,6 +162,7 @@ export class MissionRunner {
     this.held = 0;
     this.kills = 0;
     this.wavesFired = 0;
+    this.visited = new Set();
     return [{ type: 'stepStarted', index }];
   }
 
@@ -146,6 +173,38 @@ export class MissionRunner {
     while (this.wavesFired < waves.length && waves[this.wavesFired].after <= this.stepTime) {
       out.push({ type: 'wave', index: this.index, wave: this.wavesFired });
       this.wavesFired += 1;
+    }
+    return out;
+  }
+
+  /** Juntá: cada lugar nuevo que toca la tropa propia queda marcado y congela los precios. */
+  private trackCollect(step: MissionStep, world: MissionWorld): MissionOutput[] {
+    const objective = step.objective;
+    if (objective.kind !== 'collect') return [];
+    const out: MissionOutput[] = [];
+    objective.at.forEach((at, place) => {
+      if (this.visited.has(place) || world.presence(at, objective.radius ?? defaultReachRadius).player === 0) return;
+      this.visited.add(place);
+      this.prices?.freeze(this.prices.collectFreeze);
+      out.push({ type: 'collected', index: this.index, place });
+    });
+    return out;
+  }
+
+  /** El cartel corre más lento por cada súper tomado; con todos, quieto. */
+  private stepPrices(dt: number, world: MissionWorld): MissionOutput[] | 'over' {
+    const rules = this.script.prices;
+    if (!this.prices || !rules) return [];
+    const stores = rules.stores ?? [];
+    const held = stores.filter((at) => {
+      const p = world.presence(at, rules.storeRadius ?? defaultHoldRadius);
+      return p.player > 0 && p.enemy === 0;
+    }).length;
+    const pace = stores.length ? 1 - held / stores.length : 1;
+    const out: MissionOutput[] = [];
+    for (const event of this.prices.step(dt, pace)) {
+      if (event.type === 'priceOver') return 'over';
+      out.push(event);
     }
     return out;
   }
@@ -193,6 +252,8 @@ export class MissionRunner {
         return Math.max(0, objective.count - this.kills);
       case 'destroy':
         return world.tagAlive(objective.tag);
+      case 'collect':
+        return objective.at.length - this.visited.size;
       default:
         return null;
     }
@@ -214,6 +275,8 @@ export class MissionRunner {
         return Math.min(1, this.stepTime / objective.seconds);
       case 'defeat':
         return Math.min(1, this.kills / objective.count);
+      case 'collect':
+        return this.visited.size / objective.at.length;
       case 'destroy': {
         const spawned = world.tagSpawned(objective.tag);
         return spawned === 0 ? 0 : 1 - world.tagAlive(objective.tag) / spawned;

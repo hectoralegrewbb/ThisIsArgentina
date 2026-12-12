@@ -136,6 +136,31 @@ const painters: Record<PropKind, Painter> = {
     bar(base.x, base.y - 1);
     bar(base.x, base.y - 6);
   },
+  // Olla popular sobre ladrillos y fuego, con el cucharón adentro (capítulo de la hiperinflación).
+  olla: (pc, base) => {
+    pc.rect(base.x - 9, base.y - 4, 5, 4, 0xa4553a).rect(base.x + 5, base.y - 4, 5, 4, 0x8c4630);
+    [[-3, -3, 0xff8a2a], [0, -5, 0xffd23f], [3, -3, 0xff5a2a], [1, -2, 0xffe7a3], [-1, -4, 0xff8a2a]].forEach(([dx, dy, color]) => pc.set(base.x + dx, base.y + dy, color));
+    pc.ellipse(base.x, base.y - 11, 11, 7, 0x8e93a3).ellipse(base.x - 3, base.y - 12, 6, 4, 0xaab0bf);
+    pc.rect(base.x - 11, base.y - 14, 22, 2, 0xc9ced9);
+    pc.ellipse(base.x, base.y - 16, 10, 3, 0x7a7f8f).ellipse(base.x, base.y - 16, 8, 2, 0xc8743a).set(base.x - 3, base.y - 16, 0xe2a15b).set(base.x + 2, base.y - 17, 0x6f9b3f);
+    pc.line(base.x + 4, base.y - 16, base.x + 9, base.y - 27, 0x8a6a48).ellipse(base.x + 9, base.y - 28, 2, 1, 0x8a6a48);
+    pc.rect(base.x - 13, base.y - 14, 2, 3, 0x5a5f70).rect(base.x + 12, base.y - 14, 2, 3, 0x5a5f70);
+  },
+  // Camión de etiquetas del Remarcador: rosa chillón, lleno de precios pegados.
+  etiquetas: (pc, base) => {
+    const body = centeredBox(pc, base, 1.1, 0.6, 13, { top: 0xffc2dc, left: 0xff6fa8, right: 0xd94f88 }, -2);
+    centeredBox(pc, { x: base.x + 7, y: base.y + 2 }, 0.4, 0.55, 8, { top: 0xf4f1ea, left: 0x9fd4ff, right: 0x7fb4df }, -2);
+    [0.15, 0.42, 0.7].forEach((t, i) => {
+      const p = onFace(body.west, body.south, t, 6 + (i % 2) * 3);
+      pc.rect(p.x - 2, p.y, 5, 3, 0xffd23f).set(p.x + 2, p.y + 1, 0xe2453c);
+    });
+    const side = onFace(body.south, body.east, 0.5, 8);
+    pc.rect(side.x - 2, side.y, 4, 3, 0xffffff).set(side.x - 1, side.y + 1, 0xe2453c);
+    [0.2, 0.8].forEach((t) => {
+      const w = onFace(body.west, body.south, t, -1);
+      pc.ellipse(w.x, w.y, 2, 2, 0x2c2c34);
+    });
+  },
 };
 
 /** Props sueltos con su sombra; el ancla es el centro de la casilla. */

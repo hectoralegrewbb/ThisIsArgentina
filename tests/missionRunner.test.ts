@@ -67,6 +67,45 @@ describe('MissionRunner', () => {
     expect(types(runner.step(5, world))).toContain('won');
   });
 
+  it('collect: marca cada lugar una vez, congela los precios y pasa con todos', () => {
+    const places = [{ u: 0.2, v: 0.2 }, { u: 0.8, v: 0.8 }];
+    const prices = { item: 'Pan', start: 100, rise: 2, every: 5, limit: 1000, freezeOnCollect: 10 };
+    const runner = new MissionRunner(script([step({ kind: 'collect', at: places })], { prices }));
+    runner.start();
+    let near = 0.2;
+    const world = fakeWorld({ presence: (at) => ((at as { u: number }).u === near ? { player: 1, enemy: 0 } : { player: 0, enemy: 0 }) });
+    expect(runner.step(1, world)).toEqual([{ type: 'collected', index: 0, place: 0 }]);
+    expect(runner.step(1, world)).toEqual([]);
+    expect(runner.snapshot(world)?.collected).toEqual([0]);
+    expect(runner.snapshot(world)?.price?.frozen).toBe(8);
+    near = 0.8;
+    expect(types(runner.step(1, world))).toEqual(['collected', 'stepDone', 'won']);
+  });
+
+  it('prices: remarca, los súper tomados lo frenan y al pasar el límite se pierde', () => {
+    const stores = [{ u: 0.2, v: 0.2 }, { u: 0.8, v: 0.8 }];
+    const prices = { item: 'Leche', start: 100, rise: 2, every: 5, limit: 400, stores };
+    const runner = new MissionRunner(script([step({ kind: 'survive', seconds: 999 })], { prices }));
+    runner.start();
+    let held = 0;
+    const world = fakeWorld({ presence: (at) => ((at as { u: number }).u < held ? { player: 1, enemy: 0 } : { player: 0, enemy: 0 }) });
+    expect(runner.step(5, world)).toEqual([{ type: 'priceUp', level: 1, value: 200 }]);
+    held = 1;
+    expect(runner.step(50, world)).toEqual([]);
+    held = 0.5;
+    expect(runner.step(5, world)).toEqual([]);
+    expect(runner.step(5, world)).toEqual([{ type: 'lost', reason: 'prices' }]);
+  });
+
+  it('freezePrices en un evento para el cartel', () => {
+    const prices = { item: 'Pan', start: 100, rise: 2, every: 5, limit: 400 };
+    const runner = new MissionRunner(script([step({ kind: 'survive', seconds: 999 })], { prices }));
+    runner.start();
+    runner.freezePrices(Infinity);
+    expect(runner.step(60, fakeWorld())).toEqual([]);
+    expect(runner.snapshot(fakeWorld())?.price?.stopped).toBe(true);
+  });
+
   it('destroy y defeat miden lo que falta', () => {
     const runner = new MissionRunner(script([step({ kind: 'destroy', tag: 'vallas' }), step({ kind: 'defeat', count: 3 })]));
     runner.start();

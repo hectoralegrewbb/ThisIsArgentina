@@ -44,6 +44,7 @@ export class MissionMarker {
 
   /** La vista giró: todo vuelve a su casilla. */
   relayout(): void {
+    if (this.gone) return;
     const p = gridToWorld(this.at.col, this.at.row);
     this.ring.setPosition(p.x, p.y).setDepth(p.y - 2);
     this.pulse.setPosition(p.x, p.y).setDepth(p.y - 2);
@@ -53,6 +54,7 @@ export class MissionMarker {
 
   /** Barra de avance de un paso de sostener (0..1); oculta en 0 y 1. */
   setProgress(ratio: number): void {
+    if (this.gone) return;
     const rounded = Math.round(ratio * 40) / 40;
     if (rounded === this.shown) return;
     this.shown = rounded;
@@ -65,7 +67,11 @@ export class MissionMarker {
     this.meter.fillStyle(markerColor, 1).fillRect(-half, 0, Math.round((width * rounded) / pixelScale) * pixelScale, pixelScale * 2);
   }
 
+  private gone = false;
+
   destroy(): void {
+    if (this.gone) return;
+    this.gone = true;
     this.tweens.forEach((tween) => tween.remove());
     this.meter.destroy();
     this.arrow.destroy();

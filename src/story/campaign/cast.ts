@@ -6,3 +6,6 @@ export const rulo = { speaker: 'Rulo', icon: '🥁' };
 export const donLentisimo = { speaker: 'Don Lentísimo', icon: '🐢' };
 export const donaChela = { speaker: 'Doña Chela', icon: '🍳' };
 export const comisario = { speaker: 'El Comisario', icon: '🔦' };
+export const rulito = { speaker: 'Rulito', icon: '🥁' };
+export const tiaPocha = { speaker: 'La Tía Pocha', icon: '🥘' };
+export const remarcador = { speaker: 'El Remarcador', icon: '🏷' };

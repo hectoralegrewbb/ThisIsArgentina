@@ -27,6 +27,9 @@ export const propBreak: Record<PropKind, PropBreak> = {
   fountain: 'none',
   column: 'none',
   gold: 'none',
+  // De las misiones: la olla y el camión de etiquetas los maneja el guion.
+  olla: 'none',
+  etiquetas: 'none',
 };
 
 /** Lo roto deja libre la casilla, salvo los cascos de los vehículos. */
