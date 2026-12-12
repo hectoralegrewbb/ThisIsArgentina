@@ -316,16 +316,31 @@ fardos). Personajes: **Don Cosecha** 🚜 (habla con una palabra), **La Patrona 
    Parque a la Bandera y el Monumento 90 s mientras el Senado vota (avisos con el conteo que va y
    viene); cierre con El Desempatador votando de madrugada.
 
-### 7.6 Capítulos siguientes (diseño)
+### 7.6 Capítulo 4 · Las 14 toneladas (2017) · implementado
 
-**Capítulo 4 · Las 14 toneladas (2017).** Plaza del Congreso, Rulo con canas.
-Mecánica: **el suelo cambia**. Los adoquines se levantan y dejan escombros que frenan y dan
-cubierta; el mapa se rearma durante la misión. Personajes: **El Diputado Dormilón** 😴 (sesión
-especial), **La Vendedora de Choripán** 🌭 (cura y da ánimo), **El Comisario** vuelve.
-1. *Sesión especial*: llegar al Congreso antes de que empiece la sesión, por calles que se cierran.
-2. *Escombros*: escoltar a la columna de jubilados por una plaza que cambia de forma.
-3. *Catorce*: juntar las 14 "toneladas" (montones de escombro) para armar la barricada final antes
-   de que el Dormilón se despierte y vote.
+Rulo, ya con canas, baja con los jubilados por la Avenida de Mayo hasta el Congreso. Mecánica
+propia: **el suelo cambia**. Las pedradas dejan montones de adoquines (peligro `rubble` del guion:
+reglas puras en `src/story/rubbleField.ts`, escena en `src/match/missionRubble.ts`). Un montón
+frena a todos, de los dos bandos (×0,7), y protege al que está adentro (recibe ×0,8); no corta el
+paso, así la plaza cambia de forma sin encerrar a nadie. Si llega durante la misión cae como
+pedrada: piedras desde arriba, polvo, temblor corto y vibración. Mapa nuevo solo de historia:
+**Plaza del Congreso** (Avenida de Mayo, confitería, sanatorio, la plaza con su monumento y la
+fuente, y la escalinata del Congreso con su cúpula verde). Personajes nuevos con diseño propio:
+**La Vendedora de Choripán** 🌭 (Peronismo, pañuelo, delantal y choripán en la pinza; no pelea y
+cura a los de al lado) y **El Diputado Dormilón** 😴 (Derecha, traje y gorro de dormir con
+almohada). Vuelven Rulo con canas y **El Comisario**.
+
+1. **Sesión especial** (fácil, 10 min de límite): sumar a los jubilados de la confitería y del
+   sanatorio, sumar a la Vendedora en Rivadavia, llegar a la fuente con la avenida cerrada por
+   vallas y cruzar la plaza hasta la escalinata con El Comisario en el medio.
+2. **Escombros** (normal): cruzar a la esquina, bancar la fuente 50 s con pedradas y un camión
+   hidrante, y llevar a los jubilados hasta la escalinata (alcanza con la mitad) mientras la plaza
+   se llena de escombros.
+3. **Catorce** (difícil, 14 min de límite): juntar los 14 montones (siete de cada lado), sacar al
+   Comisario y su hidrante, y llegar a la banca del Diputado Dormilón para despertarlo antes de que
+   vote dormido. Se despierta, ve la plaza llena y pide un cuarto intermedio (y un choripán).
+
+### 7.7 Capítulos siguientes (diseño)
 
 **Capítulo 5 · Vacunatorio VIP (2021).** Rulo hace la fila y se entera de que hay otra fila.
 Mecánica: **infiltración**. Guardias con conos de visión; si te ven sube la alarma. Credenciales de
@@ -350,7 +365,7 @@ Personajes: **La Nieta** 🧒, **La Hinchada** 🥳, todos los personajes de la 
 2. *Al Obelisco*: abrir paso en una 9 de Julio llena con gente de todas las facciones.
 3. *La vuelta*: tomar los puntos del festejo a la vez; créditos con todos los personajes saludando.
 
-### 7.7 Retención y sensaciones
+### 7.8 Retención y sensaciones
 
 - Avance por capítulo en la portada ("2 de 4 misiones") con barra, y el año grande como arte.
 - Cada misión cierra con una línea de Rulo que adelanta la siguiente y el botón "Seguir la historia".

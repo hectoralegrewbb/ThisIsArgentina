@@ -136,7 +136,32 @@ function drawCartel(): IsoArt {
   return { canvas: pc, anchor: north };
 }
 
+/** Congreso: edificio claro con columnas al frente y la cúpula verde de cobre arriba. */
+function drawCongreso(): IsoArt {
+  const { pc, north } = createIsoArt(3, 2, 64, 6);
+  const walls = isoBox(pc, north, 3, 2, 22, { top: 0xd9d4c8, left: 0xf4f1ea, right: 0xdcd6ca });
+  for (let t = 0.12; t < 0.95; t += 0.12) {
+    const col = onFace(walls.west, walls.south, t, 2);
+    pc.rect(col.x, col.y - 16, 2, 16, 0xffffff).rect(col.x + 1, col.y - 16, 1, 16, 0xe0dbd0);
+  }
+  for (let t = 0.1; t < 0.95; t += 0.18) {
+    const win = onFace(walls.south, walls.east, t, 12);
+    pc.rect(win.x, win.y, 2, 4, 0x5a6478);
+  }
+  const front = onFace(walls.west, walls.south, 0.5, 22);
+  pc.polygon([{ x: front.x - 14, y: front.y + 2 }, { x: front.x, y: front.y - 6 }, { x: front.x + 14, y: front.y + 2 }], 0xece7dc);
+  const drumNorth = { x: north.x + halfW * 0.9, y: north.y - 22 + halfH * 1.7 };
+  const drum = isoBox(pc, drumNorth, 0.9, 0.9, 12, { top: 0xf4f1ea, left: 0xf4f1ea, right: 0xdcd6ca });
+  const dome = { x: drum.south.x, y: drumNorth.y - 12 + halfH * 0.6 };
+  pc.ellipse(dome.x, dome.y, 10, 9, 0x5fae9a).ellipse(dome.x - 3, dome.y - 3, 4, 4, 0x8ad1bd).rect(dome.x - 10, dome.y + 2, 21, 2, 0x4a8f7e);
+  pc.rect(dome.x, dome.y - 15, 1, 6, 0x6b6b75).ellipse(dome.x, dome.y - 10, 2, 1, 0x5fae9a);
+  argentineFlag(pc, dome.x + 1, dome.y - 15, 6);
+  pc.outline(ink);
+  return { canvas: pc, anchor: north };
+}
+
 const painters: Record<ObjectiveArt, () => IsoArt> = {
+  congreso: drawCongreso,
   cartel: drawCartel,
   casaRosada: drawCasaRosada,
   obelisco: drawObelisco,

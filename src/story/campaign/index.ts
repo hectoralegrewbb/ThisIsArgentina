@@ -2,6 +2,7 @@ import type { ChapterDef } from '../chapters';
 import { campo } from './campo';
 import { diciembreNegro } from './diciembreNegro';
 import { hiperinflacion } from './hiperinflacion';
+import { toneladas } from './toneladas';
 
 /**
  * Campaña "Historia argentina" (GDD §7): siete capítulos, cada uno con 3 o 4 misiones por
@@ -51,7 +52,16 @@ export const campaign: CampaignChapter[] = [
     color: '#79bd62',
     missions: campo,
   },
-  { id: 'toneladas', number: 4, year: '2017', title: 'Las 14 toneladas', teaser: 'La plaza del Congreso y una lluvia de piedras.', mechanic: 'Pedradas que cambian el terreno.', color: '#9aa3b5', missions: [] },
+  {
+    id: 'toneladas',
+    number: 4,
+    year: '2017',
+    title: 'Las 14 toneladas',
+    teaser: 'Rulo, con canas, baja con los jubilados hasta el Congreso mientras llueven piedras.',
+    mechanic: 'El suelo cambia: las pedradas dejan escombros que frenan y cubren.',
+    color: '#9aa3b5',
+    missions: toneladas,
+  },
   { id: 'vacunatorio', number: 5, year: '2021', title: 'Vacunatorio VIP', teaser: 'Entrar sin que te vean.', mechanic: 'Infiltración.', color: '#74acdf', missions: [] },
   { id: 'motosierra', number: 6, year: '2023', title: 'La motosierra', teaser: 'El ajuste como jefe final.', mechanic: 'El jefe recorta lo que tenés.', color: '#8b5cf6', missions: [] },
   { id: 'scaloneta', number: 7, year: '2022', title: 'La Scaloneta', teaser: 'Epílogo: todas las facciones festejan juntas en el Obelisco.', mechanic: 'Festejo final.', color: '#f4f1ea', missions: [] },
