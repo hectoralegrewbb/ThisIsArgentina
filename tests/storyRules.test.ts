@@ -29,6 +29,15 @@ describe('reglas del modo historia', () => {
     });
   });
 
+  it('cada misión tiene al menos tres pasos y oleadas en la mayoría', () => {
+    campaignMissions().forEach((mission) => {
+      const steps = mission.mission!.script!.steps;
+      expect(steps.length, mission.id).toBeGreaterThanOrEqual(3);
+      const withWaves = steps.filter((step) => (step.waves?.length ?? 0) > 0).length;
+      expect(withWaves * 2, mission.id).toBeGreaterThanOrEqual(steps.length);
+    });
+  });
+
   it('el hospital y el kiosco no cortan el camino a ningún objetivo', () => {
     campaignMissions().forEach((mission) => {
       const map = getMap(mission.mapId);

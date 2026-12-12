@@ -258,7 +258,10 @@ Rosada" (escaramuzas contra la IA) sigue disponible como "Más historias".
 3. **Misiones largas y con desafío.** Una misión dura entre 6 y 12 minutos. Mapa más largo que una
    pantalla, por lo menos tres pasos, refuerzos rivales que llegan durante el recorrido y un punto
    donde la columna arriesga (cruce, cordón, jefe). La dificultad sube dentro del capítulo y la
-   primera misión enseña sin regalar.
+   primera misión enseña sin regalar. Aplicado a los capítulos 1 a 3: cada misión pasó a tener 3 a 5
+   pasos (sumar gente, abrir la calle, romper la imprenta, bancar la plaza) con oleadas en casi
+   todos; en Hiperinflación el cartel remarca cada 34 a 40 s (antes 18 a 20) para que el tiempo
+   alcance. Un test chequea al menos tres pasos por misión y oleadas en la mitad o más.
 
 ### 7.3 Capítulo 1 · Diciembre negro (2001) · implementado
 
