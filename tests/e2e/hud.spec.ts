@@ -82,6 +82,8 @@ test.describe('HUD responsive', () => {
   });
 
   test('elige todo el ejército y le da órdenes', async ({ page }, testInfo) => {
+    // En 1440 el runner de CI tarda ~20 s en llegar a la partida: margen para días lentos.
+    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');
@@ -136,6 +138,8 @@ test.describe('HUD responsive', () => {
   });
 
   test('ficha de una tropa: se lee entera y se abre el detalle', async ({ page }, testInfo) => {
+    // En 1440 el runner de CI tarda ~20 s en llegar a la partida: margen para días lentos.
+    test.setTimeout(60_000);
     await page.goto('./');
     await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
     await play(page);
