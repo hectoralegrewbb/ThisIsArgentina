@@ -1,0 +1,453 @@
+/* Guía "Cómo jugar": botón en la elección de facción y tarjetas que se pasan. */
+
+/* ---------- Botones de la elección: historia + guía ---------- */
+.picker__shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.picker__help {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 16px 6px 10px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--textMd);
+  background: #232a4b;
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight), var(--pixelDrop);
+  cursor: pointer;
+  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+}
+
+.picker__help:hover {
+  filter: brightness(1.15);
+}
+
+.picker__help:active {
+  transform: translateY(var(--px));
+}
+
+.picker__helpMark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--ink);
+  font-weight: 800;
+  background: var(--celesteSoft);
+  box-shadow: var(--pixelFrame);
+}
+
+/* ---------- Guía ---------- */
+.howTo {
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  display: grid;
+  place-items: center;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+}
+
+.howTo[hidden] {
+  display: none;
+}
+
+.howTo__backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(116, 172, 223, 0.25), transparent 70%),
+    rgba(8, 10, 20, 0.82);
+}
+
+.howTo__card {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  width: min(100%, 440px);
+  padding: 18px 16px 16px;
+  background: linear-gradient(180deg, var(--panelTop) 0 50%, var(--panelBottom) 50% 100%);
+  box-shadow: var(--pixelFrame), var(--pixelBevel), var(--pixelDrop);
+  opacity: 0;
+  transform: translateY(16px) scale(0.97);
+  transition: opacity var(--base) var(--easeOut), transform var(--base) var(--easeOutBack);
+  touch-action: pan-y;
+}
+
+.howTo.is-open .howTo__card {
+  opacity: 1;
+  transform: none;
+}
+
+.howTo__close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  color: var(--text);
+  background: transparent;
+  cursor: pointer;
+}
+
+.howTo__close .pixelSvg {
+  width: 18px;
+  height: 18px;
+}
+
+.howTo__page {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.howTo__page.is-turning[data-direction='next'] {
+  animation: howToNext 300ms var(--easeOut);
+}
+
+.howTo__page.is-turning[data-direction='prev'] {
+  animation: howToPrev 300ms var(--easeOut);
+}
+
+.howTo__art {
+  display: grid;
+  place-items: center;
+  min-height: 92px;
+  width: 100%;
+  background: rgba(116, 172, 223, 0.08);
+  box-shadow: inset 0 0 0 var(--px) rgba(255, 255, 255, 0.06);
+}
+
+.howTo__icons {
+  display: flex;
+  gap: 14px;
+}
+
+.howTo__icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  background: #232a4b;
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight);
+  animation: howToBob 2.4s var(--easeOut) infinite;
+}
+
+.howTo__icon:nth-child(2) {
+  animation-delay: 0.3s;
+}
+
+.howTo__icon:nth-child(3) {
+  animation-delay: 0.6s;
+}
+
+.howTo__icon .pixelSvg {
+  width: 30px;
+  height: 30px;
+}
+
+.howTo__cycle {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.howTo__portrait {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  background: #232a4b;
+  box-shadow: var(--pixelFrame);
+}
+
+.howTo__portrait svg {
+  width: 44px;
+  height: 44px;
+}
+
+.howTo__arrow {
+  color: var(--gold);
+  font-size: 0.8rem;
+  animation: howToPulse 1.2s ease-in-out infinite;
+}
+
+.howTo__step {
+  margin: 0;
+  color: var(--textDim);
+  font-size: var(--textXs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.howTo__title {
+  margin: 0;
+  font-size: var(--textLg);
+  line-height: 1.1;
+  text-shadow: 0 var(--px) 0 var(--frame);
+}
+
+.howTo__text {
+  margin: 0;
+  min-height: 4.2em;
+  color: var(--text);
+  font-size: var(--textSm);
+  line-height: 1.4;
+}
+
+.howTo__dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.howTo__dot {
+  width: 8px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.2);
+  transition: background var(--fast), transform var(--fast) var(--easeOutBack);
+}
+
+.howTo__dot.is-on {
+  background: var(--gold);
+  transform: scale(1.3);
+}
+
+.howTo__footer {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+}
+
+.howTo__nav,
+.howTo__next {
+  position: relative;
+  overflow: hidden;
+  min-height: 48px;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+  transition: transform var(--fast) var(--easeOut), filter var(--fast), opacity var(--fast);
+}
+
+.howTo__nav {
+  min-width: 48px;
+  color: var(--text);
+  font-size: 1.4rem;
+  background: #232a4b;
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight);
+}
+
+.howTo__nav:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.howTo__next {
+  color: var(--ink);
+  font-size: var(--textMd);
+  font-weight: 700;
+  background: linear-gradient(180deg, var(--celesteSoft) 0 50%, var(--celeste) 50% 100%);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.5), var(--pixelDrop);
+}
+
+.howTo__next.is-last {
+  background: linear-gradient(180deg, var(--gold) 0 50%, var(--sol) 50% 100%);
+}
+
+.howTo__next:hover,
+.howTo__nav:not(:disabled):hover {
+  filter: brightness(1.1);
+}
+
+.howTo__next:active,
+.howTo__nav:not(:disabled):active {
+  transform: translateY(var(--px));
+}
+
+@keyframes howToNext {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes howToPrev {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes howToBob {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes howToPulse {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .howTo__card,
+  .howTo__page.is-turning,
+  .howTo__icon,
+  .howTo__arrow {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------- Desafío del día (elección de facción) ---------- */
+.daily {
+  --dailyColor: var(--faction);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background:
+    linear-gradient(100deg, color-mix(in srgb, var(--dailyColor) 30%, transparent), transparent 70%),
+    rgba(255, 255, 255, 0.04);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight);
+}
+
+.daily__art {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: color-mix(in srgb, var(--dailyColor) 55%, #232a4b);
+  box-shadow: var(--pixelFrame);
+}
+
+.daily__art svg {
+  width: 40px;
+  height: 40px;
+}
+
+.daily__info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.daily__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.daily__eyebrow {
+  color: var(--gold);
+  font-size: var(--textXs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.daily__streak {
+  padding: 1px 6px;
+  color: var(--ink);
+  font-size: var(--textXs);
+  font-weight: 700;
+  background: var(--gold);
+}
+
+.daily__streak[hidden] {
+  display: none;
+}
+
+.daily__goal {
+  font-size: var(--textMd);
+  line-height: 1.15;
+}
+
+.daily__matchup {
+  color: var(--textDim);
+  font-size: var(--textXs);
+}
+
+.daily__play {
+  position: relative;
+  overflow: hidden;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--textSm);
+  font-weight: 700;
+  background: linear-gradient(180deg, var(--gold) 0 50%, var(--sol) 50% 100%);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.5), var(--pixelDrop);
+  cursor: pointer;
+  animation: dailyGlow 2.6s ease-in-out infinite;
+  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+}
+
+.daily__play:hover {
+  filter: brightness(1.1);
+}
+
+.daily__play.is-pressed,
+.daily__play:active {
+  transform: translateY(var(--px));
+}
+
+.daily.is-done .daily__play {
+  color: var(--text);
+  background: #2f6b4f;
+  animation: none;
+}
+
+@media (max-width: 520px) {
+  .daily {
+    grid-template-columns: auto 1fr;
+  }
+
+  .daily__play {
+    grid-column: 1 / -1;
+  }
+}
+
+@keyframes dailyGlow {
+  50% {
+    filter: brightness(1.15) drop-shadow(0 0 6px rgba(255, 215, 106, 0.5));
+  }
+}
+
+/* Fin de partida del desafío: la línea se destaca. */
+.endScreen__tip.is-daily {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.endScreen__tip.is-met {
+  animation: dailyGlow 1.8s ease-in-out 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily__play,
+  .endScreen__tip.is-met {
+    animation: none;
+  }
+}

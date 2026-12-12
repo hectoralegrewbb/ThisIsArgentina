@@ -143,7 +143,7 @@ describe('simulación con habilidades', () => {
     const plain = setup();
     const shielded = setup();
     [plain, shielded].forEach((sim) => {
-      sim.addUnit({ id: 'p', team: 'player', def: peronismo.units.tank, pos: { col: 10, row: 10 }, order: { kind: 'guard', anchor: { col: 10, row: 10 } } });
+      sim.addUnit({ id: 'p', team: 'player', def: peronismo.units.ranged, pos: { col: 10, row: 10 }, order: { kind: 'guard', anchor: { col: 10, row: 10 } } });
       sim.addUnit({ id: 'e', team: 'enemy', def: peronismo.units.ranged, pos: { col: 12, row: 10 }, order: { kind: 'guard', anchor: { col: 12, row: 10 } } });
     });
     shielded.shieldUnits(['p'], 30);

@@ -72,10 +72,27 @@ export function saveLastSetup(storage: Storage | undefined, setup: LastSetup): v
 }
 
 /** Lo que el jugador fue logrando entre partidas (abre el mapa bonus y los capítulos). */
+/** Desafío del día: último día cumplido ("AAAA-MM-DD"), racha actual y mejor racha. */
+export interface DailyRecord {
+  last: string | null;
+  streak: number;
+  best: number;
+}
+
+export const emptyDaily = (): DailyRecord => ({ last: null, streak: 0, best: 0 });
+
 export interface Progress {
   wins: number;
   /** Capítulos del modo historia ganados (ids). */
   chapters: string[];
+  /** Desafío del día: último cumplido y racha. */
+  daily: DailyRecord;
+}
+
+function parseDaily(raw: unknown): DailyRecord {
+  const value = (raw ?? {}) as Partial<DailyRecord>;
+  const streak = Math.max(0, Math.floor(Number(value.streak) || 0));
+  return { last: typeof value.last === 'string' ? value.last : null, streak, best: Math.max(streak, Math.floor(Number(value.best) || 0)) };
 }
 
 const progressKey = 'tia.progress';
@@ -85,9 +102,9 @@ export function loadProgress(storage: Storage | undefined): Progress {
     const raw = storage?.getItem(progressKey);
     const parsed = raw ? (JSON.parse(raw) as Partial<Progress>) : {};
     const chapters = Array.isArray(parsed.chapters) ? parsed.chapters.filter((id): id is string => typeof id === 'string') : [];
-    return { wins: Math.max(0, Number(parsed.wins) || 0), chapters };
+    return { wins: Math.max(0, Number(parsed.wins) || 0), chapters, daily: parseDaily(parsed.daily) };
   } catch {
-    return { wins: 0, chapters: [] };
+    return { wins: 0, chapters: [], daily: emptyDaily() };
   }
 }
 

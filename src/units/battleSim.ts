@@ -1,6 +1,7 @@
 import type { Team } from '../core/gameState';
 import { findPath, isWalkablePoint, nearestWalkable, type NavGrid } from '../core/pathfinding';
 import type { GridPoint } from '../maps/types';
+import { counterMult } from './counters';
 import { assignSlots, formationSlots } from './formation';
 import type { Order, OrderKind } from './orders';
 import { modProduct, passiveMult, pushMod, traitsOf, type BuffStat, type TimedMod, type TraitUnit } from './traits';
@@ -53,7 +54,7 @@ export interface SimUnit {
 
 export type SimEvent =
   | { type: 'attack'; attackerId: string; targetId: string; ranged: boolean }
-  | { type: 'damage'; unitId: string; amount: number; hpRatio: number }
+  | { type: 'damage'; unitId: string; amount: number; hpRatio: number; effective?: boolean }
   | { type: 'death'; unitId: string; team: Team; structure: boolean }
   | { type: 'heal'; sourceId: string; unitIds: string[] }
   | { type: 'splash'; at: GridPoint; radius: number; team: Team }
@@ -515,18 +516,19 @@ export class BattleSim {
     return (unit.order.kind === 'defend' ? defendDamageTaken : 1) * this.statMult(unit, 'taken');
   }
 
-  private hurt(target: SimUnit, raw: number, events: SimEvent[]): void {
+  private hurt(target: SimUnit, raw: number, events: SimEvent[], effective = false): void {
     const amount = Math.max(1, Math.round(raw));
     target.hp = Math.max(0, target.hp - amount);
     target.lastHurt = this.time;
-    events.push({ type: 'damage', unitId: target.id, amount, hpRatio: target.hp / target.maxHp });
+    events.push({ type: 'damage', unitId: target.id, amount, hpRatio: target.hp / target.maxHp, ...(effective ? { effective } : {}) });
   }
 
   private attack(unit: SimUnit, target: SimUnit, events: SimEvent[]): void {
     unit.cooldown = unit.attackEvery;
     const dealt = unit.dmg * this.statMult(unit, 'dmg');
     events.push({ type: 'attack', attackerId: unit.id, targetId: target.id, ranged: unit.range > 1.5 });
-    this.hurt(target, dealt * this.takenMult(target), events);
+    const counter = counterMult(unit.role, target.role);
+    this.hurt(target, dealt * counter * this.takenMult(target), events, counter > 1);
     this.applyHitTraits(unit, target, dealt, events);
   }
 

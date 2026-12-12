@@ -7,6 +7,7 @@ import { allMaps, getMap } from '../../maps';
 import { difficulties, difficultyOrder, type Difficulty } from '../../match/rules';
 import { attachRipple, h, replayClass } from '../dom';
 import { unitPortrait } from '../portraits';
+import { createDailyCard } from './dailyCard';
 import { mapPreview } from './mapPreview';
 
 const order: FactionId[] = ['peronismo', 'zurdos', 'liberales', 'derecha', 'k'];
@@ -93,11 +94,16 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
   ]);
   attachRipple(story);
   story.addEventListener('click', () => actions.openStory());
+  const daily = createDailyCard(actions);
+  const help = h('button', { class: 'picker__help', type: 'button' }, [h('span', { class: 'picker__helpMark', 'aria-hidden': 'true', text: '?' }), h('span', { text: 'Cómo jugar' })]);
+  attachRipple(help);
+  help.addEventListener('click', () => actions.openHelp());
 
   const card = h('div', { class: 'picker__card' }, [
     eyebrow,
     h('h2', { class: 'picker__title', id: 'pickerTitle', text: 'Elegí tu bando' }),
-    story,
+    h('div', { class: 'picker__shortcuts' }, [story, help]),
+    daily.el,
     h('div', { class: 'picker__tabs', role: 'radiogroup', 'aria-label': 'Tu facción' }, tabs),
     detail,
     h('div', { class: 'picker__row' }, [h('span', { class: 'picker__label', id: 'leaderLabel', text: 'Líder' }), leaders]),
@@ -205,6 +211,7 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
     el.hidden = !open;
     el.classList.toggle('is-open', false);
     if (!open) return;
+    daily.refresh();
     render();
     requestAnimationFrame(() => {
       el.classList.add('is-open');
