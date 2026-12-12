@@ -13,6 +13,7 @@ import './ui/styles/hudPlus.css';
 import './ui/styles/story.css';
 import './ui/styles/howTo.css';
 import './ui/styles/hudGrid.css';
+import './ui/styles/followFrame.css';
 import './ui/styles/unitSheet.css';
 import './ui/styles/touchControls.css';
 import Phaser from 'phaser';
@@ -58,7 +59,7 @@ document.addEventListener('visibilitychange', () => {
   sound.setSuspended(document.hidden);
 });
 
-const debug: BattleDebug = { finish: () => undefined, placeAnywhere: () => undefined, boom: () => false, life: () => ({ civilians: 0, cars: 0, broken: 0 }), zoom: () => 1, view: () => ({ col: 0, row: 0 }) };
+const debug: BattleDebug = { finish: () => undefined, placeAnywhere: () => undefined, boom: () => false, life: () => ({ civilians: 0, cars: 0, broken: 0 }), zoom: () => 1, view: () => ({ col: 0, row: 0 }), follow: () => ({ visible: false, x: 0, y: 0, width: 0 }) };
 
 let markReady: () => void = () => undefined;
 const gameReady = new Promise<void>((resolve) => {
@@ -107,6 +108,7 @@ async function start(): Promise<void> {
   life: () => debug.life(),
   zoom: () => debug.zoom(),
   view: () => debug.view(),
+  follow: () => debug.follow(),
 };
 
 void start();

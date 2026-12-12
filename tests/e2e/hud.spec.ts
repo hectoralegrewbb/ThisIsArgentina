@@ -731,3 +731,48 @@ test.describe('cámara dentro del mapa', () => {
       .toBe(true);
   });
 });
+
+/** Recuadro que sigue a las tropas: se abre con F, no tapa el HUD, intercambia vistas y se cierra. */
+test.describe('recuadro de seguimiento', () => {
+  test('sigue, intercambia y se cierra', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    type Tia = { follow(): { visible: boolean } };
+    const follow = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.follow().visible);
+
+    await page.keyboard.press('Control+a');
+    await page.keyboard.press('f');
+    const pip = page.locator('#hud .pip');
+    await expect(pip).toBeVisible();
+    await expect.poll(follow).toBe(true);
+    await expect(pip.locator('.pip__label')).toHaveText(/Tus 3 tropas/);
+
+    const overlaps = await page.evaluate(() => {
+      const box = document.querySelector('.pip')!.getBoundingClientRect();
+      const hits = (selector: string): boolean => {
+        const other = document.querySelector(selector)?.getBoundingClientRect();
+        if (!other || !other.width) return false;
+        return box.left < other.right - 1 && other.left < box.right - 1 && box.top < other.bottom - 1 && other.top < box.bottom - 1;
+      };
+      return ['.minimap', '.hud__unit', '.hud__orders', '.resourceBar', '.goal'].filter(hits);
+    });
+    expect(overlaps).toEqual([]);
+    await testInfo.attach(`pip-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+
+    await pip.locator('.pip__view').click();
+    await expect(pip.locator('.pip__label')).toHaveText('Donde estabas');
+    // Abierto a mano con F queda fijo: el pin lo suelta y lo vuelve a fijar.
+    await expect(pip).toHaveAttribute('data-pinned', 'true');
+    await pip.locator('.pip__btn--pin').click();
+    await expect(pip).toHaveAttribute('data-pinned', 'false');
+    await pip.locator('.pip__btn--pin').click();
+    await expect(pip).toHaveAttribute('data-pinned', 'true');
+    await pip.locator('.pip__btn--close').click();
+    await expect(pip).toBeHidden();
+    await expect.poll(follow).toBe(false);
+    expect(errors).toEqual([]);
+  });
+});

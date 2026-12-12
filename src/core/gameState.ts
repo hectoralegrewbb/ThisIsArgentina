@@ -110,6 +110,8 @@ export interface GameState {
   minimap: MinimapSnapshot;
   /** Tropas propias que llevan rato sin órdenes. */
   idleUnits: string[];
+  /** Recuadro que sigue a un grupo mandado lejos (null = cerrado). */
+  follow: FollowView | null;
   preferences: Preferences;
   match: MatchSnapshot;
   production: ProductionSnapshot;
@@ -125,6 +127,16 @@ export interface GameState {
   paused: boolean;
   /** Eligiendo dónde construir (null = no). */
   placing: PlacementSnapshot | null;
+}
+
+/**
+ * Recuadro de seguimiento: muestra a las tropas `ids` o, después de intercambiar las vistas,
+ * el lugar donde estaba la cámara. Fijado no se cierra solo.
+ */
+export interface FollowView {
+  ids: string[];
+  pinned: boolean;
+  showing: 'troops' | 'spot';
 }
 
 export const emptyStats = (): MatchStats => ({ kills: 0, losses: 0, produced: 0, captured: 0, built: 0, destroyed: 0 });
@@ -164,6 +176,7 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     joystick: { x: 0, y: 0 },
     minimap: { units: [], points: [], view: [], pings: [] },
     idleUnits: [],
+    follow: null,
     preferences,
     match: {
       phase,

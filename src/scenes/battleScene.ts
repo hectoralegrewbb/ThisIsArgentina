@@ -3,7 +3,7 @@ import { spatialize } from '../audio/mixing';
 import type { SoundEngine } from '../audio/soundEngine';
 import type { GameActions } from '../core/actions';
 import type { EventBus, GameEvents } from '../core/events';
-import { isPlaying, type GameState, type Team } from '../core/gameState';
+import { commandable, inMatch, isPlaying, type GameState, type Team } from '../core/gameState';
 import { assignGroup, boxSelection, clickSelection, pruneGroups, type ControlGroups, type ScreenRect } from '../core/selection';
 import type { Store } from '../core/store';
 import { getBuilding, getFaction, type FactionDef } from '../factions';
@@ -19,6 +19,7 @@ import type { CombatRole } from '../units/battleSim';
 import type { OrderKind } from '../units/orders';
 import { Army, type ArmyDeath, type WorldCue } from '../world/army';
 import { CameraController } from '../world/cameraController';
+import { FollowCamera } from '../world/followCamera';
 import type { WorldEntity } from '../world/entity';
 import { HitStop, hitStopMs } from '../world/hitStop';
 import { gridToWorld, mapWorldBounds, worldToGrid } from '../world/isoMath';
@@ -52,6 +53,8 @@ export interface BattleDebug {
   zoom(): number;
   /** Casilla que mira el centro de la cámara. */
   view(): { col: number; row: number };
+  /** Recuadro de seguimiento: si se dibuja y qué mira. */
+  follow(): { visible: boolean; x: number; y: number; width: number };
 }
 
 const syncEveryMs = 150;
@@ -77,6 +80,7 @@ const startingSquad: Array<[CombatRole, number, number]> = [
 /** Batalla en el mapa elegido: mundo pixel, combate simulado, selección RTS y órdenes. */
 export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private cameraController!: CameraController;
+  private followCamera!: FollowCamera;
   private selectionInput!: SelectionInput;
   private fx!: WorldFx;
   private army!: Army;
@@ -186,6 +190,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       life: () => this.life.stats(),
       zoom: () => this.cameras.main.zoom,
       view: () => worldToGrid(this.cameras.main.midPoint.x, this.cameras.main.midPoint.y),
+      follow: () => this.followCamera.info(),
     });
     const rally = this.layout.rally;
     startingSquad.forEach(([role, dc, dr]) => this.army.spawn('player', role, { col: rally.player.col + dc, row: rally.player.row + dr }));
@@ -196,6 +201,13 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     store.setState({ population: startingSquad.length });
 
     const bounds = mapWorldBounds(map.cols, map.rows);
+    this.followCamera = new FollowCamera(this, this.army, {
+      close: (reason) => {
+        this.services.actions.closeFollow();
+        if (reason === 'fallen') this.services.actions.alert('Cayeron las tropas que seguías', 'bad');
+      },
+      updateIds: (ids) => store.setState((state) => (state.follow ? { follow: { ...state.follow, ids } } : {})),
+    });
     this.selectionInput = new SelectionInput(this, this);
     this.cameraController = new CameraController(
       this,
@@ -219,6 +231,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
 
   update(_time: number, delta: number): void {
     this.cameraController.update(delta);
+    this.followCamera.update(inMatch(this.services.store.getState()) ? this.services.store.getState().follow : null, delta);
     // Con la partida cerrada el mundo queda congelado detrás de la pantalla final.
     const frozen = this.updateHitStop();
     // El barrio sigue vivo detrás de los menús; solo se detiene en pausa o en un impacto.
@@ -408,6 +421,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     const point: GridPoint = { col: grid.col, row: grid.row };
     const count = this.army.issue(this.selected, kind, point, target?.unitId ?? null);
     if (count) {
+      this.followIfFar(kind, worldX, worldY);
       if (target && kind === 'repair') {
         this.fx.orderMarker(target.x, target.y, orderColors.repair, 'move');
       } else if (target) {
@@ -418,6 +432,23 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       }
     }
     this.services.actions.orderIssued(kind, count);
+  }
+
+  /** Mandar tropas fuera de la vista abre el recuadro que las sigue, para no perderlas. */
+  private followIfFar(kind: OrderKind, worldX: number, worldY: number): void {
+    if (kind === 'repair' || this.cameras.main.worldView.contains(worldX, worldY)) return;
+    const troops = commandable(this.services.store.getState()).map((unit) => unit.id);
+    this.services.actions.followTroops(troops);
+  }
+
+  /** Tocar el recuadro: la cámara grande va a lo que mostraba y el recuadro queda en el otro lugar. */
+  private swapFollow(): void {
+    const follow = this.services.store.getState().follow;
+    if (!follow) return;
+    const here = { x: this.cameras.main.midPoint.x, y: this.cameras.main.midPoint.y };
+    const target = follow.showing === 'spot' ? this.army.centerOf(follow.ids) : this.followCamera.focus({ ...follow, showing: 'spot' });
+    if (follow.showing === 'spot') this.followCamera.rememberSpot(here.x, here.y);
+    if (target) this.cameraController.panTo(target.x, target.y, 380);
   }
 
   /** Órdenes sin destino: defender y guardia en el lugar, volver a la base, detener. */
@@ -529,6 +560,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         const home = gridToWorld(this.layout.rally.player.col, this.layout.rally.player.row);
         this.cameraController.panTo(center?.x ?? home.x, center?.y ?? home.y);
       }),
+      events.on('followSwap', () => this.swapFollow()),
       events.on('cameraJump', ({ u, v }) => {
         const target = gridToWorld(u * this.map.cols, v * this.map.rows);
         this.cameraController.panTo(target.x, target.y, 380);
