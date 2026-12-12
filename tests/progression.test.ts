@@ -15,8 +15,10 @@ describe('progresión de facción', () => {
   });
 
   it('calcula el avance dentro del tramo actual', () => {
-    expect(levelProgress(250, 2)).toEqual({ level: 0, ratio: 0.5, nextThreshold: 500 });
-    expect(levelProgress(850, 2).ratio).toBeCloseTo(0.5);
-    expect(levelProgress(levelThresholds[2], 2)).toEqual({ level: 3, ratio: 1, nextThreshold: null });
+    expect(levelProgress(250, 0)).toEqual({ level: 0, ratio: 0.5, nextThreshold: 500 });
+    expect(levelProgress(850, 1).ratio).toBeCloseTo(0.5);
+    expect(levelProgress(levelThresholds[2], 3)).toEqual({ level: 3, ratio: 1, nextThreshold: null });
+    // Juntó de sobra pero le faltan puntos: la barra queda llena esperando.
+    expect(levelProgress(900, 0).ratio).toBe(1);
   });
 });

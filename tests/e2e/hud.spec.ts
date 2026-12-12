@@ -43,7 +43,20 @@ test.describe('HUD responsive', () => {
     const population = () => page.evaluate(() => (window as unknown as { __tia: { getState(): { population: number } } }).__tia.getState().population);
     const before = await population();
     await hud.locator('.action--primary').click();
+    const tray = hud.locator('.productionTray');
+    await expect(tray).toBeVisible();
+    await expect(tray.locator('.trayOption')).toHaveCount(4);
+    const trayProblems = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('.trayOption'))
+        .map((el) => ({ label: el.getAttribute('aria-label'), rect: el.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.width < 44 || rect.height < 44 || rect.left < -1 || rect.right > window.innerWidth + 1 || rect.top < -1)
+        .map(({ label }) => label),
+    );
+    expect(trayProblems).toEqual([]);
+    await tray.locator('.trayOption[data-key="U"]').click();
     await expect.poll(population).toBe(before + 1);
+    await expect(hud.locator('.action__badge')).toHaveText('1');
+    await expect(hud.locator('.matchBar')).toBeVisible();
 
     await testInfo.attach(`hud-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     expect(errors).toEqual([]);
@@ -92,5 +105,39 @@ test.describe('HUD responsive', () => {
     await page.locator('.collapseToggle').click();
     await expect(page.locator('#hud')).toHaveAttribute('data-collapsed', 'true');
     await expect(page.locator('.joystick')).toBeVisible();
+  });
+
+  test('pantalla final con revancha', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+
+    type Tia = { getState(): { match: { phase: string; difficulty: string } }; finish(phase: 'won' | 'lost'): void };
+    const phase = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState().match.phase);
+    await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.finish('won'));
+    const screen = page.locator('.endScreen');
+    await expect(screen).toBeVisible();
+    await expect(screen.locator('.endScreen__title')).toHaveText('¡Victoria!');
+    await expect(screen.locator('.endScreen__star.is-earned').first()).toBeVisible();
+    await page.waitForTimeout(900);
+
+    const problems = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('.endScreen button, .endScreen__card'))
+        .map((el) => ({ name: el.className, rect: el.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.left < -1 || rect.right > window.innerWidth + 1 || rect.top < -1 || rect.bottom > window.innerHeight + 1)
+        .map(({ name }) => name),
+    );
+    expect(problems).toEqual([]);
+    await testInfo.attach(`end-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+
+    await screen.locator('[data-difficulty="hard"]').click();
+    await screen.locator('.endScreen__rematch').click();
+    await expect.poll(phase).toBe('playing');
+    await expect(screen).toBeHidden();
+    const difficulty = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState().match.difficulty);
+    expect(difficulty).toBe('hard');
+    await expect(page.locator('#hud .matchBar')).toBeVisible();
+    expect(errors).toEqual([]);
   });
 });

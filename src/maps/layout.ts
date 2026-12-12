@@ -19,7 +19,17 @@ export interface MapLayout {
   /** Punto de reunión frente a cada base (orden "Volver a base"). */
   rally: Record<Team, GridPoint>;
   casaRosada: Footprint;
+  /** Lotes de 1×1 junto a cada base para el edificio de facción (en orden de preferencia). */
+  buildSlots: Record<Team, Footprint[]>;
 }
+
+/** Lotes del jugador; los del rival quedan en espejo sobre la diagonal como las bases. */
+const playerBuildSlots = (map: MapDef): Footprint[] =>
+  [
+    { col: 1, row: map.rows - 5 },
+    { col: 4, row: map.rows - 3 },
+    { col: 1, row: map.rows - 8 },
+  ].map((cell) => ({ ...cell, w: 1, d: 1 }));
 
 const solidProps = new Set(['tree', 'monument']);
 
@@ -53,5 +63,9 @@ export function buildLayout(map: MapDef): MapLayout {
       enemy: { col: bases.enemy.col - 1, row: bases.enemy.row + 3.5 },
     },
     casaRosada,
+    buildSlots: {
+      player: playerBuildSlots(map),
+      enemy: playerBuildSlots(map).map((slot) => ({ ...slot, col: slot.row, row: slot.col })),
+    },
   };
 }

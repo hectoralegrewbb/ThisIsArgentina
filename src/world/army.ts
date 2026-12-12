@@ -5,9 +5,13 @@ import type { ScreenRect } from '../core/selection';
 import { rectContains } from '../core/selection';
 import type { FactionDef } from '../factions';
 import type { GridPoint } from '../maps/types';
-import { BattleSim, type CombatRole, type SimEvent } from '../units/battleSim';
+import type { Footprint } from '../maps/layout';
+import { BattleSim, type CombatRole, type SimEvent, type SimUnit } from '../units/battleSim';
+import type { UnitDef } from '../units/types';
 import { describeOrder, type Order, type OrderKind } from '../units/orders';
 import { gridToWorld } from './isoMath';
+import type { WorldEntity } from './entity';
+import { StructureView } from './structureView';
 import { UnitView } from './unitView';
 import type { WorldFx } from './worldFx';
 
@@ -18,8 +22,20 @@ export interface ArmyConfig {
   teamColors: Record<Team, number>;
   fx: WorldFx;
   reducedMotion: () => boolean;
-  /** Avisa muertes para población y selección. */
-  onDeath(unitId: string, team: Team): void;
+  /** Avisa muertes (y edificios caídos) para población, selección y partida. */
+  onDeath(unitId: string, team: Team, structure: boolean, killerTeam: Team | null, at: { x: number; y: number }): void;
+}
+
+export interface StructurePlacement {
+  team: Team;
+  def: UnitDef;
+  footprint: Footprint;
+  textureKey: string;
+  /** 0..1; si es menor a 1 nace en obra con la vida proporcional. */
+  progress: number;
+  heal?: { perSecond: number; radius: number } | null;
+  /** Prefijo legible del id (base, ub, bunker...). */
+  tag: string;
 }
 
 /**
@@ -29,6 +45,7 @@ export interface ArmyConfig {
 export class Army {
   private readonly sim: BattleSim;
   private readonly views = new Map<string, UnitView>();
+  private readonly structures = new Map<string, StructureView>();
   private counter = 0;
 
   constructor(
@@ -66,7 +83,54 @@ export class Army {
     this.views.delete(id);
     this.config.fx.burst(view.x, view.y - 20, [0xffffff, 0xd8c8a8], 8, 'softDot');
     view.die(() => undefined);
-    this.config.onDeath(id, view.team);
+    this.config.onDeath(id, view.team, false, null, { x: view.x, y: view.y });
+  }
+
+  /** Edificio fijo en el sim con su vista; nace en obra si progress < 1. */
+  addStructure(spec: StructurePlacement): StructureView {
+    this.counter += 1;
+    const id = `${spec.team}-${spec.tag}-${this.counter}`;
+    const f = spec.footprint;
+    const hp = spec.def.hp * (spec.progress >= 1 ? 1 : 0.1 + 0.9 * spec.progress);
+    this.sim.addStructure({ id, team: spec.team, def: spec.def, center: { col: f.col + f.w / 2, row: f.row + f.d / 2 }, radius: (Math.max(f.w, f.d) / 2) * 1.05, hp, heal: spec.heal });
+    const view = new StructureView(this.scene, {
+      id,
+      defId: spec.def.id,
+      team: spec.team,
+      textureKey: spec.textureKey,
+      footprint: f,
+      teamColor: this.config.teamColors[spec.team],
+      progress: spec.progress,
+      reducedMotion: this.config.reducedMotion(),
+    });
+    this.structures.set(id, view);
+    return view;
+  }
+
+  /** Suma obra: sube la vida en proporción y avisa a la vista. */
+  advanceConstruction(id: string, progress: number, deltaProgress: number): void {
+    const unit = this.sim.get(id);
+    const view = this.structures.get(id);
+    if (!unit || !view) return;
+    this.sim.restore(id, unit.maxHp * 0.9 * deltaProgress);
+    view.setProgress(progress);
+    view.setHp(unit.hp / unit.maxHp);
+  }
+
+  structure(id: string): StructureView | undefined {
+    return this.structures.get(id);
+  }
+
+  simUnit(id: string): SimUnit | undefined {
+    return this.sim.get(id);
+  }
+
+  simUnits(): SimUnit[] {
+    return this.sim.all();
+  }
+
+  isIdle(id: string): boolean {
+    return this.sim.isIdle(id);
   }
 
   update(deltaMs: number): void {
@@ -80,8 +144,8 @@ export class Army {
     }
   }
 
-  issue(ids: string[], kind: OrderKind, point: GridPoint | null, targetId: string | null): number {
-    const own = ids.filter((id) => this.views.get(id)?.team === 'player');
+  issue(ids: string[], kind: OrderKind, point: GridPoint | null, targetId: string | null, team: Team = 'player'): number {
+    const own = ids.filter((id) => this.views.get(id)?.team === team);
     return this.sim.issue(own, kind, point, targetId);
   }
 
@@ -91,10 +155,15 @@ export class Army {
     ids.forEach((id, i) => this.scene.time.delayedCall(i * 40, () => this.views.get(id)?.showShield(ms)));
   }
 
-  get(id: string): UnitView | undefined {
+  get(id: string): WorldEntity | undefined {
+    return this.views.get(id) ?? this.structures.get(id);
+  }
+
+  unit(id: string): UnitView | undefined {
     return this.views.get(id);
   }
 
+  /** Ids de unidades (no edificios), para selección y órdenes. */
   ids(team?: Team): string[] {
     return [...this.views.values()].filter((view) => !team || view.team === team).map((view) => view.unitId);
   }
@@ -103,11 +172,13 @@ export class Army {
     return [...this.views.values()];
   }
 
-  /** La unidad de más adelante (mayor profundidad) bajo el puntero, con un margen para dedos. */
-  pick(worldX: number, worldY: number, slop: number): UnitView | undefined {
-    return this.all()
+  /** Lo de más adelante bajo el puntero, con un margen para dedos; las unidades ganan a los edificios. */
+  pick(worldX: number, worldY: number, slop: number): WorldEntity | undefined {
+    const unit = this.all()
       .filter((view) => view.hitTest(worldX, worldY, slop))
       .sort((a, b) => b.depth - a.depth)[0];
+    if (unit) return unit;
+    return [...this.structures.values()].filter((view) => view.hitTest(worldX, worldY, 0)).sort((a, b) => b.depth - a.depth)[0];
   }
 
   /** Unidades propias cuyo torso cae dentro del rectángulo de pantalla. */
@@ -133,6 +204,7 @@ export class Army {
 
   highlight(ids: Set<string>): void {
     this.views.forEach((view, id) => view.setSelected(ids.has(id)));
+    this.structures.forEach((view, id) => view.setSelected(ids.has(id)));
   }
 
   snapshot(ids: string[]): SelectedUnit[] {
@@ -167,19 +239,36 @@ export class Army {
         break;
       }
       case 'damage': {
-        const view = this.views.get(event.unitId);
+        const view = this.get(event.unitId);
         if (!view) break;
         view.hit(event.hpRatio);
-        this.config.fx.hit(view.x, view.y - 24, 0xffffff);
+        if (view.isStructure) this.config.fx.debris(view.bodyCenter.x, view.bodyCenter.y, 3);
+        else this.config.fx.hit(view.x, view.y - 24, 0xffffff);
+        break;
+      }
+      case 'heal': {
+        event.unitIds.forEach((id) => {
+          const view = this.views.get(id);
+          if (view) this.config.fx.heal(view.x, view.y - 30);
+        });
         break;
       }
       case 'death': {
+        const killerTeam: Team = event.team === 'player' ? 'enemy' : 'player';
+        const structure = this.structures.get(event.unitId);
+        if (structure) {
+          this.structures.delete(event.unitId);
+          this.config.fx.collapse(structure.bodyCenter.x, structure.y, this.config.teamColors[structure.team]);
+          structure.collapse(() => undefined);
+          this.config.onDeath(event.unitId, event.team, true, killerTeam, { x: structure.x, y: structure.y });
+          break;
+        }
         const view = this.views.get(event.unitId);
         if (!view) break;
         this.views.delete(event.unitId);
         this.config.fx.burst(view.x, view.y - 20, [this.config.teamColors[view.team], 0xffffff, 0x9aa1b0], 14, 'softDot');
         view.die(() => undefined);
-        this.config.onDeath(event.unitId, event.team);
+        this.config.onDeath(event.unitId, event.team, false, killerTeam, { x: view.x, y: view.y });
         break;
       }
       default:

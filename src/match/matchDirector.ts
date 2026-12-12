@@ -1,0 +1,406 @@
+import type Phaser from 'phaser';
+import type { GameActions } from '../core/actions';
+import type { EventBus, GameEvents } from '../core/events';
+import { emptyStats, isPlaying, type GameState, type MatchStats, type Team } from '../core/gameState';
+import { setBlocked } from '../core/pathfinding';
+import type { Store } from '../core/store';
+import type { FactionDef } from '../factions';
+import type { Footprint, MapLayout } from '../maps/layout';
+import type { GridPoint, MapDef } from '../maps/types';
+import { distance, type CombatRole } from '../units/battleSim';
+import { makeUnit, type UnitDef } from '../units/types';
+import type { Army } from '../world/army';
+import { gridToWorld } from '../world/isoMath';
+import type { StrategicPoint } from '../world/strategicPoint';
+import { textureKeys } from '../world/textureFactory';
+import type { WorldFx } from '../world/worldFx';
+import { stepCapture, stepObjective, type CaptureState, type ObjectiveState, type Presence } from './capture';
+import { EnemyAi, type AiCommand, type AiWorld } from './enemyAi';
+import { ProductionQueue } from './productionQueue';
+import { difficulties, incomePerSecond, matchRules, structureTraits, type DifficultyProfile } from './rules';
+
+export interface MatchDirectorDeps {
+  scene: Phaser.Scene;
+  army: Army;
+  layout: MapLayout;
+  map: MapDef;
+  store: Store<GameState>;
+  actions: GameActions;
+  events: EventBus<GameEvents>;
+  factions: Record<Team, FactionDef>;
+  teamColors: Record<Team, number>;
+  fx: WorldFx;
+  points: StrategicPoint[];
+}
+
+interface BuildSlot {
+  footprint: Footprint;
+  structureId: string | null;
+  /** 0..1 mientras está en obra; 1 terminado. */
+  progress: number;
+}
+
+interface Side {
+  queue: ProductionQueue;
+  slots: BuildSlot[];
+  baseId: string;
+  /** Solo el rival: la Influencia del jugador vive en el store. */
+  wallet: number;
+}
+
+const populationCap = 20;
+const snapshotEvery = 0.15;
+const incomeEvery = 1;
+const baseAlertEvery = 12;
+const incomeLabelEvery = 5;
+
+const commandCenterDef = (faction: FactionDef): UnitDef =>
+  makeUnit('structure', `centroDeMando:${faction.id}`, 'Centro de Mando', 'Produce unidades y defiende con su torreta', {
+    hp: matchRules.commandCenterHp,
+    dmg: matchRules.commandCenterTurret.dmg,
+    range: matchRules.commandCenterTurret.range,
+  });
+
+/**
+ * Reglas vivas de la partida: economía, colas de producción, obras, captura de puntos,
+ * Casa Rosada, IA rival y fin de partida. La escena solo lo crea y lo avanza.
+ */
+export class MatchDirector {
+  private readonly sides: Record<Team, Side>;
+  private readonly profile: DifficultyProfile;
+  private readonly ai: EnemyAi;
+  private readonly captures: CaptureState[];
+  private objective: ObjectiveState = { holder: null, held: 0 };
+  private readonly objectiveCenter: GridPoint;
+  private readonly stats: MatchStats = emptyStats();
+  private elapsed = 0;
+  private sinceIncome = 0;
+  private sinceSnapshot = 0;
+  private lastBaseAlert = -Infinity;
+  private lastBaseHp = 1;
+  private incomeBank = 0;
+  private sinceIncomeLabel = 0;
+  private unsubs: Array<() => void> = [];
+
+  constructor(private readonly deps: MatchDirectorDeps) {
+    const { layout, factions, army } = deps;
+    this.profile = difficulties[deps.store.getState().match.difficulty];
+    this.ai = new EnemyAi(this.profile);
+    this.captures = deps.points.map((point) => ({ owner: point.owner, progress: point.owner === 'player' ? 1 : point.owner === 'enemy' ? -1 : 0 }));
+    const casa = layout.casaRosada;
+    this.objectiveCenter = { col: casa.col + casa.w / 2, row: casa.row + casa.d / 2 };
+    const side = (team: Team): Side => {
+      const base = army.addStructure({
+        team,
+        def: commandCenterDef(factions[team]),
+        footprint: layout.bases[team],
+        textureKey: textureKeys.base(factions[team].id),
+        progress: 1,
+        tag: 'base',
+      });
+      return { queue: new ProductionQueue(), slots: layout.buildSlots[team].map((footprint) => ({ footprint, structureId: null, progress: 0 })), baseId: base.unitId, wallet: matchRules.startingInfluence };
+    };
+    this.sides = { player: side('player'), enemy: side('enemy') };
+    this.unsubs.push(
+      deps.events.on('productionQueued', ({ role }) => this.sides.player.queue.enqueue(role, factions.player.units[role].buildTime)),
+      deps.events.on('buildRequested', () => this.startBuilding('player')),
+    );
+    this.pushSnapshot();
+  }
+
+  destroy(): void {
+    this.unsubs.forEach((unsub) => unsub());
+    this.unsubs = [];
+  }
+
+  get time(): number {
+    return this.elapsed;
+  }
+
+  update(deltaMs: number): void {
+    if (!isPlaying(this.deps.store.getState())) return;
+    const dt = Math.min(deltaMs / 1000, 0.1);
+    this.elapsed += dt;
+    this.stepIncome(dt);
+    (['player', 'enemy'] as const).forEach((team) => {
+      this.stepProduction(team, dt);
+      this.stepConstruction(team, dt);
+    });
+    this.stepPoints(dt);
+    this.stepObjective(dt);
+    this.ai.update(dt, () => this.aiWorld()).forEach((command) => this.runAi(command));
+    this.watchBase();
+    this.sinceSnapshot += dt;
+    if (this.sinceSnapshot >= snapshotEvery) {
+      this.sinceSnapshot = 0;
+      this.pushSnapshot();
+    }
+  }
+
+  /** La escena avisa cada baja (unidades y edificios). */
+  onDeath(id: string, team: Team, structure: boolean, killerTeam: Team | null, at: { x: number; y: number } | null): void {
+    if (!isPlaying(this.deps.store.getState())) return;
+    if (structure) return this.onStructureLost(id, team);
+    if (team === 'player' && killerTeam) this.stats.losses += 1;
+    if (killerTeam === 'player') {
+      this.stats.kills += 1;
+      this.deps.actions.gainResources(matchRules.killBounty, at?.x ?? 0, at?.y ?? 0);
+      if (at) this.deps.fx.floatingText(at.x, at.y - 50, `+${matchRules.killBounty}`, '#9fd4ff');
+    } else if (killerTeam === 'enemy') {
+      this.sides.enemy.wallet += matchRules.killBounty;
+    }
+  }
+
+  // ── Economía ───────────────────────────────────────────────────────
+
+  private structureIncome(team: Team): number {
+    const traits = structureTraits[this.deps.factions[team].id];
+    return this.sides[team].slots.filter((slot) => slot.structureId && slot.progress >= 1).length * traits.incomePerSecond;
+  }
+
+  private ownedPoints(team: Team): number {
+    return this.captures.filter((capture) => capture.owner === team).length;
+  }
+
+  private stepIncome(dt: number): void {
+    this.sinceIncome += dt;
+    if (this.sinceIncome < incomeEvery) return;
+    this.sinceIncome -= incomeEvery;
+    const player = incomePerSecond(this.ownedPoints('player'), this.structureIncome('player'));
+    const base = this.baseWorld('player');
+    this.deps.actions.gainResources(player, base.x, base.y);
+    this.incomeBank += player;
+    this.sinceIncomeLabel += incomeEvery;
+    if (this.sinceIncomeLabel >= incomeLabelEvery) {
+      this.deps.fx.floatingText(base.x, base.y - 90, `+${this.incomeBank} ✦`, '#9fd4ff');
+      this.sinceIncomeLabel = 0;
+      this.incomeBank = 0;
+    }
+    const enemy = incomePerSecond(this.ownedPoints('enemy'), this.structureIncome('enemy'));
+    this.sides.enemy.wallet += enemy * this.profile.incomeScale;
+  }
+
+  // ── Producción ─────────────────────────────────────────────────────
+
+  private stepProduction(team: Team, dt: number): void {
+    this.sides[team].queue.step(dt).forEach((role) => this.spawnFromBase(team, role));
+  }
+
+  private spawnFromBase(team: Team, role: CombatRole): void {
+    const { army, layout, fx, teamColors } = this.deps;
+    const exit = layout.rally[team];
+    const view = army.spawn(team, role, { col: exit.col + (team === 'player' ? -1 : 0.5), row: exit.row + (team === 'player' ? 0.5 : -1) });
+    view.popIn();
+    fx.burst(view.x, view.y - 10, [0xffffff, teamColors[team]], 12, 'softDot');
+    const spot = { col: exit.col + (Math.random() - 0.5) * 3, row: exit.row + (Math.random() - 0.5) * 3 };
+    if (team === 'player') {
+      this.stats.produced += 1;
+      army.issue([view.unitId], 'move', spot, null, 'player');
+    } else {
+      army.issue([view.unitId], 'guard', spot, null, 'enemy');
+    }
+  }
+
+  // ── Obras ──────────────────────────────────────────────────────────
+
+  private freeSlots(team: Team): number {
+    return this.sides[team].slots.filter((slot) => !slot.structureId).length;
+  }
+
+  private startBuilding(team: Team): boolean {
+    const slot = this.sides[team].slots.find((candidate) => !candidate.structureId);
+    if (!slot) return false;
+    const { army, factions, layout, fx, teamColors } = this.deps;
+    const faction = factions[team];
+    const traits = structureTraits[faction.id];
+    const view = army.addStructure({
+      team,
+      def: faction.units.structure,
+      footprint: slot.footprint,
+      textureKey: textureKeys.outpost(faction.id),
+      progress: 0,
+      heal: traits.healPerSecond ? { perSecond: traits.healPerSecond, radius: traits.healRadius } : null,
+      tag: 'obra',
+    });
+    slot.structureId = view.unitId;
+    slot.progress = 0;
+    setBlocked(layout.nav, slot.footprint.col, slot.footprint.row, true);
+    fx.burst(view.x, view.y - 10, [0xd4a83a, 0xffffff, teamColors[team]], 16, 'softDot');
+    if (team === 'player') this.pushSnapshot();
+    return true;
+  }
+
+  private stepConstruction(team: Team, dt: number): void {
+    const buildTime = this.deps.factions[team].units.structure.buildTime;
+    this.sides[team].slots.forEach((slot) => {
+      if (!slot.structureId || slot.progress >= 1) return;
+      const delta = Math.min(1 - slot.progress, dt / buildTime);
+      slot.progress += delta;
+      this.deps.army.advanceConstruction(slot.structureId, slot.progress, delta);
+      if (slot.progress < 1) return;
+      if (team === 'player') {
+        this.stats.built += 1;
+        this.deps.actions.alert(`${this.deps.factions.player.units.structure.name} lista`, 'good');
+      }
+    });
+  }
+
+  private onStructureLost(id: string, team: Team): void {
+    const side = this.sides[team];
+    if (id === side.baseId) {
+      this.deps.actions.endMatch(team === 'enemy' ? 'won' : 'lost', 'base');
+      this.pushSnapshot();
+      return;
+    }
+    const slot = side.slots.find((candidate) => candidate.structureId === id);
+    if (!slot) return;
+    slot.structureId = null;
+    slot.progress = 0;
+    setBlocked(this.deps.layout.nav, slot.footprint.col, slot.footprint.row, false);
+    const name = this.deps.factions[team].units.structure.name;
+    if (team === 'enemy') {
+      this.stats.destroyed += 1;
+      this.deps.actions.alert(`¡Cayó el ${name} rival!`, 'good');
+    } else {
+      this.deps.actions.alert(`Perdiste tu ${name}`, 'bad');
+    }
+    this.pushSnapshot();
+  }
+
+  // ── Puntos y Casa Rosada ───────────────────────────────────────────
+
+  private presenceAround(center: GridPoint, radius: number): Presence {
+    const presence: Presence = { player: 0, enemy: 0 };
+    for (const unit of this.deps.army.simUnits()) {
+      if (unit.isStatic || unit.hp <= 0) continue;
+      if (distance(unit.pos, center) <= radius) presence[unit.team] += 1;
+    }
+    return presence;
+  }
+
+  private stepPoints(dt: number): void {
+    this.deps.points.forEach((point, index) => {
+      const center = { col: point.col + 0.5, row: point.row + 0.5 };
+      const { state, event } = stepCapture(this.captures[index], this.presenceAround(center, matchRules.captureRadius), dt);
+      const previous = this.captures[index].owner;
+      this.captures[index] = state;
+      point.setProgress(state.progress);
+      if (!event) return;
+      point.setOwner(state.owner);
+      const name = this.deps.map.strategicPoints[index]?.name ?? 'Punto';
+      const world = gridToWorld(center.col, center.row);
+      this.deps.fx.shockwave(world.x, world.y, state.owner ? this.deps.teamColors[state.owner] : 0xffffff);
+      this.deps.actions.pointChanged(name, state.owner, previous);
+      if (state.owner === 'player') {
+        this.stats.captured += 1;
+        this.deps.fx.burst(world.x, world.y - 40, [this.deps.teamColors.player, 0xffffff, 0xf6c445], 22);
+      }
+      this.deps.actions.setControlledPoints(this.ownedPoints('player'));
+    });
+  }
+
+  private stepObjective(dt: number): void {
+    const presence = this.presenceAround(this.objectiveCenter, matchRules.objectiveRadius);
+    const { state, event } = stepObjective(this.objective, presence, dt);
+    this.objective = state;
+    if (event === 'taken' && state.holder) {
+      this.deps.actions.alert(state.holder === 'player' ? '¡Tomaste la Casa Rosada! Aguantá 30 s' : 'El rival entró a la Casa Rosada', state.holder === 'player' ? 'good' : 'bad');
+    } else if (event === 'won' && state.holder) {
+      this.deps.actions.endMatch(state.holder === 'player' ? 'won' : 'lost', 'objective');
+      this.pushSnapshot();
+    }
+  }
+
+  // ── IA rival ───────────────────────────────────────────────────────
+
+  private aiWorld(): AiWorld {
+    const units = this.deps.army.simUnits();
+    const enemyUnits = units.filter((unit) => unit.team === 'enemy' && !unit.isStatic);
+    const side = this.sides.enemy;
+    const faction = this.deps.factions.enemy;
+    return {
+      time: this.elapsed,
+      influence: side.wallet,
+      population: enemyUnits.length,
+      populationCap,
+      queueLength: side.queue.length,
+      costs: { melee: faction.units.melee.cost, ranged: faction.units.ranged.cost, tank: faction.units.tank.cost },
+      structureCost: faction.units.structure.cost,
+      canBuild: this.freeSlots('enemy') > 0,
+      structures: side.slots.filter((slot) => slot.structureId).length,
+      units: enemyUnits.map((unit) => ({ id: unit.id, role: unit.role as CombatRole, pos: unit.pos, idle: this.deps.army.isIdle(unit.id) })),
+      foes: units.filter((unit) => unit.team === 'player' && !unit.isStatic).map((unit) => unit.pos),
+      points: this.deps.points.map((point, index) => ({ pos: { col: point.col + 0.5, row: point.row + 0.5 }, owner: this.captures[index].owner })),
+      home: this.deps.layout.rally.enemy,
+      foeHome: this.deps.layout.rally.player,
+      objective: this.objectiveCenter,
+      objectiveHolder: this.objective.holder,
+    };
+  }
+
+  private runAi(command: AiCommand): void {
+    const side = this.sides.enemy;
+    const faction = this.deps.factions.enemy;
+    if (command.type === 'produce') {
+      const def = faction.units[command.role];
+      if (side.wallet < def.cost) return;
+      side.wallet -= def.cost;
+      side.queue.enqueue(command.role, def.buildTime);
+      return;
+    }
+    if (command.type === 'build') {
+      if (side.wallet < faction.units.structure.cost) return;
+      if (this.startBuilding('enemy')) side.wallet -= faction.units.structure.cost;
+      return;
+    }
+    const target = command.reason === 'wave' && distance(command.point, this.deps.layout.rally.player) < 1 ? this.sides.player.baseId : null;
+    this.deps.army.issue(command.ids, 'attack', command.point, target, 'enemy');
+    if (command.reason === 'wave') this.deps.actions.alert('¡Se viene una oleada rival!', 'bad');
+  }
+
+  // ── Avisos y snapshot ──────────────────────────────────────────────
+
+  private watchBase(): void {
+    const base = this.deps.army.simUnit(this.sides.player.baseId);
+    if (!base) return;
+    const ratio = base.hp / base.maxHp;
+    if (ratio < this.lastBaseHp - 0.001 && this.elapsed - this.lastBaseAlert > baseAlertEvery) {
+      this.lastBaseAlert = this.elapsed;
+      this.deps.actions.alert('¡Atacan tu Centro de Mando!', 'bad');
+    }
+    this.lastBaseHp = ratio;
+  }
+
+  private baseWorld(team: Team): { x: number; y: number } {
+    const f = this.deps.layout.bases[team];
+    return gridToWorld(f.col + f.w / 2, f.row + f.d / 2);
+  }
+
+  private baseRatio(team: Team): number {
+    const base = this.deps.army.simUnit(this.sides[team].baseId);
+    return base ? base.hp / base.maxHp : 0;
+  }
+
+  private pushSnapshot(): void {
+    const { store } = this.deps;
+    const state = store.getState();
+    const queue = this.sides.player.queue;
+    store.setState({
+      match: {
+        ...state.match,
+        elapsed: this.elapsed,
+        objective: { holder: this.objective.holder, ratio: Math.min(1, this.objective.held / matchRules.objectiveSeconds) },
+        bases: { player: this.baseRatio('player'), enemy: this.baseRatio('enemy') },
+        stats: { ...this.stats },
+      },
+      production: { queue: queue.roles, progress: queue.progress, buildSlotsFree: this.freeSlots('player') },
+    });
+  }
+
+  /** Para el E2E y depuración: cierra la partida al instante. */
+  forceEnd(phase: 'won' | 'lost'): void {
+    this.deps.actions.endMatch(phase, 'base');
+    this.pushSnapshot();
+  }
+
+}

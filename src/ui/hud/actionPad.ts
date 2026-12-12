@@ -1,32 +1,124 @@
+import type { GameState } from '../../core/gameState';
+import type { CombatRole } from '../../units/battleSim';
+import type { UnitDef } from '../../units/types';
 import { attachRipple, h, replayClass } from '../dom';
 import { pixelIcon, type PixelIcon } from '../pixelIcons';
 import type { HudComponent, HudContext } from './context';
 
-/** Botones de acción: producir unidad básica, elegir todo el ejército y centrar cámara. */
-export function createActionPad(ctx: HudContext): HudComponent {
-  const unit = ctx.faction.units.melee;
+interface TrayOption {
+  def: UnitDef;
+  icon: PixelIcon;
+  key: string;
+  run: () => boolean;
+  /** ¿Se puede pagar y hay lugar? */
+  available: (state: GameState) => boolean;
+}
 
-  const action = (icon: PixelIcon, label: string, key: string, onPress: () => boolean | void, modifier = '', cost?: number): HTMLButtonElement => {
-    const button = h('button', { class: `action ${modifier}`, type: 'button', 'data-key': key, 'aria-label': cost ? `${label}, ${cost} de oro` : label, title: `${label} (${key})` }, [
+/**
+ * Acciones: Producir (abre la bandeja con las 3 unidades y el edificio), Todos y Centrar.
+ * El botón de producir muestra la cola: cuántas faltan y el avance de la actual.
+ */
+export function createActionPad(ctx: HudContext): HudComponent {
+  const { units } = ctx.faction;
+  const roleOption = (role: CombatRole, icon: PixelIcon, key: string): TrayOption => ({
+    def: units[role],
+    icon,
+    key,
+    run: () => ctx.actions.produce(role),
+    available: (state) => state.influence >= units[role].cost && state.population < state.populationCap,
+  });
+  const options: TrayOption[] = [
+    roleOption('melee', 'produce', 'U'),
+    roleOption('ranged', 'ranged', 'I'),
+    roleOption('tank', 'tank', 'O'),
+    {
+      def: units.structure,
+      icon: 'build',
+      key: 'C',
+      run: () => ctx.actions.buildStructure(),
+      available: (state) => state.influence >= units.structure.cost && state.production.buildSlotsFree > 0,
+    },
+  ];
+
+  const trayButtons = options.map((option) => {
+    const button = h('button', { class: 'trayOption', type: 'button', 'data-key': option.key, 'aria-label': `${option.def.name}, ${option.def.cost} de Influencia`, title: `${option.def.name} (${option.key})` }, [
+      h('span', { class: 'trayOption__icon', 'aria-hidden': 'true' }, [pixelIcon(option.icon)]),
+      h('span', { class: 'trayOption__name', text: option.def.name }),
+      h('span', { class: 'trayOption__cost', 'aria-hidden': 'true' }, [pixelIcon('influence'), h('span', { text: String(option.def.cost) })]),
+      h('kbd', { class: 'trayOption__key', 'aria-hidden': 'true', text: option.key }),
+    ]);
+    attachRipple(button);
+    button.addEventListener('click', () => replayClass(button, option.run() ? 'is-pressed' : 'is-denied'));
+    return { button, option };
+  });
+  const tray = h('div', { class: 'productionTray', id: 'productionTray', role: 'menu', 'aria-label': 'Producir', hidden: true }, trayButtons.map(({ button }) => button));
+
+  const queueCount = h('span', { class: 'action__badge', 'aria-hidden': 'true', hidden: true });
+  const produce = h('button', { class: 'action action--primary', type: 'button', 'data-key': 'U', 'aria-label': 'Producir', 'aria-expanded': 'false', 'aria-controls': 'productionTray', title: 'Producir (U · I · O · C)' }, [
+    h('span', { class: 'action__icon', 'aria-hidden': 'true' }, [pixelIcon('produce')]),
+    h('span', { class: 'action__label', text: 'Producir' }),
+    queueCount,
+    h('span', { class: 'action__progress', 'aria-hidden': 'true' }),
+  ]);
+  attachRipple(produce);
+
+  const plain = (icon: PixelIcon, label: string, key: string, onPress: () => void, modifier = ''): HTMLButtonElement => {
+    const button = h('button', { class: `action ${modifier}`, type: 'button', 'data-key': key, 'aria-label': label, title: `${label} (${key})` }, [
       h('span', { class: 'action__icon', 'aria-hidden': 'true' }, [pixelIcon(icon)]),
       h('span', { class: 'action__label', text: label }),
-      ...(cost ? [h('span', { class: 'action__cost', 'aria-hidden': 'true' }, [pixelIcon('gold'), h('span', { text: String(cost) })])] : []),
       h('kbd', { class: 'action__key', 'aria-hidden': 'true', text: key }),
     ]);
     attachRipple(button);
-    button.addEventListener('click', () => replayClass(button, onPress() === false ? 'is-denied' : 'is-pressed'));
+    button.addEventListener('click', () => {
+      onPress();
+      replayClass(button, 'is-pressed');
+    });
     return button;
   };
+  const all = plain('all', 'Todos', 'Ctrl+A', () => ctx.actions.selectAllArmy(), 'action--all');
+  const center = plain('center', 'Centrar', 'Espacio', () => ctx.actions.centerCamera());
+  const el = h('section', { class: 'hud__actions actionPad', 'aria-label': 'Acciones' }, [produce, tray, all, center]);
 
-  const produce = action('produce', unit.name, 'U', () => ctx.actions.produceBasicUnit(), 'action--primary', unit.cost);
-  const all = action('all', 'Todos', 'Ctrl+A', () => ctx.actions.selectAllArmy(), 'action--all');
-  const center = action('center', 'Centrar', 'Espacio', () => ctx.actions.centerCamera());
-  const el = h('section', { class: 'hud__actions actionPad', 'aria-label': 'Acciones' }, [produce, all, center]);
+  const setOpen = (open: boolean): void => {
+    tray.hidden = !open;
+    produce.setAttribute('aria-expanded', String(open));
+    if (open) replayClass(tray, 'is-entering');
+  };
+  produce.addEventListener('click', () => {
+    ctx.actions.tapFeedback();
+    setOpen(tray.hidden);
+    replayClass(produce, 'is-pressed');
+  });
+  const onKey = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape' && !tray.hidden) setOpen(false);
+  };
+  const onOutside = (event: PointerEvent): void => {
+    if (!tray.hidden && !el.contains(event.target as Node)) setOpen(false);
+  };
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('pointerdown', onOutside);
 
-  const unsub = ctx.store.select(
-    (s) => s.gold >= unit.cost,
-    (affordable) => produce.classList.toggle('is-unaffordable', !affordable),
-  );
-  produce.classList.toggle('is-unaffordable', ctx.store.getState().gold < unit.cost);
-  return { el, destroy: unsub };
+  const render = (state: GameState): void => {
+    trayButtons.forEach(({ button, option }) => button.classList.toggle('is-unaffordable', !option.available(state)));
+    const queued = state.production.queue.length;
+    queueCount.hidden = queued === 0;
+    queueCount.textContent = String(queued);
+    produce.style.setProperty('--progress', queued ? state.production.progress.toFixed(3) : '0');
+    produce.setAttribute('aria-label', queued ? `Producir. ${queued} en cola` : 'Producir');
+  };
+  const unsubs = [
+    ctx.store.subscribe(render),
+    ctx.events.on('productionQueued', () => replayClass(queueCount, 'is-bumped')),
+    ctx.store.select((s) => s.match.phase, (phase) => phase !== 'playing' && setOpen(false)),
+  ];
+  render(ctx.store.getState());
+
+  return {
+    el,
+    destroy: () => {
+      unsubs.forEach((unsub) => unsub());
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('pointerdown', onOutside);
+    },
+  };
 }

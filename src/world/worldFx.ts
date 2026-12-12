@@ -106,6 +106,59 @@ export class WorldFx {
     this.scene.time.delayedCall(400, () => emitter.destroy());
   }
 
+  /** Cascotes que saltan de un edificio golpeado. */
+  debris(x: number, y: number, count = 4): void {
+    const emitter = this.scene.add.particles(x, y, 'softDot', {
+      speed: { min: 80, max: 200 },
+      angle: { min: 200, max: 340 },
+      gravityY: 600,
+      lifespan: { min: 300, max: 600 },
+      scale: { start: pixelScale * 0.7, end: pixelScale * 0.3 },
+      tint: [0xc4bdae, 0x8b8578, 0xf4f1ea],
+      emitting: false,
+    });
+    emitter.setDepth(99999);
+    emitter.explode(this.reducedMotion() ? 1 : count);
+    this.scene.time.delayedCall(800, () => emitter.destroy());
+  }
+
+  /** Crucecitas verdes que suben: alguien se curó. */
+  heal(x: number, y: number): void {
+    if (this.reducedMotion()) return;
+    const emitter = this.scene.add.particles(x, y, 'spark', {
+      speedY: { min: -60, max: -30 },
+      speedX: { min: -12, max: 12 },
+      lifespan: 600,
+      scale: { start: pixelScale * 0.6, end: 0 },
+      tint: [0x7dff8a, 0xc8ffd0],
+      emitting: false,
+    });
+    emitter.setDepth(99998);
+    emitter.explode(2);
+    this.scene.time.delayedCall(700, () => emitter.destroy());
+  }
+
+  /** Derrumbe: polvo, cascotes, humo y un sacudón. */
+  collapse(x: number, y: number, teamColor: number): void {
+    this.shockwave(x, y, 0xc4bdae);
+    this.debris(x, y - 30, 22);
+    this.burst(x, y - 20, [teamColor, 0xffffff, 0x9aa1b0], 20, 'softDot');
+    const smoke = this.scene.add.particles(x, y - 10, 'softDot', {
+      x: { min: -40, max: 40 },
+      speedY: { min: -70, max: -30 },
+      speedX: { min: -20, max: 20 },
+      lifespan: { min: 900, max: 1600 },
+      scale: { start: pixelScale * 1.6, end: pixelScale * 3.2 },
+      alpha: { start: 0.6, end: 0 },
+      tint: [0x5a5f6e, 0x7d8291, 0x3a4155],
+      emitting: false,
+    });
+    smoke.setDepth(99997);
+    smoke.explode(this.reducedMotion() ? 6 : 18);
+    this.scene.time.delayedCall(1800, () => smoke.destroy());
+    this.shake(0.012);
+  }
+
   sunburst(x: number, y: number): void {
     const rays = this.scene.add.graphics({ x, y }).setDepth(99997);
     for (let i = 0; i < 16; i += 1) {

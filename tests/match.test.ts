@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import { stepCapture, stepObjective } from '../src/match/capture';
+import { EnemyAi, type AiWorld } from '../src/match/enemyAi';
+import { ProductionQueue } from '../src/match/productionQueue';
+import { difficulties, incomePerSecond, matchRules } from '../src/match/rules';
+
+describe('captura de puntos', () => {
+  it('un bando solo lo toma en captureSeconds', () => {
+    let state = { owner: null as 'player' | 'enemy' | null, progress: 0 };
+    let event = null as string | null;
+    for (let t = 0; t < matchRules.captureSeconds + 0.1; t += 0.1) {
+      const result = stepCapture(state, { player: 1, enemy: 0 }, 0.1);
+      state = result.state;
+      event = result.event ?? event;
+    }
+    expect(state).toEqual({ owner: 'player', progress: 1 });
+    expect(event).toBe('captured');
+  });
+
+  it('disputado no avanza y el rival primero lo neutraliza', () => {
+    const owned = { owner: 'player' as const, progress: 1 };
+    expect(stepCapture(owned, { player: 2, enemy: 1 }, 1).state).toEqual(owned);
+    let state: { owner: 'player' | 'enemy' | null; progress: number } = owned;
+    let events: string[] = [];
+    for (let i = 0; i < 70; i += 1) {
+      const result = stepCapture(state, { player: 0, enemy: 1 }, 0.1);
+      state = result.state;
+      if (result.event) events = [...events, result.event];
+    }
+    expect(events).toEqual(['neutralized']);
+    expect(state.owner).toBeNull();
+  });
+
+  it('un punto propio a medio perder se recupera solo', () => {
+    const result = stepCapture({ owner: 'enemy', progress: -0.5 }, { player: 0, enemy: 0 }, 1);
+    expect(result.state.progress).toBeLessThan(-0.5);
+  });
+});
+
+describe('Casa Rosada', () => {
+  it('gana quien la sostiene 30 s sin disputa', () => {
+    let state = { holder: null as 'player' | 'enemy' | null, held: 0 };
+    let won = false;
+    for (let t = 0; t < matchRules.objectiveSeconds + 1; t += 0.5) {
+      const result = stepObjective(state, { player: 1, enemy: 0 }, 0.5);
+      state = result.state;
+      won ||= result.event === 'won';
+    }
+    expect(won).toBe(true);
+  });
+
+  it('con los dos adentro se pausa; vacía se reinicia', () => {
+    const held = { holder: 'player' as const, held: 12 };
+    expect(stepObjective(held, { player: 1, enemy: 1 }, 1).state.held).toBe(12);
+    expect(stepObjective(held, { player: 0, enemy: 0 }, 1)).toMatchObject({ state: { holder: null, held: 0 }, event: 'lost' });
+  });
+});
+
+describe('cola de producción', () => {
+  it('saca en orden y respeta el tope', () => {
+    const queue = new ProductionQueue();
+    expect(queue.enqueue('melee', 2)).toBe(true);
+    queue.enqueue('tank', 3);
+    expect(queue.step(1)).toEqual([]);
+    expect(queue.progress).toBeCloseTo(0.5);
+    expect(queue.step(4)).toEqual(['melee', 'tank']);
+    for (let i = 0; i < matchRules.queueLimit; i += 1) queue.enqueue('ranged', 1);
+    expect(queue.enqueue('ranged', 1)).toBe(false);
+  });
+});
+
+describe('economía', () => {
+  it('base más puntos más edificios', () => {
+    expect(incomePerSecond(0, 0)).toBe(matchRules.baseIncome);
+    expect(incomePerSecond(2, 2)).toBe(matchRules.baseIncome + 2 * matchRules.pointIncome + 2);
+  });
+});
+
+describe('IA rival', () => {
+  const world = (overrides: Partial<AiWorld> = {}): AiWorld => ({
+    time: 0,
+    influence: 0,
+    population: 0,
+    populationCap: 20,
+    queueLength: 0,
+    costs: { melee: 50, ranged: 60, tank: 150 },
+    structureCost: 100,
+    canBuild: true,
+    structures: 0,
+    units: [],
+    foes: [],
+    points: [
+      { pos: { col: 18, row: 12 }, owner: null },
+      { pos: { col: 12, row: 4 }, owner: null },
+      { pos: { col: 6, row: 12 }, owner: 'player' },
+    ],
+    home: { col: 17, row: 6.5 },
+    foeHome: { col: 6.5, row: 17 },
+    objective: { col: 12.5, row: 12 },
+    objectiveHolder: null,
+    ...overrides,
+  });
+  const idle = (n: number, col = 17, row = 7) => Array.from({ length: n }, (_, i) => ({ id: `e${i}`, role: 'melee' as const, pos: { col: col + i * 0.1, row }, idle: true }));
+
+  it('produce si le alcanza y ahorra si no', () => {
+    const ai = new EnemyAi(difficulties.normal);
+    expect(ai.think(world({ influence: 200 }))).toContainEqual({ type: 'produce', role: 'melee' });
+    expect(ai.think(world({ influence: 10 })).some((c) => c.type === 'produce')).toBe(false);
+  });
+
+  it('manda escuadras de 2 a los puntos libres más cercanos', () => {
+    const ai = new EnemyAi(difficulties.normal);
+    const orders = ai.think(world({ units: idle(4) })).filter((c) => c.type === 'order');
+    expect(orders).toHaveLength(2);
+    expect(orders.every((c) => c.type === 'order' && c.reason === 'capture' && c.ids.length === 2)).toBe(true);
+  });
+
+  it('defiende cuando el jugador llega a su base', () => {
+    const ai = new EnemyAi(difficulties.normal);
+    const commands = ai.think(world({ units: idle(3), foes: [{ col: 16, row: 8 }] }));
+    expect(commands.find((c) => c.type === 'order')).toMatchObject({ reason: 'defend' });
+  });
+
+  it('larga la oleada a tiempo y cada vez más grande', () => {
+    const profile = difficulties.normal;
+    const ai = new EnemyAi(profile);
+    const commands = ai.think(world({ time: profile.firstWaveAt, units: idle(profile.waveSize), points: [] }));
+    const wave = commands.find((c) => c.type === 'order' && c.reason === 'wave');
+    expect(wave).toBeDefined();
+    expect(ai.wavesSent).toBe(1);
+    expect(ai.think(world({ time: profile.firstWaveAt + 1, units: idle(profile.waveSize), points: [] })).some((c) => c.type === 'order' && c.reason === 'wave')).toBe(false);
+  });
+
+  it('va a la Casa Rosada si el jugador la tiene', () => {
+    const ai = new EnemyAi(difficulties.easy);
+    const commands = ai.think(world({ units: idle(2), objectiveHolder: 'player', points: [] }));
+    expect(commands.find((c) => c.type === 'order')).toMatchObject({ reason: 'objective' });
+  });
+
+  it('construye cuando le toca y tiene con qué', () => {
+    const profile = difficulties.normal;
+    const ai = new EnemyAi(profile);
+    expect(ai.think(world({ time: profile.buildAfter, influence: 400, queueLength: 2 }))).toContainEqual({ type: 'build' });
+    expect(ai.think(world({ time: 0, influence: 400, queueLength: 2 }))).not.toContainEqual({ type: 'build' });
+  });
+});

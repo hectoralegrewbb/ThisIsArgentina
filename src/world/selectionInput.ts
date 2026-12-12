@@ -1,20 +1,20 @@
 import Phaser from 'phaser';
 import { rectFromPoints, type ScreenRect } from '../core/selection';
-import type { UnitView } from './unitView';
+import type { WorldEntity } from './entity';
 
 /** Lo que el input de selección le pide a la escena, ya traducido a intenciones de RTS. */
 export interface SelectionIntents {
   hasPendingOrder(): boolean;
   hasCommandable(): boolean;
-  pick(worldX: number, worldY: number, slop: number): UnitView | undefined;
-  selectUnit(unit: UnitView, additive: boolean): void;
-  selectSameType(unit: UnitView): void;
+  pick(worldX: number, worldY: number, slop: number): WorldEntity | undefined;
+  selectUnit(unit: WorldEntity, additive: boolean): void;
+  selectSameType(unit: WorldEntity): void;
   selectBox(rect: ScreenRect, additive: boolean): void;
   clearSelection(): void;
   /** Clic derecho o toque con tropas elegidas: mover o atacar según lo que haya debajo. */
-  command(worldX: number, worldY: number, unit: UnitView | undefined): void;
+  command(worldX: number, worldY: number, unit: WorldEntity | undefined): void;
   /** Completa la orden pendiente del HUD (mover, atacar, patrullar) en ese punto. */
-  completePending(worldX: number, worldY: number, unit: UnitView | undefined): void;
+  completePending(worldX: number, worldY: number, unit: WorldEntity | undefined): void;
   cancelPending(): void;
   longPressFeedback(): void;
 }

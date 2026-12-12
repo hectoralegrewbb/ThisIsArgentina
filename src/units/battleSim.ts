@@ -12,7 +12,14 @@ export interface SimUnit {
   readonly id: string;
   readonly team: Team;
   readonly defId: string;
-  readonly role: CombatRole;
+  readonly role: UnitRole;
+  /** Edificio: no se mueve ni recibe órdenes; se lo ataca desde su borde. */
+  readonly isStatic: boolean;
+  /** Radio del cuerpo en casillas (0 para personas y vehículos). */
+  readonly radius: number;
+  /** Aura de curación de algunos edificios. */
+  readonly heal: { perSecond: number; radius: number } | null;
+  healTick: number;
   pos: GridPoint;
   hp: number;
   readonly maxHp: number;
@@ -36,8 +43,20 @@ export interface SimUnit {
 export type SimEvent =
   | { type: 'attack'; attackerId: string; targetId: string; ranged: boolean }
   | { type: 'damage'; unitId: string; amount: number; hpRatio: number }
-  | { type: 'death'; unitId: string; team: Team }
+  | { type: 'death'; unitId: string; team: Team; structure: boolean }
+  | { type: 'heal'; sourceId: string; unitIds: string[] }
   | { type: 'arrived'; unitId: string };
+
+export interface StructureSpec {
+  id: string;
+  team: Team;
+  def: UnitDef;
+  /** Centro de la huella (puede caer sobre celdas bloqueadas). */
+  center: GridPoint;
+  radius: number;
+  hp?: number;
+  heal?: { perSecond: number; radius: number } | null;
+}
 
 interface Profile {
   /** Radio para detectar rivales sin que nadie le diga nada. */
@@ -49,7 +68,7 @@ interface Profile {
   anchor: GridPoint | null;
 }
 
-const attackEveryByRole: Record<CombatRole, number> = { melee: 0.9, ranged: 1.3, tank: 1.8 };
+const attackEveryByRole: Record<UnitRole, number> = { melee: 0.9, ranged: 1.3, tank: 1.8, structure: 1.2 };
 const speedScale = 1.6;
 const defendDamageTaken = 0.7;
 const shieldDamageTaken = 0.5;
@@ -57,6 +76,9 @@ const separationRadius = 0.55;
 const repathEvery = 0.45;
 
 export const distance = (a: GridPoint, b: GridPoint): number => Math.hypot(a.col - b.col, a.row - b.row);
+
+/** Distancia hasta el borde de algo (los edificios se atacan desde afuera). */
+export const edgeDistance = (from: GridPoint, to: { pos: GridPoint; radius: number }): number => Math.max(0, distance(from, to.pos) - to.radius);
 
 /**
  * Simulación de combate sin Phaser: órdenes, persecución, ataques y muertes.
@@ -78,6 +100,10 @@ export class BattleSim {
       team: spec.team,
       defId: spec.def.id,
       role,
+      isStatic: false,
+      radius: 0,
+      heal: null,
+      healTick: 0,
       pos: { ...pos },
       hp: spec.def.hp,
       maxHp: spec.def.hp,
@@ -96,6 +122,49 @@ export class BattleSim {
     };
     this.units.set(unit.id, unit);
     return unit;
+  }
+
+  /** Edificio: fijo, con torreta si su definición tiene daño, y aura opcional. */
+  addStructure(spec: StructureSpec): SimUnit {
+    const unit: SimUnit = {
+      id: spec.id,
+      team: spec.team,
+      defId: spec.def.id,
+      role: 'structure',
+      isStatic: true,
+      radius: spec.radius,
+      heal: spec.heal ?? null,
+      healTick: 0,
+      pos: { ...spec.center },
+      hp: Math.min(spec.def.hp, spec.hp ?? spec.def.hp),
+      maxHp: spec.def.hp,
+      dmg: spec.def.dmg,
+      range: spec.def.range,
+      speed: 0,
+      attackEvery: attackEveryByRole.structure,
+      cooldown: 0,
+      order: { kind: 'idle', anchor: { ...spec.center } },
+      path: [],
+      targetId: null,
+      activity: 'idle',
+      facing: 1,
+      repathIn: 0,
+      shield: 0,
+    };
+    this.units.set(unit.id, unit);
+    return unit;
+  }
+
+  /** Repara o termina de construir (sin pasarse del máximo). */
+  restore(id: string, amount: number): void {
+    const unit = this.units.get(id);
+    if (unit && unit.hp > 0) unit.hp = Math.min(unit.maxHp, unit.hp + amount);
+  }
+
+  /** ¿Está quieto y sin pelea? Lo usa la IA para elegir a quién mandar. */
+  isIdle(id: string): boolean {
+    const unit = this.units.get(id);
+    return Boolean(unit && !unit.isStatic && unit.activity === 'idle' && !unit.targetId && (unit.order.kind === 'idle' || unit.order.kind === 'guard'));
   }
 
   removeUnit(id: string): void {
@@ -120,7 +189,7 @@ export class BattleSim {
 
   /** Da una orden a un grupo. Devuelve cuántas unidades la recibieron. */
   issue(ids: string[], kind: OrderKind, point: GridPoint | null = null, targetId: string | null = null): number {
-    const group = ids.map((id) => this.units.get(id)).filter((unit): unit is SimUnit => Boolean(unit));
+    const group = ids.map((id) => this.units.get(id)).filter((unit): unit is SimUnit => Boolean(unit && !unit.isStatic));
     if (!group.length) return 0;
     const target = targetId ? this.units.get(targetId) : undefined;
 
@@ -176,7 +245,7 @@ export class BattleSim {
     for (const unit of [...this.units.values()]) {
       if (unit.hp <= 0) {
         this.units.delete(unit.id);
-        events.push({ type: 'death', unitId: unit.id, team: unit.team });
+        events.push({ type: 'death', unitId: unit.id, team: unit.team, structure: unit.isStatic });
       }
     }
     return events;
@@ -217,9 +286,14 @@ export class BattleSim {
       if (!target) this.setOrder(unit, { kind: 'idle', anchor: { ...unit.pos } }, []);
     }
 
+    if (unit.isStatic) {
+      this.stepStructure(unit, target, dt, events);
+      return;
+    }
+
     const profile = this.profile(unit);
     if (!target && profile.aggro > 0) target = this.nearestEnemy(unit, profile.aggro);
-    if (target && profile.anchor && distance(profile.anchor, target.pos) > profile.leash + unit.range) target = undefined;
+    if (target && profile.anchor && edgeDistance(profile.anchor, target) > profile.leash + unit.range) target = undefined;
     unit.targetId = target?.id ?? null;
 
     if (target) {
@@ -229,9 +303,32 @@ export class BattleSim {
     this.followOrder(unit, dt, events);
   }
 
+  /** Torreta: tira a lo que entre en rango. Aura: cura de a pulsos de 1 s. */
+  private stepStructure(unit: SimUnit, current: SimUnit | undefined, dt: number, events: SimEvent[]): void {
+    if (unit.dmg > 0) {
+      const reach = unit.range + unit.radius;
+      const target = current && edgeDistance(unit.pos, current) <= reach ? current : this.nearestEnemy(unit, reach);
+      unit.targetId = target?.id ?? null;
+      unit.activity = target ? 'attacking' : 'idle';
+      if (target && unit.cooldown <= 0) this.attack(unit, target, events);
+    }
+    if (!unit.heal) return;
+    unit.healTick += dt;
+    if (unit.healTick < 1) return;
+    unit.healTick -= 1;
+    const healed: string[] = [];
+    for (const other of this.units.values()) {
+      if (other.team !== unit.team || other.isStatic || other.hp <= 0 || other.hp >= other.maxHp) continue;
+      if (distance(other.pos, unit.pos) > unit.heal.radius + unit.radius) continue;
+      other.hp = Math.min(other.maxHp, other.hp + unit.heal.perSecond);
+      healed.push(other.id);
+    }
+    if (healed.length) events.push({ type: 'heal', sourceId: unit.id, unitIds: healed });
+  }
+
   private engage(unit: SimUnit, target: SimUnit, profile: Profile, dt: number, events: SimEvent[]): void {
     const reach = unit.range + 0.2;
-    const gap = distance(unit.pos, target.pos);
+    const gap = edgeDistance(unit.pos, target);
     this.face(unit, target.pos.col - unit.pos.col, target.pos.row - unit.pos.row);
     if (gap <= reach) {
       unit.activity = 'attacking';
@@ -345,7 +442,7 @@ export class BattleSim {
     let bestDistance = radius;
     for (const other of this.units.values()) {
       if (other.team === unit.team || other.hp <= 0) continue;
-      const gap = distance(unit.pos, other.pos);
+      const gap = edgeDistance(unit.pos, other);
       if (gap <= bestDistance) {
         best = other;
         bestDistance = gap;
@@ -361,6 +458,7 @@ export class BattleSim {
       for (let j = i + 1; j < list.length; j += 1) {
         const a = list[i];
         const b = list[j];
+        if (a.isStatic || b.isStatic) continue;
         const dc = b.pos.col - a.pos.col;
         const dr = b.pos.row - a.pos.row;
         const gap = Math.hypot(dc, dr);

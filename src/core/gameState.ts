@@ -1,4 +1,7 @@
 import type { AbilityDef, FactionId } from '../factions';
+import type { Difficulty } from '../match/rules';
+import { matchRules } from '../match/rules';
+import type { CombatRole } from '../units/battleSim';
 import type { TargetedOrderKind } from '../units/orders';
 import type { UnitRole } from '../units/types';
 import { computeLevel } from './progression';
@@ -25,9 +28,42 @@ export interface MinimapSnapshot {
   view: Array<{ u: number; v: number }>;
 }
 
+export type MatchPhase = 'playing' | 'won' | 'lost';
+export type MatchReason = 'base' | 'objective';
+
+export interface MatchStats {
+  kills: number;
+  losses: number;
+  produced: number;
+  captured: number;
+  built: number;
+  destroyed: number;
+}
+
+/** Foto de la partida para el HUD (la escena la refresca). */
+export interface MatchSnapshot {
+  phase: MatchPhase;
+  reason: MatchReason | null;
+  /** Segundos de juego. */
+  elapsed: number;
+  difficulty: Difficulty;
+  objective: { holder: Team | null; ratio: number };
+  /** Vida de cada Centro de Mando (0..1). */
+  bases: Record<Team, number>;
+  stats: MatchStats;
+}
+
+export interface ProductionSnapshot {
+  queue: CombatRole[];
+  /** 0..1 de la primera de la cola. */
+  progress: number;
+  /** Lugares libres para levantar el edificio de facción. */
+  buildSlotsFree: number;
+}
+
 export interface GameState {
   factionId: FactionId;
-  gold: number;
+  /** Influencia gastable (GDD: es el recurso de coste). */
   influence: number;
   influenceTotal: number;
   controlledPoints: number;
@@ -42,16 +78,18 @@ export interface GameState {
   joystick: { x: number; y: number };
   minimap: MinimapSnapshot;
   preferences: Preferences;
+  match: MatchSnapshot;
+  production: ProductionSnapshot;
 }
 
-export function createInitialState(factionId: FactionId, preferences: Preferences): GameState {
+export const emptyStats = (): MatchStats => ({ kills: 0, losses: 0, produced: 0, captured: 0, built: 0, destroyed: 0 });
+
+export function createInitialState(factionId: FactionId, preferences: Preferences, difficulty: Difficulty = 'normal'): GameState {
   return {
     factionId,
-    gold: 200,
-    influence: 0,
+    influence: matchRules.startingInfluence,
     influenceTotal: 0,
-    // M0: arrancamos controlando 2 puntos para poder mostrar la progresión N1–N3.
-    controlledPoints: 2,
+    controlledPoints: 0,
     level: 0,
     population: 0,
     populationCap: 20,
@@ -62,8 +100,20 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     joystick: { x: 0, y: 0 },
     minimap: { units: [], points: [], view: [] },
     preferences,
+    match: {
+      phase: 'playing',
+      reason: null,
+      elapsed: 0,
+      difficulty,
+      objective: { holder: null, ratio: 0 },
+      bases: { player: 1, enemy: 1 },
+      stats: emptyStats(),
+    },
+    production: { queue: [], progress: 0, buildSlotsFree: 0 },
   };
 }
+
+export const isPlaying = (state: GameState): boolean => state.match.phase === 'playing';
 
 /** Unidades propias seleccionadas (las únicas que reciben órdenes). */
 export const commandable = (state: GameState): SelectedUnit[] =>
@@ -73,19 +123,26 @@ export const commandable = (state: GameState): SelectedUnit[] =>
 export const sameSelectionIds = (a: SelectedUnit[], b: SelectedUnit[]): boolean =>
   a.length === b.length && a.every((unit, i) => unit.id === b[i].id);
 
-export function applyResourceGain(state: GameState, gold: number, influence: number): Partial<GameState> {
+/** El nivel alcanzado no se pierde si después caen puntos: perder no castiga dos veces. */
+const nextLevel = (state: GameState, influenceTotal: number, controlledPoints: number): number =>
+  Math.max(state.level, computeLevel(influenceTotal, controlledPoints));
+
+export function applyResourceGain(state: GameState, influence: number): Partial<GameState> {
   const influenceTotal = state.influenceTotal + Math.max(0, influence);
   return {
-    gold: state.gold + gold,
     influence: state.influence + influence,
     influenceTotal,
-    level: computeLevel(influenceTotal, state.controlledPoints),
+    level: nextLevel(state, influenceTotal, state.controlledPoints),
   };
 }
 
-export function applySpend(state: GameState, gold: number): Partial<GameState> | null {
-  if (gold < 0 || state.gold < gold) return null;
-  return { gold: state.gold - gold };
+export function applyControlledPoints(state: GameState, controlledPoints: number): Partial<GameState> {
+  return { controlledPoints, level: nextLevel(state, state.influenceTotal, controlledPoints) };
+}
+
+export function applySpend(state: GameState, cost: number): Partial<GameState> | null {
+  if (cost < 0 || state.influence < cost) return null;
+  return { influence: state.influence - cost };
 }
 
 export type AbilityStatus = 'locked' | 'cooldown' | 'ready';

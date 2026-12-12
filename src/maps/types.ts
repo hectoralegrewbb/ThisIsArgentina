@@ -15,7 +15,7 @@ export interface MapDef {
   chokePoints: GridPoint[];
   coverTiles: GridPoint[];
   objectiveTile: GridPoint;
-  strategicPoints: GridPoint[];
+  strategicPoints: Array<GridPoint & { name: string }>;
   decorativeProps: Array<GridPoint & { kind: PropKind }>;
   /** Semilla para variación visual del suelo. */
   seed: number;

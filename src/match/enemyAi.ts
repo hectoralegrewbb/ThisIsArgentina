@@ -1,0 +1,186 @@
+import type { Team } from '../core/gameState';
+import type { GridPoint } from '../maps/types';
+import { distance, type CombatRole } from '../units/battleSim';
+import type { DifficultyProfile } from './rules';
+
+export interface AiUnit {
+  id: string;
+  role: CombatRole;
+  pos: GridPoint;
+  /** Sin orden en curso ni pelea. */
+  idle: boolean;
+}
+
+/** Lo que la IA "ve" en cada pensada. Todo en coordenadas de grilla. */
+export interface AiWorld {
+  /** Segundos desde que arrancó la partida. */
+  time: number;
+  influence: number;
+  population: number;
+  populationCap: number;
+  queueLength: number;
+  costs: Record<CombatRole, number>;
+  structureCost: number;
+  canBuild: boolean;
+  structures: number;
+  units: AiUnit[];
+  foes: GridPoint[];
+  points: Array<{ pos: GridPoint; owner: Team | null }>;
+  home: GridPoint;
+  foeHome: GridPoint;
+  objective: GridPoint;
+  objectiveHolder: Team | null;
+}
+
+export type AiCommand =
+  | { type: 'produce'; role: CombatRole }
+  | { type: 'build' }
+  | { type: 'order'; ids: string[]; point: GridPoint; reason: 'defend' | 'capture' | 'wave' | 'objective' };
+
+const mix: Record<CombatRole, number> = { melee: 0.5, ranged: 0.3, tank: 0.2 };
+const threatRadius = 7;
+const objectiveCooldown = 4;
+const defendCooldown = 3;
+
+/**
+ * IA rival básica y pura (sin Phaser): junta Influencia, produce con una mezcla fija,
+ * manda escuadras a tomar puntos, defiende la base y ataca por oleadas que crecen.
+ */
+export class EnemyAi {
+  private sinceThink = Infinity;
+  private nextWaveAt: number;
+  private waveSize: number;
+  private waveNumber = 0;
+  private delays = 0;
+  private lastObjectiveRush = -Infinity;
+  private lastDefense = -Infinity;
+  /** Índice de punto → ids de la escuadra que va a tomarlo. */
+  private squads = new Map<number, string[]>();
+  /** Los que fueron a la Casa Rosada: no se los distrae mientras sigan vivos. */
+  private holders: string[] = [];
+
+  constructor(private readonly profile: DifficultyProfile) {
+    this.nextWaveAt = profile.firstWaveAt;
+    this.waveSize = profile.waveSize;
+  }
+
+  get wavesSent(): number {
+    return this.waveNumber;
+  }
+
+  /** Llamar cada frame: sólo piensa cada `thinkEvery` segundos. */
+  update(dt: number, world: () => AiWorld): AiCommand[] {
+    this.sinceThink += dt;
+    if (this.sinceThink < this.profile.thinkEvery) return [];
+    this.sinceThink = 0;
+    return this.think(world());
+  }
+
+  think(world: AiWorld): AiCommand[] {
+    const commands: AiCommand[] = [];
+    const alive = new Set(world.units.map((unit) => unit.id));
+    this.squads.forEach((ids, index) => {
+      const left = ids.filter((id) => alive.has(id));
+      if (left.length && world.points[index]?.owner !== 'enemy') this.squads.set(index, left);
+      else this.squads.delete(index);
+    });
+    this.holders = world.objectiveHolder === 'player' ? [] : this.holders.filter((id) => alive.has(id));
+
+    const budget = { influence: world.influence };
+    const produce = this.pickProduction(world, budget.influence);
+    if (produce) {
+      commands.push({ type: 'produce', role: produce });
+      budget.influence -= world.costs[produce];
+    }
+    if (world.canBuild && world.structures < this.profile.maxStructures && world.time >= this.profile.buildAfter && budget.influence >= world.structureCost) {
+      commands.push({ type: 'build' });
+    }
+
+    const defense = this.defend(world);
+    if (defense) return [...commands, defense];
+    const rush = this.rushObjective(world);
+    if (rush) return [...commands, rush];
+    return [...commands, ...this.capture(world), ...this.wave(world)];
+  }
+
+  private pickProduction(world: AiWorld, influence: number): CombatRole | null {
+    if (world.queueLength >= 2 || world.population + world.queueLength >= world.populationCap) return null;
+    const counts: Record<CombatRole, number> = { melee: 0, ranged: 0, tank: 0 };
+    world.units.forEach((unit) => (counts[unit.role] += 1));
+    const total = Math.max(1, world.units.length);
+    const roles = (Object.keys(mix) as CombatRole[]).sort((a, b) => counts[a] / total - mix[a] - (counts[b] / total - mix[b]));
+    const wanted = roles[0];
+    // Si no alcanza, ahorra para esa (así el tanque llega en algún momento).
+    return influence >= world.costs[wanted] ? wanted : null;
+  }
+
+  private defend(world: AiWorld): AiCommand | null {
+    const threats = world.foes.filter((foe) => distance(foe, world.home) <= threatRadius);
+    if (!threats.length || world.time - this.lastDefense < defendCooldown) return null;
+    this.lastDefense = world.time;
+    const near = world.units.filter((unit) => distance(unit.pos, world.home) <= threatRadius * 2.2).map((unit) => unit.id);
+    if (!near.length) return null;
+    return { type: 'order', ids: near, point: centroid(threats), reason: 'defend' };
+  }
+
+  private rushObjective(world: AiWorld): AiCommand | null {
+    const wantsIt = world.objectiveHolder === 'player' || (world.time >= this.profile.objectiveAfter && world.objectiveHolder !== 'enemy');
+    if (!wantsIt || world.time - this.lastObjectiveRush < objectiveCooldown) return null;
+    const idle = world.units.filter((unit) => unit.idle || world.objectiveHolder === 'player');
+    if (world.objectiveHolder !== 'player' && idle.length < this.waveSize) return null;
+    this.lastObjectiveRush = world.time;
+    this.holders = [...new Set([...this.holders, ...idle.map((unit) => unit.id)])];
+    return idle.length ? { type: 'order', ids: idle.map((unit) => unit.id), point: world.objective, reason: 'objective' } : null;
+  }
+
+  private busy(): Set<string> {
+    return new Set([...[...this.squads.values()].flat(), ...this.holders]);
+  }
+
+  private capture(world: AiWorld): AiCommand[] {
+    const busy = this.busy();
+    const free = world.units.filter((unit) => unit.idle && !busy.has(unit.id));
+    const targets = world.points
+      .map((point, index) => ({ ...point, index }))
+      .filter((point) => point.owner !== 'enemy' && !this.squads.has(point.index))
+      .sort((a, b) => distance(a.pos, world.home) - distance(b.pos, world.home));
+    const commands: AiCommand[] = [];
+    for (const target of targets) {
+      if (this.squads.size >= this.profile.captureSquads || free.length < 2) break;
+      free.sort((a, b) => distance(a.pos, target.pos) - distance(b.pos, target.pos));
+      const ids = free.splice(0, 2).map((unit) => unit.id);
+      this.squads.set(target.index, ids);
+      commands.push({ type: 'order', ids, point: target.pos, reason: 'capture' });
+    }
+    return commands;
+  }
+
+  private wave(world: AiWorld): AiCommand[] {
+    if (world.time < this.nextWaveAt) return [];
+    const busy = this.busy();
+    const ready = world.units.filter((unit) => unit.idle && !busy.has(unit.id));
+    const enough = ready.length >= this.waveSize || (this.delays >= 2 && ready.length >= 3);
+    if (!enough) {
+      this.delays += 1;
+      this.nextWaveAt = world.time + 10;
+      return [];
+    }
+    this.delays = 0;
+    this.waveNumber += 1;
+    this.nextWaveAt = world.time + this.profile.waveEvery;
+    this.waveSize += this.profile.waveGrowth;
+    return [{ type: 'order', ids: ready.map((unit) => unit.id), point: this.waveTarget(world), reason: 'wave' }];
+  }
+
+  /** Primero los puntos del jugador más cercanos; si no tiene, su base. */
+  private waveTarget(world: AiWorld): GridPoint {
+    const owned = world.points.filter((point) => point.owner === 'player').sort((a, b) => distance(a.pos, world.home) - distance(b.pos, world.home));
+    if (owned.length && this.waveNumber % 3 !== 0) return owned[0].pos;
+    return world.foeHome;
+  }
+}
+
+export function centroid(points: GridPoint[]): GridPoint {
+  const sum = points.reduce((acc, p) => ({ col: acc.col + p.col, row: acc.row + p.row }), { col: 0, row: 0 });
+  return { col: sum.col / points.length, row: sum.row / points.length };
+}

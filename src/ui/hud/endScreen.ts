@@ -1,0 +1,118 @@
+import type { GameState, MatchPhase, MatchReason } from '../../core/gameState';
+import { difficulties, difficultyOrder, type Difficulty } from '../../match/rules';
+import { attachRipple, h, replayClass } from '../dom';
+import type { HudComponent, HudContext } from './context';
+import { formatClock } from './matchBar';
+
+const headlines: Record<Exclude<MatchPhase, 'playing'>, Record<MatchReason, string>> = {
+  won: { base: 'Derribaste el Centro de Mando rival', objective: 'Sostuviste la Casa Rosada 30 segundos' },
+  lost: { base: 'Cayó tu Centro de Mando', objective: 'El rival se quedó con la Casa Rosada' },
+};
+
+const tips = [
+  'Cada punto estratégico suma +2 de Influencia por segundo.',
+  'La Unidad Básica cura a las tropas que pelean cerca.',
+  'Mezclá tropas: los Agitadores pegan desde atrás de los Militantes.',
+  'Si el rival entra a la Casa Rosada, meté una tropa adentro: con los dos se frena la cuenta.',
+  'Con 2 puntos y 500 de Influencia desbloqueás Movilización.',
+];
+
+/** 1 estrella por ganar, +1 por ganar rápido, +1 por cuidar a la tropa. */
+export function starsFor(state: GameState): number {
+  if (state.match.phase !== 'won') return 0;
+  const { elapsed, stats } = state.match;
+  return 1 + (elapsed <= 600 ? 1 : 0) + (stats.losses <= Math.max(2, stats.kills / 2) ? 1 : 0);
+}
+
+/**
+ * Pantalla final: festeja o consuela, muestra lo que hiciste y deja la revancha a un toque,
+ * con la dificultad a mano para subir o bajar un cambio.
+ */
+export function createEndScreen(ctx: HudContext): HudComponent {
+  let difficulty: Difficulty = ctx.store.getState().match.difficulty;
+  const title = h('h2', { class: 'endScreen__title', id: 'endTitle' });
+  const subtitle = h('p', { class: 'endScreen__subtitle' });
+  const stars = h('div', { class: 'endScreen__stars', role: 'img' }, [0, 1, 2].map(() => h('span', { class: 'endScreen__star', 'aria-hidden': 'true' })));
+  const stats = h('dl', { class: 'endScreen__stats' });
+  const tip = h('p', { class: 'endScreen__tip' });
+  const rematch = h('button', { class: 'endScreen__rematch', type: 'button', 'data-key': 'Enter' }, [h('span', { text: 'Revancha' })]);
+  attachRipple(rematch);
+  const chips = difficultyOrder.map((option) => {
+    const chip = h('button', { class: 'endScreen__chip', type: 'button', role: 'radio', 'data-difficulty': option, text: difficulties[option].label });
+    attachRipple(chip);
+    chip.addEventListener('click', () => {
+      difficulty = option;
+      ctx.actions.tapFeedback();
+      syncChips();
+    });
+    return chip;
+  });
+  const syncChips = (): void => chips.forEach((chip) => chip.setAttribute('aria-checked', String(chip.dataset.difficulty === difficulty)));
+  const card = h('div', { class: 'endScreen__card' }, [
+    h('p', { class: 'endScreen__eyebrow', text: 'Plaza de Mayo' }),
+    title,
+    subtitle,
+    stars,
+    stats,
+    tip,
+    h('div', { class: 'endScreen__difficulty', role: 'radiogroup', 'aria-label': 'Dificultad de la revancha' }, chips),
+    rematch,
+  ]);
+  const el = h('div', { class: 'endScreen', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'endTitle', hidden: true }, [card]);
+
+  rematch.addEventListener('click', () => {
+    replayClass(rematch, 'is-pressed');
+    ctx.actions.rematch(difficulty);
+  });
+
+  const stat = (label: string, value: string): HTMLElement => h('div', { class: 'endScreen__stat' }, [h('dt', { text: label }), h('dd', { text: value })]);
+  const show = (state: GameState): void => {
+    const phase = state.match.phase;
+    if (phase === 'playing') {
+      el.hidden = true;
+      el.classList.remove('is-open');
+      return;
+    }
+    const s = state.match.stats;
+    difficulty = state.match.difficulty;
+    syncChips();
+    el.dataset.phase = phase;
+    title.textContent = phase === 'won' ? '¡Victoria!' : 'Esta vez no';
+    subtitle.textContent = headlines[phase][state.match.reason ?? 'base'];
+    const earned = starsFor(state);
+    stars.setAttribute('aria-label', `${earned} de 3 estrellas`);
+    stars.hidden = phase !== 'won';
+    [...stars.children].forEach((star, i) => star.classList.toggle('is-earned', i < earned));
+    stats.replaceChildren(
+      stat('Tiempo', formatClock(state.match.elapsed)),
+      stat('Bajas rivales', String(s.kills)),
+      stat('Tropas perdidas', String(s.losses)),
+      stat('Puntos tomados', String(s.captured)),
+      stat('Producidas', String(s.produced)),
+      stat('Edificios derribados', String(s.destroyed)),
+    );
+    tip.textContent = phase === 'won' ? `${difficulties[state.match.difficulty].label} superado. ¿Subimos la vara?` : tips[Math.floor(state.match.elapsed) % tips.length];
+    rematch.firstElementChild!.textContent = phase === 'won' ? 'Jugar otra' : 'Revancha';
+    el.hidden = false;
+    requestAnimationFrame(() => {
+      el.classList.add('is-open');
+      rematch.focus({ preventScroll: true });
+    });
+  };
+
+  const onKey = (event: KeyboardEvent): void => {
+    if (el.hidden || event.key !== 'Enter' || event.target instanceof HTMLButtonElement) return;
+    event.preventDefault();
+    rematch.click();
+  };
+  window.addEventListener('keydown', onKey);
+  const unsub = ctx.store.select((s) => s.match.phase, () => show(ctx.store.getState()));
+  show(ctx.store.getState());
+  return {
+    el,
+    destroy: () => {
+      unsub();
+      window.removeEventListener('keydown', onKey);
+    },
+  };
+}

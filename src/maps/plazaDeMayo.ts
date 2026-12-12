@@ -1,6 +1,6 @@
 import type { MapDef } from './types';
 
-/** Placeholder de M0: layout aproximado, sirve para probar cámara, HUD y minimapa. */
+/** Plaza de Mayo (M1): bases en esquinas opuestas, 4 puntos estratégicos y la Casa Rosada al centro. */
 export const plazaDeMayo: MapDef = {
   id: 'plazaDeMayo',
   name: 'Plaza de Mayo',
@@ -24,10 +24,10 @@ export const plazaDeMayo: MapDef = {
   ],
   objectiveTile: { col: 12, row: 12 },
   strategicPoints: [
-    { col: 6, row: 12 },
-    { col: 18, row: 12 },
-    { col: 12, row: 4 },
-    { col: 12, row: 20 },
+    { col: 6, row: 12, name: 'Cabildo' },
+    { col: 18, row: 12, name: 'Catedral' },
+    { col: 12, row: 4, name: 'Banco Nación' },
+    { col: 12, row: 20, name: 'Avenida de Mayo' },
   ],
   decorativeProps: [
     { col: 11, row: 9, kind: 'monument' },

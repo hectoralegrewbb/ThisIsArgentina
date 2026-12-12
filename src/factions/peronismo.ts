@@ -7,9 +7,9 @@ export const peronismo: FactionDef = {
   identity: 'Movilización popular, resistencia y logística de base.',
   palette: { primary: '#e2453c', secondary: '#ffffff', accent: '#f6c445' },
   units: {
-    melee: makeUnit('melee', 'militanteDeBase', 'Militante de Base', 'Se potencia en grupo', { cost: 40, hp: 100 }),
-    ranged: makeUnit('ranged', 'agitadorDeTribuna', 'Agitador de Tribuna', 'Cánticos que debuffean en área'),
-    tank: makeUnit('tank', 'colectivoBlindado', 'Colectivo Blindado', 'Transporte con cañón de agua'),
+    melee: makeUnit('melee', 'militanteDeBase', 'Militante de Base', 'Se potencia en grupo'),
+    ranged: makeUnit('ranged', 'agitadorDeTribuna', 'Agitador de Tribuna', 'Cánticos que debuffean en área', { hp: 70, dmg: 10 }),
+    tank: makeUnit('tank', 'colectivoBlindado', 'Colectivo Blindado', 'Transporte con cañón de agua', { dmg: 35 }),
     structure: makeUnit('structure', 'unidadBasica', 'Unidad Básica', 'Genera recursos y cura aliados'),
   },
   abilities: [

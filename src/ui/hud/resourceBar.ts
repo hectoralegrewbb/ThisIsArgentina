@@ -1,11 +1,11 @@
-import { levelProgress, maxLevel } from '../../core/progression';
+import { levelProgress, maxLevel, requiredStrategicPoints } from '../../core/progression';
 import { animateNumber, attachRipple, h, replayClass } from '../dom';
 import { pixelIcon, type PixelIcon } from '../pixelIcons';
 import type { HudComponent, HudContext } from './context';
 
-/** Barra superior: oro, influencia, población, anillo de nivel y ajustes rápidos. */
+/** Barra superior: influencia, puntos, población, anillo de nivel y ajustes rápidos. */
 export function createResourceBar(ctx: HudContext): HudComponent {
-  const gold = h('span', { class: 'resource__value', text: '0' });
+  const points = h('span', { class: 'resource__value', text: '0/0' });
   const influence = h('span', { class: 'resource__value', text: '0' });
   const population = h('span', { class: 'resource__value', text: '0/0' });
   const levelNumber = h('span', { class: 'levelRing__number', text: '0' });
@@ -32,8 +32,8 @@ export function createResourceBar(ctx: HudContext): HudComponent {
 
   const el = h('header', { class: 'hud__top resourceBar', 'aria-label': 'Recursos' }, [
     factionChip,
-    resource('gold', 'Oro', gold, 'gold'),
     resource('influence', 'Influencia', influence, 'influence'),
+    resource('flag', 'Puntos estratégicos', points, 'points'),
     resource('population', 'Población', population, 'population'),
     h('div', { class: 'levelBox' }, [levelRing, levelHint]),
     hapticsButton,
@@ -42,33 +42,32 @@ export function createResourceBar(ctx: HudContext): HudComponent {
   const render = (): void => {
     const state = ctx.store.getState();
     population.textContent = `${state.population}/${state.populationCap}`;
-    const progress = levelProgress(state.influenceTotal, state.controlledPoints);
+    points.textContent = `${state.controlledPoints}/${state.minimap.points.length || 4}`;
+    const progress = levelProgress(state.influenceTotal, state.level);
     levelRing.style.setProperty('--progress', String(progress.ratio));
     levelNumber.textContent = String(progress.level);
     levelRing.setAttribute('aria-label', `Nivel de facción ${progress.level} de ${maxLevel}`);
-    levelHint.textContent = progress.nextThreshold === null ? 'Nivel máximo' : `${state.influenceTotal}/${progress.nextThreshold}`;
+    const needsPoints = progress.nextThreshold !== null && state.influenceTotal >= progress.nextThreshold && state.controlledPoints < requiredStrategicPoints;
+    levelHint.textContent = progress.nextThreshold === null ? 'Nivel máximo' : needsPoints ? `Tomá ${requiredStrategicPoints} puntos` : `${state.influenceTotal}/${progress.nextThreshold}`;
+    levelRing.classList.toggle('is-waiting', needsPoints);
     hapticsButton.setAttribute('aria-pressed', String(state.preferences.haptics));
   };
 
   const unsubs = [
     ctx.store.select(
-      (s) => s.gold,
-      (value, prev) => {
-        animateNumber(gold, prev, value);
-        replayClass(gold.parentElement!, value > prev ? 'is-gain' : 'is-spend');
-      },
-    ),
-    ctx.store.select(
       (s) => s.influence,
       (value, prev) => {
         animateNumber(influence, prev, value);
-        replayClass(influence.parentElement!, 'is-gain');
+        replayClass(influence.parentElement!, value > prev ? 'is-gain' : 'is-spend');
       },
+    ),
+    ctx.store.select(
+      (s) => s.controlledPoints,
+      () => replayClass(points.parentElement!, 'is-gain'),
     ),
     ctx.store.select((s) => s.level, () => replayClass(levelRing, 'is-levelUp')),
     ctx.store.subscribe(render),
   ];
-  gold.textContent = String(ctx.store.getState().gold);
   influence.textContent = String(ctx.store.getState().influence);
   render();
 
