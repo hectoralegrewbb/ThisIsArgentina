@@ -2,6 +2,7 @@ import { factions, getBuilding, getFaction, getLeader, type FactionId } from '..
 import { needsTarget, type OrderKind } from '../units/orders';
 import { matchRules, type Difficulty } from '../match/rules';
 import { offerFor, roman, shopBonuses, upgradeById, type UpgradeId } from '../match/shop';
+import { getChapter } from '../story/chapters';
 import type { CombatRole } from '../units/battleSim';
 import type { EventBus, GameEvents } from './events';
 import { GameClock } from './gameClock';
@@ -198,7 +199,9 @@ export class GameActions {
     this.store.setState({ match: { ...state.match, phase, reason }, selection: [], pendingOrder: null, placing: null });
     if (phase === 'won') {
       const storage = safeStorage();
-      saveProgress(storage, { wins: loadProgress(storage).wins + 1 });
+      const progress = loadProgress(storage);
+      const chapters = state.chapterId && !progress.chapters.includes(state.chapterId) ? [...progress.chapters, state.chapterId] : progress.chapters;
+      saveProgress(storage, { wins: progress.wins + 1, chapters });
     }
     this.haptics.play(phase === 'won' ? 'victory' : 'defeat');
     this.events.emit('matchEnded', { phase, reason });
@@ -207,7 +210,21 @@ export class GameActions {
   /** Partida nueva con las mismas facciones y preferencias. */
   rematch(difficulty: Difficulty): void {
     const state = this.store.getState();
-    this.begin({ factionId: state.factionId, difficulty, mapId: state.mapId, leaderId: state.leaderId }, state.enemyFactionId, state.enemyLeaderId);
+    this.begin({ factionId: state.factionId, difficulty, mapId: state.mapId, leaderId: state.leaderId, chapterId: state.chapterId }, state.enemyFactionId, state.enemyLeaderId);
+  }
+
+  /** Arranca un capítulo del modo historia con su facción, líder, rival y mapa fijos. */
+  startChapter(chapterId: string): void {
+    const chapter = getChapter(chapterId);
+    const mission = chapter?.mission;
+    if (!chapter || !mission) return;
+    this.begin({ factionId: chapter.factionId, difficulty: mission.difficulty, mapId: chapter.mapId, leaderId: mission.leaderId, chapterId }, mission.enemyFactionId, mission.enemyLeaderId);
+  }
+
+  /** Vuelve al menú con el modo historia abierto. */
+  openStory(): void {
+    this.openSetup();
+    this.events.emit('storyRequested');
   }
 
   /**
@@ -226,11 +243,11 @@ export class GameActions {
   }
 
   /** La escena escucha `rematch` y se reinicia leyendo las facciones del store. */
-  private begin(choice: Omit<MatchChoice, 'rival'>, enemyFactionId: FactionId, enemyLeaderId: string): void {
+  private begin(choice: Omit<MatchChoice, 'rival'> & { chapterId?: string | null }, enemyFactionId: FactionId, enemyLeaderId: string): void {
     const state = this.store.getState();
-    const { factionId, difficulty, mapId, leaderId } = choice;
+    const { factionId, difficulty, mapId, leaderId, chapterId = null } = choice;
     this.clock.resume();
-    this.store.setState({ ...createInitialState(factionId, state.preferences, { difficulty, enemyFactionId, mapId, leaderId, enemyLeaderId }), hudCollapsed: state.hudCollapsed });
+    this.store.setState({ ...createInitialState(factionId, state.preferences, { difficulty, enemyFactionId, mapId, leaderId, enemyLeaderId, chapterId }), hudCollapsed: state.hudCollapsed });
     this.haptics.play('confirm');
     this.events.emit('rematch', { difficulty });
   }

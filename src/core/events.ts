@@ -35,6 +35,8 @@ export interface GameEvents {
   pointChanged: { name: string; team: Team | null; previous: Team | null };
   matchEnded: { phase: EndPhase; reason: MatchReason };
   rematch: { difficulty: Difficulty };
+  /** Pedido de abrir el modo historia (desde la pantalla final). */
+  storyRequested: undefined;
   /** Se compró un nivel de mejora en la tienda. */
   upgradeBought: { id: UpgradeId; tier: number };
 }

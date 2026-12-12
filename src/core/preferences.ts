@@ -65,9 +65,11 @@ export function saveLastSetup(storage: Storage | undefined, setup: LastSetup): v
   }
 }
 
-/** Lo que el jugador fue logrando entre partidas (abre el mapa bonus). */
+/** Lo que el jugador fue logrando entre partidas (abre el mapa bonus y los capítulos). */
 export interface Progress {
   wins: number;
+  /** Capítulos del modo historia ganados (ids). */
+  chapters: string[];
 }
 
 const progressKey = 'tia.progress';
@@ -76,9 +78,10 @@ export function loadProgress(storage: Storage | undefined): Progress {
   try {
     const raw = storage?.getItem(progressKey);
     const parsed = raw ? (JSON.parse(raw) as Partial<Progress>) : {};
-    return { wins: Math.max(0, Number(parsed.wins) || 0) };
+    const chapters = Array.isArray(parsed.chapters) ? parsed.chapters.filter((id): id is string => typeof id === 'string') : [];
+    return { wins: Math.max(0, Number(parsed.wins) || 0), chapters };
   } catch {
-    return { wins: 0 };
+    return { wins: 0, chapters: [] };
   }
 }
 

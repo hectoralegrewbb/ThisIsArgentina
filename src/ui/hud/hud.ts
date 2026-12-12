@@ -15,6 +15,7 @@ import { createResourceBar } from './resourceBar';
 import { createToasts } from './toasts';
 import { createSelectionPanel } from './selectionPanel';
 import { createShopPanel } from './shopPanel';
+import { createStoryBubble } from './storyBubble';
 import { createTooltip } from './tooltip';
 
 /**
@@ -57,7 +58,8 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
   const shop = createShopPanel(ctx);
   const pause = createPauseMenu(ctx);
   const tooltip = createTooltip(root);
-  root.append(hud, shop.el, pause.el, endScreen.el, tooltip.el);
+  const story = createStoryBubble(ctx);
+  root.append(hud, story.el, shop.el, pause.el, endScreen.el, tooltip.el);
 
   const unsubCollapse = ctx.store.select(
     (s) => s.hudCollapsed,
@@ -88,6 +90,8 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
     shop.destroy();
     pause.destroy();
     tooltip.destroy();
+    story.destroy();
+    story.el.remove();
     hud.remove();
     shop.el.remove();
     pause.el.remove();

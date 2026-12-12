@@ -87,9 +87,17 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
     actions.startMatch({ factionId: mine, rival, difficulty, mapId, leaderId });
   });
 
+  const story = h('button', { class: 'picker__story', type: 'button' }, [
+    h('span', { class: 'picker__storyIcon', 'aria-hidden': 'true', text: '📖' }),
+    h('span', { class: 'picker__storyText' }, [h('strong', { text: 'Modo historia' }), h('span', { text: 'Camino a la Rosada' })]),
+  ]);
+  attachRipple(story);
+  story.addEventListener('click', () => actions.openStory());
+
   const card = h('div', { class: 'picker__card' }, [
     eyebrow,
     h('h2', { class: 'picker__title', id: 'pickerTitle', text: 'Elegí tu bando' }),
+    story,
     h('div', { class: 'picker__tabs', role: 'radiogroup', 'aria-label': 'Tu facción' }, tabs),
     detail,
     h('div', { class: 'picker__row' }, [h('span', { class: 'picker__label', id: 'leaderLabel', text: 'Líder' }), leaders]),

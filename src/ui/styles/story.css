@@ -1,0 +1,441 @@
+/* Modo historia: botón en la elección, lista de capítulos, charla previa, burbuja en partida y cierre. */
+
+/* ---------- Botón en la pantalla de elección ---------- */
+.picker__story {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: center;
+  min-height: 52px;
+  padding: 6px 16px 6px 10px;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  background: linear-gradient(180deg, var(--gold) 0 50%, var(--sol) 50% 100%);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.5), var(--pixelDrop);
+  cursor: pointer;
+  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+}
+
+.picker__storyIcon {
+  font-size: 1.5rem;
+  animation: storyNudge 2.4s var(--easeOut) infinite;
+}
+
+.picker__storyText {
+  display: grid;
+  line-height: 1.1;
+}
+
+.picker__storyText strong {
+  font-size: var(--textMd);
+}
+
+.picker__storyText span {
+  font-size: var(--textXs);
+  opacity: 0.8;
+}
+
+/* ---------- Pantalla de capítulos ---------- */
+.story {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+  overflow-y: auto;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(246, 180, 14, 0.22), transparent 70%),
+    rgba(8, 10, 20, 0.86);
+}
+
+.story[hidden],
+.story__chapters[hidden],
+.story__briefing[hidden],
+.story__play[hidden],
+.storyBubble[hidden],
+.endScreen__story[hidden],
+.endScreen__difficulty[hidden] {
+  display: none;
+}
+
+.story__card {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 720px);
+  margin: auto;
+  padding: 14px;
+  background: linear-gradient(180deg, var(--panelTop) 0 50%, var(--panelBottom) 50% 100%);
+  box-shadow: var(--pixelFrame), var(--pixelBevel), var(--pixelDrop);
+  opacity: 0;
+  transform: translateY(20px) scale(0.95);
+  transition: opacity 300ms var(--easeOut), transform 460ms var(--easeOutBack);
+}
+
+.story.is-open .story__card {
+  opacity: 1;
+  transform: none;
+}
+
+.story__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.story__back {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--textSm);
+  background: #232a4b;
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight);
+  cursor: pointer;
+}
+
+.story__eyebrow {
+  margin: 0;
+  color: var(--textDim);
+  font-size: var(--textXs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.story__title {
+  margin: 0;
+  font-size: clamp(1.35rem, 1.1rem + 1.6vw, 2.1rem);
+  line-height: 1.05;
+  text-shadow: 0 var(--px) 0 var(--frame);
+}
+
+.story__chapters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story__chapter {
+  --chapterColor: var(--celeste);
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px 10px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: #1d2442;
+  box-shadow: var(--pixelFrame), inset 0 calc(var(--px) * 2) 0 0 var(--chapterColor);
+  cursor: pointer;
+  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+}
+
+.story__chapterArt {
+  display: grid;
+  place-items: center;
+  padding: 4px 0;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.story__chapterArt svg {
+  width: 100%;
+  max-width: 180px;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.story__chapterNumber {
+  color: color-mix(in srgb, var(--chapterColor) 60%, white);
+  font-size: var(--textXs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.story__chapterTitle {
+  font-size: var(--textMd);
+  font-weight: 800;
+}
+
+.story__chapterTeaser,
+.story__chapterMeta {
+  color: var(--textDim);
+  font-size: var(--textXs);
+  line-height: 1.3;
+}
+
+.story__badge {
+  justify-self: start;
+  margin-top: 4px;
+  padding: 2px 8px;
+  color: var(--ink);
+  font-size: var(--textXs);
+  font-weight: 700;
+  background: var(--celeste);
+}
+
+.story__chapter[data-status='cleared'] .story__badge {
+  background: var(--gold);
+}
+
+.story__chapter[data-status='locked'],
+.story__chapter[data-status='soon'] {
+  filter: grayscale(0.75) brightness(0.8);
+}
+
+.story__chapter[data-status='soon'] .story__badge,
+.story__chapter[data-status='locked'] .story__badge {
+  color: var(--text);
+  background: #3a4266;
+}
+
+.story__chapter[data-status='open'] {
+  animation: chapterGlow 2.2s ease-in-out infinite;
+}
+
+/* ---------- Charla previa ---------- */
+.story__briefing {
+  --chapterColor: var(--celeste);
+  display: grid;
+  gap: 10px;
+}
+
+.story__chapters.is-swapped,
+.story__briefing.is-swapped {
+  animation: swapIn 280ms var(--easeOut);
+}
+
+.story__dialogue {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story__line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  opacity: 0;
+  animation: lineIn 380ms var(--easeOutBack) forwards;
+  animation-delay: calc(var(--i, 0) * 420ms + 120ms);
+}
+
+.story__lineIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  font-size: 1.3rem;
+  background: #232a4b;
+  box-shadow: var(--pixelFrame);
+}
+
+.story__lineBody {
+  display: grid;
+  gap: 2px;
+  padding: 6px 10px;
+  font-size: var(--textSm);
+  line-height: 1.35;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset calc(var(--px) * 2) 0 0 0 var(--chapterColor);
+}
+
+.story__speaker {
+  color: color-mix(in srgb, var(--chapterColor) 55%, white);
+  font-size: var(--textXs);
+}
+
+.story__goal {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  color: var(--ink);
+  font-size: var(--textSm);
+  background: var(--gold);
+  box-shadow: var(--pixelFrame);
+}
+
+.story__setup {
+  margin: 0;
+  color: var(--textDim);
+  font-size: var(--textXs);
+}
+
+.story__play {
+  position: sticky;
+  bottom: 0;
+  overflow: hidden;
+  min-height: 56px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--textLg);
+  font-weight: 800;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--sol) 92%, white) 0 50%, color-mix(in srgb, var(--sol) 70%, black) 50% 100%);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight), var(--pixelDrop);
+  cursor: pointer;
+  text-shadow: 0 var(--px) 0 rgba(0, 0, 0, 0.45);
+  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+}
+
+/* ---------- Burbuja durante la partida ---------- */
+.storyBubble {
+  position: fixed;
+  top: 38%;
+  left: max(var(--edge), env(safe-area-inset-left));
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: min(72vw, 320px);
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: linear-gradient(180deg, var(--panelTop) 0 50%, var(--panelBottom) 50% 100%);
+  box-shadow: var(--pixelFrame), inset calc(var(--px) * 2) 0 0 0 var(--faction), var(--pixelDrop);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateX(-24px);
+  transition: opacity 220ms var(--easeOut), transform 360ms var(--easeOutBack);
+}
+
+.storyBubble.is-open {
+  opacity: 1;
+  transform: none;
+}
+
+.storyBubble__icon {
+  flex: none;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.storyBubble__body {
+  display: grid;
+  gap: 2px;
+}
+
+.storyBubble__speaker {
+  color: color-mix(in srgb, var(--faction) 50%, white);
+  font-size: var(--textXs);
+}
+
+.storyBubble__text {
+  margin: 0;
+  font-size: var(--textSm);
+  line-height: 1.3;
+}
+
+/* ---------- Cierre del capítulo en la pantalla final ---------- */
+.endScreen__story {
+  display: grid;
+  gap: 6px;
+  max-width: 40ch;
+  text-align: left;
+}
+
+.endScreen__line {
+  margin: 0;
+  font-size: var(--textSm);
+  line-height: 1.35;
+}
+
+.endScreen__lineIcon {
+  margin-right: 6px;
+}
+
+/* ---------- Estados comunes ---------- */
+.picker__story:active,
+.story__back:active,
+.story__chapter:active,
+.story__play:active,
+.story__play.is-pressed {
+  transform: translateY(var(--px));
+}
+
+.picker__story:focus-visible,
+.story__back:focus-visible,
+.story__chapter:focus-visible,
+.story__play:focus-visible,
+.storyBubble:focus-visible {
+  outline: var(--px) solid var(--sol);
+  outline-offset: var(--px);
+}
+
+body[data-input='pointer'] .picker__story:hover,
+body[data-input='pointer'] .story__back:hover,
+body[data-input='pointer'] .story__chapter:hover,
+body[data-input='pointer'] .story__play:hover {
+  filter: brightness(1.15);
+}
+
+@keyframes lineIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes chapterGlow {
+  50% {
+    box-shadow: var(--pixelFrame), inset 0 calc(var(--px) * 2) 0 0 var(--chapterColor), 0 0 14px color-mix(in srgb, var(--chapterColor) 55%, transparent);
+  }
+}
+
+@keyframes storyNudge {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  80% {
+    transform: rotate(-10deg);
+  }
+  90% {
+    transform: rotate(8deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story__card,
+  .storyBubble,
+  .story__chapters.is-swapped,
+  .story__briefing.is-swapped,
+  .story__chapter[data-status='open'],
+  .picker__storyIcon {
+    animation: none;
+    transition: none;
+  }
+
+  .story__line {
+    opacity: 1;
+    animation: none;
+  }
+}

@@ -9,6 +9,7 @@ import './ui/styles/match.css';
 import './ui/styles/picker.css';
 import './ui/styles/shop.css';
 import './ui/styles/hudPlus.css';
+import './ui/styles/story.css';
 import Phaser from 'phaser';
 import { GameActions } from './core/actions';
 import { createGameEvents } from './core/events';
@@ -25,6 +26,7 @@ import { mountHud } from './ui/hud/hud';
 import { bindKeyboard } from './ui/keyboard';
 import { runLoader } from './ui/loader';
 import { createFactionPicker } from './ui/setup/factionPicker';
+import { createStoryScreen } from './ui/setup/storyScreen';
 
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const preferences = loadPreferences(safeStorage(), prefersReducedMotion);
@@ -75,7 +77,7 @@ async function start(): Promise<void> {
       unmountHud = mountHud(ui, { store, actions, events, faction: getFaction(factionId) });
     },
   );
-  ui.append(createFactionPicker(store, actions, lastSetup).el);
+  ui.append(createFactionPicker(store, actions, lastSetup).el, createStoryScreen(store, actions, events).el);
   bindKeyboard(actions, store);
   await runLoader(gameReady);
   document.body.classList.add('is-playing');
