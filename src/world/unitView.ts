@@ -37,6 +37,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
   private readonly shield: Phaser.GameObjects.Image;
   private readonly halfWidth: number;
   private readonly bodyHeight: number;
+  private readonly reducedMotion: boolean;
   /** Tinte permanente (élite); el destello de golpe vuelve a él. */
   private baseTint: number | null = null;
 
@@ -46,6 +47,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.defId = config.defId;
     this.team = config.team;
     this.role = config.role;
+    this.reducedMotion = config.reducedMotion;
     this.textureKey = textureKeys.unit(config.factionId, config.role);
     const vehicle = config.role === 'tank';
     const frame = vehicle ? vehicleFrame : personFrame;
@@ -84,15 +86,37 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     }
   }
 
-  attack(): void {
+  /**
+   * Golpe o disparo: cuerpo a cuerpo se tira hacia adelante, a distancia retrocede (más los vehículos).
+   * `kick` es el desplazamiento en píxeles de arte.
+   */
+  attack(kick = 0): void {
     this.attacking = true;
     this.sprite.play(unitAnimKey(this.textureKey, 'attack'));
+    if (!kick || this.reducedMotion) return;
+    const facing = this.sprite.flipX ? -1 : 1;
+    const lunge = this.role === 'melee' ? kick : -kick;
+    this.scene.tweens.add({ targets: this.sprite, x: facing * lunge * pixelScale, duration: this.role === 'melee' ? 90 : 70, yoyo: true, ease: 'Quad.easeOut' });
+    if (this.role === 'tank') this.scene.tweens.add({ targets: this.sprite, scaleY: pixelScale * 0.92, duration: 70, yoyo: true });
+  }
+
+  /** De qué lado mira (para gestos y fogonazos). */
+  get facing(): 1 | -1 {
+    return this.sprite.flipX ? -1 : 1;
+  }
+
+  /** Punto desde donde sale el disparo: la boca del cañón, el megáfono o la mano. */
+  get muzzle(): { x: number; y: number } {
+    const vehicle = this.role === 'tank';
+    return { x: this.x + this.facing * (vehicle ? 17 : 8) * pixelScale, y: this.y - (vehicle ? 15 : 12) * pixelScale };
   }
 
   hit(hpRatio: number): void {
     this.setHp(hpRatio);
     this.sprite.setTintFill(0xffffff);
     this.scene.time.delayedCall(70, () => this.restoreTint());
+    if (this.reducedMotion || this.role === 'tank' || this.attacking) return;
+    this.scene.tweens.add({ targets: this.sprite, scaleY: pixelScale * 0.9, scaleX: pixelScale * 1.06, duration: 60, yoyo: true, ease: 'Quad.easeOut' });
   }
 
   /** Élite (Operativo y similares): dorada y un poco más grande. */
@@ -171,21 +195,100 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.scene.tweens.add({ targets: this, scale: 1, duration: 420, ease: 'Back.easeOut' });
   }
 
-  /** Aplasta y desvanece; quien llama se encarga del "puf" de partículas. */
+  /**
+   * Cae de verdad: la gente queda knockout con estrellitas (a veces girando) y los vehículos
+   * quedan como chatarra humeante un rato. `onDone` corre cuando ya no se ve.
+   */
   die(onDone: () => void): void {
     this.hpBar.setVisible(false);
     this.ring.setVisible(false);
-    this.sprite.stop().setTintFill(0xffffff);
+    this.shield.setVisible(false);
+    this.sprite.stop();
+    this.scene.tweens.killTweensOf(this.sprite);
+    this.sprite.setPosition(0, 0).setScale(pixelScale * (this.baseTint === null ? 1 : 1.12));
+    if (this.role === 'tank') this.dieWreck(onDone);
+    else this.dieKnockout(onDone);
+  }
+
+  private dieKnockout(onDone: () => void): void {
+    const back = -this.facing;
+    const spin = !this.reducedMotion && Math.random() < 0.3;
+    this.sprite.setTintFill(0xffffff);
+    this.scene.time.delayedCall(60, () => this.sprite.active && this.sprite.setTint(0xcfc8bb));
+    const fall = this.reducedMotion ? 140 : 260;
+    this.scene.tweens.add({ targets: this, x: this.x + back * 6 * pixelScale, duration: fall, ease: 'Quad.easeOut' });
+    this.scene.tweens.add({ targets: this.sprite, y: -5 * pixelScale, duration: fall / 2, yoyo: true, ease: 'Quad.easeOut' });
+    this.scene.tweens.add({
+      targets: this.sprite,
+      angle: back * 90 + (spin ? back * 360 : 0),
+      duration: fall,
+      ease: 'Quad.easeIn',
+      onComplete: () => this.dizzy(onDone),
+    });
+  }
+
+  /** Estrellitas que giran sobre la cabeza, parpadeo y chau. */
+  private dizzy(onDone: () => void): void {
+    const head = { x: -this.facing * 14 * pixelScale, y: -4 * pixelScale };
+    const stars = this.reducedMotion
+      ? []
+      : [0, 1, 2].map((i) => this.scene.add.image(0, 0, 'iconStar').setScale(pixelScale * 0.8).setData('phase', (i / 3) * Math.PI * 2));
+    this.add(stars);
+    const orbit = this.scene.tweens.addCounter({
+      from: 0,
+      to: Math.PI * 4,
+      duration: 900,
+      onUpdate: (tween) => {
+        const t = tween.getValue() ?? 0;
+        stars.forEach((star) => {
+          const a = t + (star.getData('phase') as number);
+          star.setPosition(head.x + Math.cos(a) * 5 * pixelScale, head.y + Math.sin(a) * 2 * pixelScale);
+        });
+      },
+    });
     this.scene.tweens.add({
       targets: this,
-      scaleY: 0.2,
-      scaleX: 1.3,
-      alpha: 0,
-      duration: 320,
-      ease: 'Back.easeIn',
+      alpha: { from: 1, to: 0 },
+      delay: this.reducedMotion ? 150 : 650,
+      duration: 380,
+      ease: 'Stepped',
+      easeParams: [4],
       onComplete: () => {
-        this.destroy();
+        orbit.stop();
         onDone();
+        this.destroy();
+      },
+    });
+  }
+
+  /** Chatarra: se oscurece, tiembla, humea y se hunde. */
+  private dieWreck(onDone: () => void): void {
+    this.sprite.setTintFill(0xffffff);
+    this.scene.time.delayedCall(80, () => this.sprite.active && this.sprite.setTint(0x4a4a55));
+    if (!this.reducedMotion) {
+      this.scene.tweens.add({ targets: this.sprite, x: { from: -pixelScale * 2, to: pixelScale * 2 }, duration: 50, yoyo: true, repeat: 4 });
+      const smoke = this.scene.add.particles(0, -10 * pixelScale, 'softDot', {
+        x: { min: -8 * pixelScale, max: 8 * pixelScale },
+        speedY: { min: -60, max: -30 },
+        speedX: { min: -10, max: 14 },
+        lifespan: { min: 700, max: 1100 },
+        scale: { start: pixelScale * 1.2, end: pixelScale * 2.6 },
+        alpha: { start: 0.55, end: 0 },
+        tint: [0x3a4155, 0x5a5f6e],
+        frequency: 110,
+      });
+      this.add(smoke);
+    }
+    this.scene.tweens.add({
+      targets: this.sprite,
+      scaleY: pixelScale * 0.55,
+      alpha: 0,
+      delay: this.reducedMotion ? 300 : 1500,
+      duration: 600,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        onDone();
+        this.destroy();
       },
     });
   }

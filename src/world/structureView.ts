@@ -18,12 +18,22 @@ export interface StructureViewConfig {
   reducedMotion: boolean;
 }
 
+/** Lo que le pasa al edificio ahora (lo calcula Army con los eventos de la simulación). */
+export interface StructureCondition {
+  attacked: boolean;
+  repairing: boolean;
+}
+
+type DamageLevel = 'ok' | 'hurt' | 'critical';
+type StatusIconKey = 'iconAlert' | 'iconWrench' | 'iconHammer' | null;
+
 const hpColors = { high: 0x5ad15a, mid: 0xf6c445, low: 0xe2453c, back: 0x1a1c2c };
 const ringTint: Record<Team, number> = { player: 0x7dff8a, enemy: 0xff5a5a };
 
 /**
  * Vista de un edificio con vida: se levanta de abajo hacia arriba mientras está en obra,
- * tiembla al recibir daño y se derrumba en escombros al caer.
+ * respira tranquilo cuando está bien, avisa si lo atacan, humea y prende fuego con mucho daño,
+ * muestra la llave cuando lo reparan y se derrumba en escombros al caer.
  */
 export class StructureView extends Phaser.GameObjects.Container implements WorldEntity {
   readonly unitId: string;
@@ -42,6 +52,15 @@ export class StructureView extends Phaser.GameObjects.Container implements World
   private readonly halfWidth: number;
   private readonly fullHeight: number;
   private readonly sourceHeight: number;
+  private readonly icon: Phaser.GameObjects.Image;
+  private iconKey: StatusIconKey = null;
+  private damage: DamageLevel = 'ok';
+  private smoke: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+  private dust: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+  private idleTween: Phaser.Tweens.Tween | null = null;
+  private fallen = false;
+  /** Tinte de quemado con mucho daño (no pisa sabotaje ni privatización mientras no cambie). */
+  private scorched = false;
 
   constructor(scene: Phaser.Scene, private readonly config: StructureViewConfig) {
     const f = config.footprint;
@@ -66,11 +85,13 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.ring = scene.add.image(0, 0, 'markerRing').setScale(pixelScale * (1 + f.w)).setTint(ringTint[config.team]).setAlpha(0);
     this.scaffold = scene.add.graphics();
     this.hpBar = scene.add.graphics();
-    this.add([this.ring, this.image, this.scaffold, this.hpBar]);
+    this.icon = scene.add.image(0, this.top - 11 * pixelScale, 'iconAlert').setScale(pixelScale).setVisible(false);
+    this.add([this.ring, this.image, this.scaffold, this.hpBar, this.icon]);
     this.setDepth(footprintDepth(f));
     scene.add.existing(this);
     this.drawProgress();
     this.drawHp();
+    this.syncLife();
   }
 
   get bodyCenter(): { x: number; y: number } {
@@ -95,7 +116,21 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     if (was < 1 && this.progress >= 1) {
       this.image.setTintFill(0xffffff);
       this.scene.time.delayedCall(90, () => this.image.clearTint());
-      if (!this.config.reducedMotion) this.scene.tweens.add({ targets: this.image, scaleY: { from: pixelScale * 1.12, to: pixelScale }, duration: 360, ease: 'Back.easeOut' });
+      this.stopIdle();
+      if (!this.config.reducedMotion) this.scene.tweens.add({ targets: this.image, scaleY: { from: pixelScale * 1.12, to: pixelScale }, duration: 360, ease: 'Back.easeOut', onComplete: () => this.syncLife() });
+    }
+    this.syncLife();
+  }
+
+  /** Estado visible: alerta si lo atacan, llave si lo reparan, martillo en obra; humo y fuego según el daño. */
+  setCondition(condition: StructureCondition): void {
+    if (this.fallen) return;
+    const icon: StatusIconKey = condition.attacked ? 'iconAlert' : condition.repairing ? 'iconWrench' : this.progress < 1 ? 'iconHammer' : null;
+    if (icon !== this.iconKey) this.showIcon(icon);
+    const damage: DamageLevel = this.progress < 1 || this.hpRatio > 0.6 ? 'ok' : this.hpRatio > 0.3 ? 'hurt' : 'critical';
+    if (damage !== this.damage) {
+      this.damage = damage;
+      this.syncLife();
     }
   }
 
@@ -162,6 +197,11 @@ export class StructureView extends Phaser.GameObjects.Container implements World
 
   /** Se hunde en escombros oscuros: queda como recuerdo en el mapa. */
   collapse(onDone: () => void): void {
+    this.fallen = true;
+    this.stopIdle();
+    this.showIcon(null);
+    this.dust?.stop();
+    this.smoke?.stop();
     this.hpBar.setVisible(false);
     this.scaffold.clear();
     this.image.setTint(0x6b6b75);
@@ -177,6 +217,79 @@ export class StructureView extends Phaser.GameObjects.Container implements World
         onDone();
       },
     });
+  }
+
+  private showIcon(key: StatusIconKey): void {
+    this.iconKey = key;
+    this.scene.tweens.killTweensOf(this.icon);
+    if (!key) {
+      this.icon.setVisible(false);
+      return;
+    }
+    const y = this.top - 11 * pixelScale;
+    this.icon.setTexture(key).setVisible(true).setAlpha(1).setPosition(0, y).setScale(pixelScale * 0.4);
+    this.scene.tweens.add({ targets: this.icon, scale: pixelScale, duration: 200, ease: 'Back.easeOut' });
+    if (this.config.reducedMotion) return;
+    if (key === 'iconAlert') this.scene.tweens.add({ targets: this.icon, alpha: 0.35, duration: 260, yoyo: true, repeat: -1 });
+    else if (key === 'iconWrench') this.scene.tweens.add({ targets: this.icon, angle: { from: -25, to: 25 }, duration: 240, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    else this.scene.tweens.add({ targets: this.icon, y: y - 2 * pixelScale, angle: { from: 0, to: -30 }, duration: 300, yoyo: true, repeat: -1, ease: 'Quad.easeIn' });
+  }
+
+  /** Respiración tranquila, polvo de obra y humo o fuego según cómo está. */
+  private syncLife(): void {
+    if (this.fallen) return;
+    const building = this.progress < 1;
+    const calm = !building && this.damage === 'ok' && !this.config.reducedMotion;
+    if (calm && !this.idleTween) {
+      this.idleTween = this.scene.tweens.add({ targets: this.image, scaleY: pixelScale * 1.015, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    } else if (!calm) this.stopIdle();
+
+    if (building && !this.dust) {
+      this.dust = this.scene.add.particles(0, -pixelScale * 2, 'softDot', {
+        x: { min: -this.halfWidth * 0.6, max: this.halfWidth * 0.6 },
+        speedY: { min: -30, max: -10 },
+        speedX: { min: -20, max: 20 },
+        lifespan: 700,
+        scale: { start: pixelScale * 0.9, end: pixelScale * 1.8 },
+        alpha: { start: 0.45, end: 0 },
+        tint: [0xc4bdae, 0xe8e2d4],
+        frequency: this.config.reducedMotion ? 900 : 260,
+      });
+      this.addAt(this.dust, 1);
+    } else if (!building && this.dust) {
+      this.dust.destroy();
+      this.dust = null;
+    }
+
+    const critical = this.damage === 'critical';
+    if (critical !== this.scorched) {
+      this.scorched = critical;
+      if (critical) this.image.setTint(0xd8c2b8);
+      else this.image.clearTint();
+    }
+    if (this.damage === 'ok') {
+      this.smoke?.destroy();
+      this.smoke = null;
+      return;
+    }
+    this.smoke?.destroy();
+    this.smoke = this.scene.add.particles(0, this.top * 0.55, critical ? 'iconFlame' : 'softDot', {
+      x: { min: -this.halfWidth * 0.4, max: this.halfWidth * 0.4 },
+      speedY: { min: -70, max: -35 },
+      speedX: { min: -10, max: 16 },
+      lifespan: { min: 600, max: 1100 },
+      scale: critical ? { start: pixelScale, end: 0 } : { start: pixelScale * 1.1, end: pixelScale * 2.4 },
+      alpha: { start: critical ? 1 : 0.5, end: 0 },
+      tint: critical ? [0xffffff] : [0x5a5f6e, 0x7d8291],
+      frequency: (critical ? 140 : 320) * (this.config.reducedMotion ? 3 : 1),
+    });
+    this.add(this.smoke);
+  }
+
+  private stopIdle(): void {
+    this.idleTween?.stop();
+    this.idleTween = null;
+    if (!this.fallen) this.image.setScale(pixelScale);
   }
 
   private drawProgress(): void {

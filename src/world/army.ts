@@ -14,6 +14,9 @@ import { gridToWorld } from './isoMath';
 import type { WorldEntity } from './entity';
 import { StructureView } from './structureView';
 import { UnitView } from './unitView';
+import { pixelScale } from './textureFactory';
+import { WeaponFx } from './weaponFx';
+import { shotFor, structureShot, weaponKits } from './weaponStyles';
 import type { WorldFx } from './worldFx';
 
 export interface ArmyConfig {
@@ -66,12 +69,17 @@ export class Army {
   private counter = 0;
   /** Último aviso de "reparado" por edificio (varias unidades terminan juntas). */
   private readonly repairedAt = new Map<string, number>();
+  private readonly weapons: WeaponFx;
+  /** Último golpe recibido y última reparación por edificio (para sus estados animados). */
+  private readonly hitAt = new Map<string, number>();
+  private readonly repairingAt = new Map<string, number>();
 
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly config: ArmyConfig,
   ) {
     this.sim = new BattleSim(config.nav, config.rally);
+    this.weapons = new WeaponFx(scene, config.fx, config.reducedMotion);
   }
 
   /** Definición vigente de un rol (con las mejoras de nivel). */
@@ -236,9 +244,14 @@ export class Army {
     const events = this.sim.step(deltaMs / 1000);
     events.forEach((event) => this.handle(event));
     // La vida de los edificios también sube (obras, reparación y autorreparación).
+    const now = this.scene.time.now;
     this.structures.forEach((view, id) => {
       const unit = this.sim.get(id);
       if (unit && Math.abs(unit.hp / unit.maxHp - view.hpRatio) >= 0.004) view.setHp(unit.hp / unit.maxHp);
+      view.setCondition({
+        attacked: now - (this.hitAt.get(id) ?? -Infinity) < 2500,
+        repairing: now - (this.repairingAt.get(id) ?? -Infinity) < 1400,
+      });
     });
     for (const unit of this.sim.all()) {
       const view = this.views.get(unit.id);
@@ -334,23 +347,53 @@ export class Army {
     };
   }
 
+  /** Gesto y disparo de cada facción: lunge y golpe, o proyectil propio con su impacto. */
+  private showAttack(attackerId: string, targetId: string, ranged: boolean): void {
+    const attacker = this.get(attackerId);
+    const target = this.get(targetId);
+    if (!attacker || !target) return;
+    const tint = this.config.teamColors[attacker.team];
+    const aim = target.isStructure ? target.bodyCenter : { x: target.x, y: target.y - 24 };
+    const factionId = this.config.factions[attacker.team].id;
+    if (attacker instanceof UnitView) {
+      const style = ranged ? shotFor(factionId, attacker.role) : null;
+      attacker.attack(style ? style.recoil : 3);
+      if (!style) {
+        const swing = weaponKits[factionId].melee;
+        this.scene.time.delayedCall(90, () => target.active && this.weapons.strike(swing, aim, attacker.facing, tint));
+        return;
+      }
+      this.weapons.fire(style, attacker.muzzle, aim, tint, () => undefined);
+      return;
+    }
+    if (ranged) this.weapons.fire(structureShot, { x: attacker.x, y: attacker.bodyCenter.y }, aim, tint, () => undefined);
+  }
+
+  /** Caída según el cuerpo: knockout con estrellitas o chatarra que explota y humea. */
+  private showDeath(view: UnitView): void {
+    const color = this.config.teamColors[view.team];
+    if (view.role === 'tank') {
+      this.config.fx.explosion(view.x, view.y, pixelScale * 0.8);
+      this.config.fx.debris(view.x, view.y - 20, 8);
+      this.config.fx.burst(view.x, view.y - 20, [color, 0x9aa1b0], 6, 'softDot');
+      view.die(() => this.config.fx.puff(view.x, view.y, 0x5a5f6e, 1.2));
+      return;
+    }
+    this.config.fx.burst(view.x, view.y - 20, [color, 0xffffff], 5, 'softDot');
+    view.die(() => this.config.fx.puff(view.x, view.y, 0xd8d2c4));
+  }
+
   private handle(event: SimEvent): void {
     switch (event.type) {
       case 'attack': {
-        const attacker = this.views.get(event.attackerId);
-        const target = this.views.get(event.targetId);
-        attacker?.attack();
-        if (!attacker || !target || !event.ranged) break;
-        const tint = this.config.teamColors[attacker.team];
-        this.config.fx.projectile({ x: attacker.x, y: attacker.y - 36 }, { x: target.x, y: target.y - 24 }, tint, () => {
-          if (target.active) this.config.fx.hit(target.x, target.y - 24, tint);
-        });
+        this.showAttack(event.attackerId, event.targetId, event.ranged);
         break;
       }
       case 'damage': {
         const view = this.get(event.unitId);
         if (!view) break;
         view.hit(event.hpRatio);
+        if (view.isStructure) this.hitAt.set(event.unitId, this.scene.time.now);
         if (view.isStructure) this.config.fx.debris(view.bodyCenter.x, view.bodyCenter.y, 3);
         else this.config.fx.hit(view.x, view.y - 24, 0xffffff);
         break;
@@ -374,8 +417,10 @@ export class Army {
       case 'repair': {
         const structure = this.structures.get(event.structureId);
         if (!structure) break;
-        this.views.get(event.unitId)?.attack();
+        this.views.get(event.unitId)?.attack(1);
         const { x, y } = structure.bodyCenter;
+        if (event.done) this.repairingAt.delete(event.structureId);
+        else this.repairingAt.set(event.structureId, this.scene.time.now);
         if (!event.done) {
           this.config.fx.heal(x + (Math.random() - 0.5) * 30, y);
           break;
@@ -400,9 +445,7 @@ export class Army {
         const view = this.views.get(event.unitId);
         if (!view) break;
         this.views.delete(event.unitId);
-        this.config.fx.puff(view.x, view.y, 0xd8d2c4);
-        this.config.fx.burst(view.x, view.y - 20, [this.config.teamColors[view.team], 0xffffff, 0x9aa1b0], 8, 'softDot');
-        view.die(() => undefined);
+        this.showDeath(view);
         this.config.onDeath({ id: event.unitId, team: event.team, structure: false, killerTeam, at: { x: view.x, y: view.y }, temporary: this.temporary.delete(event.unitId) });
         break;
       }

@@ -1,7 +1,7 @@
 import { factionLooks, ink, skinTones, type FactionLook } from './factionLooks';
 import { PixelCanvas, shade, type Rgb } from './pixelCanvas';
 
-export const unitFrameNames = ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'attack0', 'attack1'] as const;
+export const unitFrameNames = ['idle0', 'idle1', 'walk0', 'walk1', 'walk2', 'walk3', 'attack0', 'attack1', 'attack2'] as const;
 export type UnitFrameName = (typeof unitFrameNames)[number];
 
 export const personFrame = { width: 24, height: 26 };
@@ -29,9 +29,10 @@ const poses: Record<UnitFrameName, Pose> = {
   walk3: { bob: 1, legs: [0, 0], arm: 'down', wave: 1 },
   attack0: { bob: 0, legs: [0, 0], arm: 'up', wave: 0 },
   attack1: { bob: 1, legs: [1, -1], arm: 'forward', wave: 1 },
+  attack2: { bob: 0, legs: [1, 0], arm: 'forward', wave: 0 },
 };
 
-/** Tira horizontal con los 8 frames de una persona (militante, agitador...). */
+/** Tira horizontal con los frames de una persona (militante, agitador...). */
 export function drawPersonStrip(factionId: keyof typeof factionLooks, role: 'melee' | 'ranged', palette: UnitPalette): PixelCanvas {
   const look = factionLooks[factionId];
   const strip = new PixelCanvas(personFrame.width * unitFrameNames.length, personFrame.height);
@@ -172,7 +173,7 @@ function drawMegaphone(pc: PixelCanvas, x: number, y: number, active: boolean): 
   if (active) pc.set(x + 5, y - 1, 0xf6c445).set(x + 5, y + 3, 0xf6c445).set(x + 6, y + 1, 0xf6c445);
 }
 
-/** Tira de 8 frames de un vehículo: ruedas que giran, rebote y disparo. */
+/** Tira de frames de un vehículo: ruedas que giran, rebote y disparo. */
 export function drawVehicleStrip(factionId: keyof typeof factionLooks, palette: UnitPalette): PixelCanvas {
   const look = factionLooks[factionId];
   const strip = new PixelCanvas(vehicleFrame.width * unitFrameNames.length, vehicleFrame.height);
@@ -180,7 +181,8 @@ export function drawVehicleStrip(factionId: keyof typeof factionLooks, palette: 
     const frame = new PixelCanvas(vehicleFrame.width, vehicleFrame.height);
     const pose = poses[name];
     const spin = name.startsWith('walk') ? Number(name.at(-1)) : 0;
-    drawVehicle(frame, look.vehicle, palette, name.startsWith('idle') ? pose.bob : spin % 2, spin, name === 'attack1');
+    const bob = name.startsWith('idle') ? pose.bob : name === 'attack2' ? 1 : spin % 2;
+    drawVehicle(frame, look.vehicle, palette, bob, spin, name === 'attack1');
     frame.outline(ink);
     strip.stamp(frame, i * vehicleFrame.width, 0);
   });
