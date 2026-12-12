@@ -915,3 +915,30 @@ test.describe('menú de inicio a pantalla completa', () => {
     expect(errors).toEqual([]);
   });
 });
+
+/** Recolectables: una tropa a pie lo levanta, vuelve sola a la base y al llegar suma Influencia. */
+test.describe('Recolectables', () => {
+  test('el maletín se lleva a la base y paga', async ({ page }, testInfo) => {
+    test.setTimeout(90_000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    type Tia = {
+      relic(kind: string): boolean;
+      relics(): { onMap: number; carried: number; delivered: { player: number } };
+      getState(): { influence: number; minimap: { relics: unknown[] } };
+    };
+    const relics = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.relics());
+    await page.waitForTimeout(800);
+    expect(await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.relic('maletin'))).toBe(true);
+    await expect(page.locator('#hud')).toContainText('Maletín con sobornos');
+    await testInfo.attach(`recolectable-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    // La tropa ya estaba parada encima: lo levanta, vuelve a la base y lo entrega.
+    await expect.poll(async () => (await relics()).delivered.player, { timeout: 30_000 }).toBe(1);
+    expect((await relics()).onMap).toBe(0);
+    expect(await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState().influence)).toBeGreaterThanOrEqual(300);
+    expect(errors).toEqual([]);
+  });
+});

@@ -168,6 +168,29 @@ export class Army {
     ids.slice(0, 14).forEach((id, i) => this.scene.time.delayedCall(i * 35, () => this.views.get(id)?.showBuff(up, up ? 0x7dff8a : 0xc59bff)));
   }
 
+  /** Buff o debuff a unas unidades sueltas (sin flechitas). */
+  buffUnits(ids: string[], stat: BuffStat, mult: number, seconds: number, source: string): void {
+    this.sim.buff(ids, stat, mult, seconds, source);
+  }
+
+  clearBuff(id: string, source: string): void {
+    this.sim.clearMod(id, source);
+  }
+
+  /** Cura a todas las tropas de un bando una fracción de su vida, con destellos verdes. */
+  healTeam(team: Team, fraction: number): void {
+    const troops = this.sim.all().filter((unit) => unit.team === team && !unit.isStatic && unit.hp > 0);
+    troops.forEach((unit) => this.sim.restore(unit.id, unit.maxHp * fraction));
+    troops.slice(0, 14).forEach((unit, i) =>
+      this.scene.time.delayedCall(i * 35, () => {
+        const view = this.views.get(unit.id);
+        if (view) this.config.fx.heal(view.x, view.y - 30);
+      }),
+    );
+    const first = troops[0] && this.views.get(troops[0].id);
+    if (first) this.cue('heal', first.x, first.y);
+  }
+
   /** Daño en área de un bando (artillería, habilidades). */
   damageArea(byTeam: Team, center: GridPoint, radius: number, amount: number): void {
     this.sim.damageArea(byTeam, center, radius, amount).forEach((event) => this.handle(event));

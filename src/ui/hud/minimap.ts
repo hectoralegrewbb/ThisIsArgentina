@@ -83,6 +83,23 @@ export function createMinimap(ctx: HudContext): HudComponent {
       context.fill();
     }
 
+    // Recolectables: rombo dorado (con borde blanco si alguien lo lleva).
+    for (const relic of snapshot.relics ?? []) {
+      const p = at(relic.u, relic.v);
+      const r = w * 0.038;
+      context.beginPath();
+      context.moveTo(p.x, p.y - r);
+      context.lineTo(p.x + r, p.y);
+      context.lineTo(p.x, p.y + r);
+      context.lineTo(p.x - r, p.y);
+      context.closePath();
+      context.fillStyle = '#f6c445';
+      context.fill();
+      context.lineWidth = w * 0.012;
+      context.strokeStyle = relic.carried ? '#ffffff' : '#0c1220';
+      context.stroke();
+    }
+
     const still = ctx.store.getState().preferences.reducedMotion;
     const pulse = still ? 0.4 : (performance.now() % 700) / 700;
     for (const ping of snapshot.pings) {

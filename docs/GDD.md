@@ -165,3 +165,23 @@ Los vehículos se sentían imposibles de frenar. Ahora pegan más fuerte por dis
 - Como todos los vehículos cambian igual, la eficiencia (DPS × HP) / (Costo^0,7 × Tiempo^0,3) baja 13% para el rol entero y la relación entre ellos no cambia (siguen entre 0,6 y 1,5 del promedio del rol).
 - La vida no cambia: el tanque sigue siendo el que aguanta, pero ya no gana solo una pelea pareja contra cuerpo a cuerpo, que le hace +30% por el triángulo de roles.
 
+
+### 6.7 Mapas un 20% más grandes
+
+- Los seis mapas pasan de 24×24 a 29×29 casillas. Se siguen escribiendo en 24×24 y el juego los agranda al cargarlos: calles, plazas, manzanas, puntos y bases van a su lugar proporcional, con el mismo redondeo en filas y columnas para que el mapa siga siendo espejo sobre la diagonal.
+- El espacio extra queda entre las bases y el objetivo, que es donde aparecen los recolectables. Las partidas siguen en la franja de 8 a 15 minutos; si se alargan de más, el próximo ajuste es bajar la escala a 1,15.
+
+### 6.8 Recolectables (al estilo de las reliquias)
+
+En el medio del mapa aparecen cosas que cualquier bando quiere llevarse a su base. Una tropa **a pie** (cuerpo a cuerpo o distancia; los vehículos no) lo levanta al pasar por encima y vuelve sola a su base caminando 20% más lento. Si la voltean en el camino, queda tirado y lo levanta el primero que llegue. Al entrar en su base se entrega y paga.
+
+| Recolectable | Qué da al llegar a la base |
+|---|---|
+| 🌭 Puesto de choripanes | +100 de Influencia y todas tus tropas recuperan 40% de vida |
+| 💼 Maletín con sobornos | +300 de Influencia en el acto |
+| 👴 Plata de los jubilados | +150 de Influencia y producís 30% más rápido por 60 s |
+| 📰 Periodistas ensobrados | +100 de Influencia y tus tropas pegan 15% más por 45 s |
+
+- **Cuándo y dónde:** el primero aparece a los 40 s y después uno cada 45 s, con dos como máximo en el mapa (tirados o en viaje). Salen en casillas libres casi a la misma distancia de las dos bases y a 7 o más de cada una, así nadie arranca con ventaja. Nunca salen dos iguales seguidos.
+- **La IA** manda a su tropa a pie más cercana (hasta 14 casillas) a buscar cada uno, y quien lo levanta vuelve a su base. Se puede cortarle el paso y quedárselo.
+- **Cómo se ve:** cada uno tiene su ícono pixel art que flota con un brillo dorado y sombra; cuando alguien lo lleva, viaja sobre su cabeza. En el minimapa es un rombo dorado (con borde blanco si va cargado). Aparecer, levantarlo y entregarlo avisan con un cartel, vibración y sonido; al entregarlo saltan chispas en la base y sube la Influencia.
