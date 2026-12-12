@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { Footprint, MapLayout } from '../maps/layout';
-import type { MapDef } from '../maps/types';
+import type { MapDef, PropKind } from '../maps/types';
 import { gridToWorld } from './isoMath';
 import { drawBlockArt } from './pixel/cityArt';
 import { drawObjectiveArt } from './pixel/landmarkArt';
@@ -26,8 +26,16 @@ const sizeOf = (art: IsoArt): { anchor: { x: number; y: number }; width: number;
   height: art.canvas.height,
 });
 
+/** Un prop ya puesto en el mundo, para darle vida (viento, roturas). */
+export interface PlacedProp {
+  kind: PropKind;
+  col: number;
+  row: number;
+  image: Phaser.GameObjects.Image;
+}
+
 /** Arma el mundo visual: suelo, objetivo, manzanas, cobertura y props. Los edificios con vida son StructureView. */
-export function buildWorld(scene: Phaser.Scene, map: MapDef, layout: MapLayout): void {
+export function buildWorld(scene: Phaser.Scene, map: MapDef, layout: MapLayout): PlacedProp[] {
   const ground = drawGroundArt(map);
   registerCanvas(scene, `ground:${map.id}`, ground.canvas);
   scene.add
@@ -53,13 +61,13 @@ export function buildWorld(scene: Phaser.Scene, map: MapDef, layout: MapLayout):
     placeIsoArt(scene, key, sizeOf(art), block);
   });
 
-  for (const prop of map.decorativeProps) {
+  return map.decorativeProps.map((prop) => {
     const p = gridToWorld(prop.col + 0.5, prop.row + 0.5);
     const key = textureKeys.prop(prop.kind);
     const art = anchoredSize(scene, key);
-    scene.add.image(p.x, p.y, key).setOrigin(art.anchor.x / art.width, art.anchor.y / art.height).setScale(pixelScale).setDepth(p.y);
-  }
-
+    const image = scene.add.image(p.x, p.y, key).setOrigin(art.anchor.x / art.width, art.anchor.y / art.height).setScale(pixelScale).setDepth(p.y);
+    return { kind: prop.kind, col: prop.col, row: prop.row, image };
+  });
 }
 
 /** Tamaño y ancla que BootScene guardó en la textura. */
