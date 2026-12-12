@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { spatialize } from '../audio/mixing';
+import type { SoundEngine } from '../audio/soundEngine';
 import type { GameActions } from '../core/actions';
 import type { EventBus, GameEvents } from '../core/events';
 import { isPlaying, type GameState, type Team } from '../core/gameState';
@@ -13,9 +15,10 @@ import { MatchDirector } from '../match/matchDirector';
 import { footprintAt, placementProblem, problemText, validCells } from '../match/placement';
 import type { CombatRole } from '../units/battleSim';
 import type { OrderKind } from '../units/orders';
-import { Army, type ArmyDeath } from '../world/army';
+import { Army, type ArmyDeath, type WorldCue } from '../world/army';
 import { CameraController } from '../world/cameraController';
 import type { WorldEntity } from '../world/entity';
+import { HitStop, hitStopMs } from '../world/hitStop';
 import { gridToWorld, mapWorldBounds, worldToGrid } from '../world/isoMath';
 import { PlacementGhost } from '../world/placementGhost';
 import { SelectionInput, type SelectionIntents } from '../world/selectionInput';
@@ -28,6 +31,8 @@ export interface BattleServices {
   store: Store<GameState>;
   actions: GameActions;
   events: EventBus<GameEvents>;
+  /** Sin sonido (tests o navegador sin Web Audio) el mundo sigue igual. */
+  sound?: Pick<SoundEngine, 'play'>;
   /** Ganchito para depurar y para el E2E (terminar la partida al instante). */
   registerDebug?(api: BattleDebug): void;
 }
@@ -87,6 +92,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     return { player: getFaction(state.factionId), enemy: getFaction(state.enemyFactionId) };
   }
 
+  private readonly hitStop = new HitStop();
+
   private reducedMotion = (): boolean => this.services.store.getState().preferences.reducedMotion;
 
   create(): void {
@@ -103,6 +110,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.ghost = null;
     this.placingSpot = null;
     this.teamColors = { player: hexToNumber(factions.player.palette.primary), enemy: hexToNumber(factions.enemy.palette.primary) };
+    this.tweens.timeScale = 1;
     this.cameras.main.setBackgroundColor('#1a1c2c');
     this.cameras.main.setRoundPixels(true);
     this.fx = new WorldFx(this, this.reducedMotion);
@@ -121,6 +129,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       onRepaired: (_id, team) => {
         if (team === 'player') this.services.actions.alert('Edificio reparado', 'good');
       },
+      onCue: (cue, x, y) => this.onWorldCue(cue, x, y),
     });
     this.director = new MatchDirector({
       scene: this,
@@ -176,7 +185,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   update(_time: number, delta: number): void {
     this.cameraController.update(delta);
     // Con la partida cerrada el mundo queda congelado detrás de la pantalla final.
-    if (!isPlaying(this.services.store.getState())) return;
+    const frozen = this.updateHitStop();
+    if (!isPlaying(this.services.store.getState()) || frozen) return;
     this.army.update(delta);
     this.director.update(delta);
     this.sinceSync += delta;
@@ -185,6 +195,26 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       this.pushSelection('silent');
       this.pushMinimap();
     }
+  }
+
+  // ── Sonido del mundo y pausa de impacto ─────────────────────────────
+
+  private onWorldCue(cue: WorldCue, x: number, y: number): void {
+    const { pan, gain } = spatialize({ x, y }, this.cameras.main.worldView);
+    this.services.sound?.play(cue, { pan, gain });
+    if (cue === 'vehicleDeath' || cue === 'collapse') this.freeze(hitStopMs[cue]);
+  }
+
+  private freeze(durationMs: number): void {
+    if (this.reducedMotion()) return;
+    if (this.hitStop.trigger(this.time.now, durationMs)) this.tweens.timeScale = 0;
+  }
+
+  /** true mientras el mundo está congelado por un impacto fuerte. */
+  private updateHitStop(): boolean {
+    if (this.hitStop.isFrozen(this.time.now)) return true;
+    if (this.tweens.timeScale === 0) this.tweens.timeScale = 1;
+    return false;
   }
 
   // ── SelectionIntents ────────────────────────────────────────────────
@@ -416,6 +446,9 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         actions.notify(`Grupo ${slot}: ${own.length} ${own.length === 1 ? 'unidad' : 'unidades'}`);
       }),
       events.on('groupRecall', ({ slot }) => this.recallGroup(slot)),
+      events.on('abilityCast', ({ slot }) => {
+        if (slot === 2) this.freeze(hitStopMs.ultimate);
+      }),
       events.on('levelUp', () => {
         this.fx.confetti();
         this.fx.flash(0xffffff);

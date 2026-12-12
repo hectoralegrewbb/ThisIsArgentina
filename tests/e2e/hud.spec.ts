@@ -364,6 +364,15 @@ test.describe('HUD responsive', () => {
         .map(({ label, rect }) => `${label}: ${Math.round(rect.left)},${Math.round(rect.top)} ${Math.round(rect.width)}x${Math.round(rect.height)}`),
     );
     expect(problems).toEqual([]);
+    // Volumen: las dos barras están a mano y guardan el valor al moverlas.
+    type TiaPrefs = { getState(): { preferences: { musicVolume: number; sfxVolume: number } } };
+    const prefs = () => page.evaluate(() => (window as unknown as { __tia: TiaPrefs }).__tia.getState().preferences);
+    const music = menu.locator('.pauseVolume--musicVolume input');
+    await expect(menu.locator('.pauseVolume--sfxVolume input')).toBeVisible();
+    await expect(music).toBeVisible();
+    await music.fill('20');
+    await expect.poll(async () => (await prefs()).musicVolume).toBe(0.2);
+    await expect(menu.locator('.pauseVolume--musicVolume .pauseVolume__value')).toHaveText('20%');
     await testInfo.attach(`pause-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     await menu.locator('.pauseOption--resume').click();
     await expect(menu).toBeHidden();

@@ -1,3 +1,4 @@
+import type { VolumeChannel } from '../../core/preferences';
 import { attachRipple, h, replayClass } from '../dom';
 import { pixelIcon, type PixelIcon } from '../pixelIcons';
 import type { HudComponent, HudContext } from './context';
@@ -28,7 +29,7 @@ const helpList = (rows: Array<[string, string]>, modifier: string): HTMLElement 
 
 /**
  * Menú de pausa: el mundo queda congelado detrás. Continuar es el botón grande; reiniciar,
- * cambiar de facción, la vibración y un repaso de controles quedan a mano.
+ * cambiar de facción, el volumen, la vibración y un repaso de controles quedan a mano.
  */
 export function createPauseMenu(ctx: HudContext): HudComponent {
   const option = (icon: PixelIcon, label: string, modifier: string, onPress: () => void): HTMLButtonElement => {
@@ -49,6 +50,27 @@ export function createPauseMenu(ctx: HudContext): HudComponent {
   const setup = option('flag', 'Elegir facción', 'setup', () => ctx.actions.openSetup());
   const vibration = option('vibrate', 'Vibración', 'vibration', () => ctx.actions.setHapticsEnabled(!ctx.store.getState().preferences.haptics));
 
+  const volume = (channel: VolumeChannel, label: string): { el: HTMLElement; sync: () => void } => {
+    const input = h('input', { class: 'pauseVolume__range', type: 'range', min: '0', max: '100', step: '5', 'aria-label': `Volumen de ${label.toLowerCase()}` });
+    const value = h('span', { class: 'pauseVolume__value' });
+    const sync = (): void => {
+      const percent = Math.round(ctx.store.getState().preferences[channel] * 100);
+      input.value = String(percent);
+      value.textContent = percent ? `${percent}%` : 'muda';
+      input.style.setProperty('--fill', `${percent}%`);
+    };
+    input.addEventListener('input', () => ctx.actions.setVolume(channel, Number(input.value) / 100));
+    input.addEventListener('change', () => ctx.actions.setVolume(channel, Number(input.value) / 100, true));
+    const el = h('label', { class: `pauseVolume pauseVolume--${channel}` }, [
+      h('span', { class: 'pauseVolume__head' }, [h('span', { text: label }), value]),
+      input,
+    ]);
+    sync();
+    return { el, sync };
+  };
+  const sfxVolume = volume('sfxVolume', 'Efectos');
+  const musicVolume = volume('musicVolume', 'Música');
+
   const help = h('details', { class: 'pauseMenu__help' }, [
     h('summary', { text: 'Cómo se juega' }),
     helpList(touchHelp, 'touch'),
@@ -62,6 +84,7 @@ export function createPauseMenu(ctx: HudContext): HudComponent {
     ]),
     resume,
     h('div', { class: 'pauseMenu__row' }, [restart, setup]),
+    h('div', { class: 'pauseMenu__row pauseMenu__volumes' }, [sfxVolume.el, musicVolume.el]),
     vibration,
     help,
   ]);
@@ -84,6 +107,8 @@ export function createPauseMenu(ctx: HudContext): HudComponent {
       (s) => s.preferences.haptics,
       (on) => vibration.setAttribute('aria-pressed', String(on)),
     ),
+    ctx.store.select((s) => s.preferences.sfxVolume, sfxVolume.sync),
+    ctx.store.select((s) => s.preferences.musicVolume, musicVolume.sync),
   ];
   vibration.setAttribute('aria-pressed', String(ctx.store.getState().preferences.haptics));
 

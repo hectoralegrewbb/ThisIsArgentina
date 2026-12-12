@@ -20,7 +20,7 @@ beforeAll(() => {
 });
 
 const mount = () => {
-  const store = createStore(createInitialState('peronismo', { haptics: true, reducedMotion: true }));
+  const store = createStore(createInitialState('peronismo', { haptics: true, reducedMotion: true, sfxVolume: 0.8, musicVolume: 0.5 }));
   const events = createGameEvents();
   const actions = new GameActions(store, events, createHaptics({ vibrate: vi.fn(() => true) }));
   const root = document.createElement('div');
