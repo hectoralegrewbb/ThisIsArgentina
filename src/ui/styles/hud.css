@@ -16,6 +16,21 @@
   transition: opacity 500ms var(--easeOut), transform 500ms var(--easeOut);
 }
 
+/*
+ * En celular y tablet táctil el HUD se dibuja un 6% más chico para dejar más mapa.
+ * Los botones conservan 44 px reales de toque: --touch y el mínimo compensan el zoom.
+ */
+body[data-input='touch'] .hud {
+  --hudZoom: 0.94;
+  --touch: calc(44px / var(--hudZoom));
+  zoom: var(--hudZoom);
+}
+
+body[data-input='touch'] .hud button {
+  min-width: var(--touch);
+  min-height: var(--touch);
+}
+
 body.is-playing .hud {
   opacity: 1;
   transform: none;
