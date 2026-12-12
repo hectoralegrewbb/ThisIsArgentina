@@ -7,6 +7,7 @@ import './ui/styles/hudAnimations.css';
 import './ui/styles/pixelTheme.css';
 import './ui/styles/match.css';
 import './ui/styles/picker.css';
+import './ui/styles/shop.css';
 import Phaser from 'phaser';
 import { GameActions } from './core/actions';
 import { createGameEvents } from './core/events';
@@ -73,7 +74,11 @@ async function start(): Promise<void> {
   document.body.classList.add('is-playing');
 }
 
-// Ganchito para depurar y para los tests E2E: leer el estado y cerrar la partida al instante.
-(window as unknown as { __tia: unknown }).__tia = { getState: store.getState, finish: (phase: 'won' | 'lost') => debug.finish(phase) };
+// Ganchito para depurar y para los tests E2E: leer el estado, dar Influencia y cerrar la partida al instante.
+(window as unknown as { __tia: unknown }).__tia = {
+  getState: store.getState,
+  gain: (amount: number) => actions.gainResources(amount),
+  finish: (phase: 'won' | 'lost') => debug.finish(phase),
+};
 
 void start();

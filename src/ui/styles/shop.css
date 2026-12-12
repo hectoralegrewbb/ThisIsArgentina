@@ -1,0 +1,332 @@
+/* Tienda de mejoras: hoja abajo en móvil, tarjeta flotante desde md. Va después de match.css. */
+
+/* ---------- Botón en las acciones ---------- */
+.action--shop .action__icon {
+  color: var(--gold);
+}
+
+.action--shop[aria-expanded='true'] {
+  filter: brightness(1.2);
+}
+
+.action__badge--shop {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 18px;
+  padding: 0 4px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 0.7rem;
+  line-height: 18px;
+  text-align: center;
+  animation: shopGlow 1.6s steps(4) infinite;
+}
+
+.action__badge--shop[hidden] {
+  display: none;
+}
+
+/* xs: cuatro acciones al lado del joystick en 360 px */
+body[data-bp='xs'] .hud__actions {
+  gap: 6px;
+}
+
+body[data-bp='xs'] .action {
+  min-width: 48px;
+  padding: 0 10px;
+}
+
+/* ---------- Panel ---------- */
+.shop {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.shop[hidden] {
+  display: none;
+}
+
+.shop__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 10, 20, 0.45);
+  pointer-events: auto;
+}
+
+.shop__card {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-height: min(78dvh, 640px);
+  padding: 14px max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: linear-gradient(180deg, var(--panelTop) 0 50%, var(--panelBottom) 50% 100%);
+  box-shadow: var(--pixelFrame), var(--pixelBevel), var(--pixelDrop);
+  pointer-events: auto;
+}
+
+.shop__card.is-entering {
+  animation: sheetUp 300ms var(--easeOutBack);
+}
+
+body[data-bp='md'] .shop,
+body[data-bp='lg'] .shop,
+body[data-bp='xl'] .shop {
+  align-items: center;
+  padding: var(--edge);
+}
+
+body[data-bp='md'] .shop__card,
+body[data-bp='lg'] .shop__card,
+body[data-bp='xl'] .shop__card {
+  width: min(100%, 600px);
+  padding: 18px;
+}
+
+body[data-bp='md'] .shop__card.is-entering,
+body[data-bp='lg'] .shop__card.is-entering,
+body[data-bp='xl'] .shop__card.is-entering {
+  animation: trayIn 280ms var(--easeOutBack);
+}
+
+.shop__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.shop__badge {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--gold);
+  font-size: 1.4rem;
+}
+
+.shop__title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--textLg);
+  text-shadow: 0 var(--px) 0 var(--frame);
+}
+
+.shop__wallet {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--celesteSoft);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.shop__close {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  background: rgba(0, 0, 0, 0.3);
+  color: var(--text);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.shop__hint {
+  margin: 0;
+  color: var(--textDim);
+  font-size: var(--textXs);
+}
+
+.shop__list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+body[data-bp='md'] .shop__list,
+body[data-bp='lg'] .shop__list,
+body[data-bp='xl'] .shop__list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* ---------- Cada mejora ---------- */
+.shopItem {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 8px 12px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 var(--px) rgba(255, 255, 255, 0.08);
+  color: var(--text);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  overflow: visible;
+  transition: transform 80ms steps(2), filter var(--fast), background var(--fast);
+}
+
+.shopItem:active {
+  transform: translateY(var(--px));
+}
+
+.shopItem[data-status='available'] {
+  background: color-mix(in srgb, var(--faction) 22%, transparent);
+  box-shadow: inset 0 0 0 var(--px) color-mix(in srgb, var(--gold) 70%, transparent);
+}
+
+.shopItem[data-status='poor'] .shopItem__cost {
+  color: var(--danger);
+}
+
+.shopItem[data-status='locked'],
+.shopItem[data-status='maxed'] {
+  filter: grayscale(0.6) brightness(0.85);
+}
+
+.shopItem[data-status='maxed'] .shopItem__cost {
+  color: var(--gold);
+}
+
+.shopItem:focus-visible,
+.shop__close:focus-visible {
+  outline: var(--px) solid var(--sol);
+  outline-offset: var(--px);
+}
+
+body[data-input='pointer'] .shopItem[data-status='available']:hover {
+  filter: brightness(1.15);
+}
+
+.shopItem__icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: rgba(0, 0, 0, 0.3);
+  font-size: 1.4rem;
+}
+
+.shopItem__body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.shopItem__name {
+  font-weight: 700;
+  font-size: var(--textMd);
+}
+
+.shopItem__tier {
+  color: var(--gold);
+}
+
+.shopItem__desc {
+  color: var(--textDim);
+  font-size: var(--textXs);
+  line-height: 1.25;
+}
+
+.shopItem__pips {
+  display: flex;
+  gap: 4px;
+}
+
+.shopItem__pip {
+  width: 10px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.shopItem__pip.is-owned {
+  background: var(--gold);
+  box-shadow: 0 0 6px rgba(255, 215, 106, 0.6);
+}
+
+.shopItem__cost {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: rgba(0, 0, 0, 0.32);
+  font-size: var(--textSm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.shopItem[data-status='locked'] .shopItem__coin,
+.shopItem[data-status='maxed'] .shopItem__coin {
+  display: none;
+}
+
+.shopItem.is-bought {
+  animation: shopBought 420ms var(--easeOutBack);
+}
+
+.shopItem.is-denied {
+  animation: shake 320ms ease;
+}
+
+.shopSpark {
+  position: absolute;
+  top: 50%;
+  left: 32px;
+  width: 6px;
+  height: 6px;
+  background: var(--gold);
+  box-shadow: 0 0 0 2px var(--frame);
+  pointer-events: none;
+  animation: shopSpark 560ms steps(6) forwards;
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+@keyframes shopBought {
+  40% {
+    transform: scale(1.05);
+    filter: brightness(1.5);
+  }
+}
+
+@keyframes shopSpark {
+  to {
+    transform: translate(var(--dx), var(--dy)) scale(0.4);
+    opacity: 0;
+  }
+}
+
+@keyframes shopGlow {
+  50% {
+    filter: brightness(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shop__card.is-entering,
+  .shopItem.is-bought,
+  .action__badge--shop,
+  .shopSpark {
+    animation: none;
+  }
+}

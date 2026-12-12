@@ -20,7 +20,7 @@ function pressFeedback(key: string): void {
  * Atajos de PC estilo RTS:
  * Q/W/E habilidades · U/I/O producir · C construir · M A D G P B S órdenes · Ctrl o Shift + 1..9 arma grupo,
  * 1..9 lo llama (dos veces centra) · Ctrl+A todo el ejército · Esc cancela o suelta
- * · Espacio centra · H oculta el HUD · flechas mueven la cámara (las maneja Phaser).
+ * · T abre la tienda de mejoras · Espacio centra · H oculta el HUD · flechas mueven la cámara (las maneja Phaser).
  */
 export function bindKeyboard(actions: GameActions, store: Store<GameState>): () => void {
   const onKey = (event: KeyboardEvent): void => {
@@ -78,8 +78,13 @@ export function bindKeyboard(actions: GameActions, store: Store<GameState>): () 
       case 'h':
         actions.toggleHud();
         break;
+      case 't':
+        pressFeedback('T');
+        actions.toggleShop();
+        break;
       case 'escape':
-        if (store.getState().pendingOrder) actions.cancelOrder();
+        if (store.getState().shopOpen) actions.toggleShop(false);
+        else if (store.getState().pendingOrder) actions.cancelOrder();
         else actions.deselect();
         break;
       default:

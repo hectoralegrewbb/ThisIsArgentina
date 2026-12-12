@@ -1,4 +1,5 @@
 import type { Difficulty } from '../match/rules';
+import type { UpgradeId } from '../match/shop';
 import type { CombatRole } from '../units/battleSim';
 import type { OrderKind } from '../units/orders';
 import type { EndPhase, MatchReason, Team } from './gameState';
@@ -30,6 +31,8 @@ export interface GameEvents {
   pointChanged: { name: string; team: Team | null; previous: Team | null };
   matchEnded: { phase: EndPhase; reason: MatchReason };
   rematch: { difficulty: Difficulty };
+  /** Se compró un nivel de mejora en la tienda. */
+  upgradeBought: { id: UpgradeId; tier: number };
 }
 
 type Handler<P> = (payload: P) => void;

@@ -97,6 +97,8 @@ export class BattleSim {
   private time = 0;
   /** Foto liviana de todos para las pasivas, se arma una vez por step. */
   private traitFrame: TraitUnit[] = [];
+  /** Mejoras de la tienda: multiplicadores permanentes por bando. */
+  private readonly teamBonus: Record<Team, Record<BuffStat, number>> = { player: { dmg: 1, taken: 1, speed: 1 }, enemy: { dmg: 1, taken: 1, speed: 1 } };
 
   constructor(
     private readonly nav: NavGrid,
@@ -247,6 +249,11 @@ export class BattleSim {
     if (!unit) return;
     unit.team = team;
     unit.targetId = null;
+  }
+
+  /** Tienda: fija los multiplicadores permanentes de un bando. */
+  setTeamBonus(team: Team, bonus: Record<BuffStat, number>): void {
+    this.teamBonus[team] = { ...bonus };
   }
 
   /** Mejora de nivel: sube vida y daño de un tipo de unidad (las vivas también). */
@@ -434,7 +441,7 @@ export class BattleSim {
   }
 
   private statMult(unit: SimUnit, stat: BuffStat): number {
-    return modProduct(unit.mods, stat, this.time) * passiveMult(this.traitView(unit), stat, this.traitFrame);
+    return this.teamBonus[unit.team][stat] * modProduct(unit.mods, stat, this.time) * passiveMult(this.traitView(unit), stat, this.traitFrame);
   }
 
   private takenMult(unit: SimUnit): number {

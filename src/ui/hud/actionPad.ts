@@ -1,4 +1,5 @@
 import { priceOf, type GameState } from '../../core/gameState';
+import { offerFor, upgrades } from '../../match/shop';
 import type { CombatRole } from '../../units/battleSim';
 import type { UnitDef } from '../../units/types';
 import { attachRipple, h, replayClass } from '../dom';
@@ -76,9 +77,12 @@ export function createActionPad(ctx: HudContext): HudComponent {
     });
     return button;
   };
+  const shop = plain('star', 'Mejoras', 'T', () => ctx.actions.toggleShop(), 'action--shop');
+  const shopBadge = h('span', { class: 'action__badge action__badge--shop', 'aria-hidden': 'true', hidden: true });
+  shop.append(shopBadge);
   const all = plain('all', 'Todos', 'Ctrl+A', () => ctx.actions.selectAllArmy(), 'action--all');
   const center = plain('center', 'Centrar', 'Espacio', () => ctx.actions.centerCamera());
-  const el = h('section', { class: 'hud__actions actionPad', 'aria-label': 'Acciones' }, [produce, tray, all, center]);
+  const el = h('section', { class: 'hud__actions actionPad', 'aria-label': 'Acciones' }, [produce, tray, shop, all, center]);
 
   const setOpen = (open: boolean): void => {
     tray.hidden = !open;
@@ -107,6 +111,13 @@ export function createActionPad(ctx: HudContext): HudComponent {
       costText.textContent = String(priceOf(state, option.def.cost));
     });
     produce.classList.toggle('is-paused', state.production.paused);
+    const affordable = upgrades.filter((upgrade) => offerFor(upgrade, state.upgrades, state.level, state.influence).status === 'available').length;
+    if (affordable > Number(shopBadge.dataset.count ?? 0)) replayClass(shopBadge, 'is-bumped');
+    shopBadge.dataset.count = String(affordable);
+    shopBadge.hidden = affordable === 0;
+    shopBadge.textContent = String(affordable);
+    shop.setAttribute('aria-label', affordable ? `Mejoras. ${affordable} para comprar` : 'Mejoras');
+    shop.setAttribute('aria-expanded', String(state.shopOpen));
     const queued = state.production.queue.length;
     queueCount.hidden = queued === 0;
     queueCount.textContent = String(queued);

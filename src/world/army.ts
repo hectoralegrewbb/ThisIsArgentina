@@ -145,6 +145,11 @@ export class Army {
     this.sim.damageArea(byTeam, center, radius, amount).forEach((event) => this.handle(event));
   }
 
+  /** Mejoras de la tienda de un bando (daño, daño recibido y velocidad). */
+  setTeamBonus(team: Team, bonus: Record<BuffStat, number>): void {
+    this.sim.setTeamBonus(team, bonus);
+  }
+
   disableStructure(id: string, seconds: number): void {
     this.sim.disable(id, seconds);
     this.structures.get(id)?.showSabotage(seconds * 1000);

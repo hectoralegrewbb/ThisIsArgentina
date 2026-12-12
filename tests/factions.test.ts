@@ -196,6 +196,8 @@ describe('IA con habilidades', () => {
     objectiveHolder: null,
     abilities: [],
     engaged: 0,
+    upgradesOwned: 0,
+    upgrades: [],
     ...overrides,
   });
   const cast = (ai: EnemyAi, w: AiWorld) => ai.think(w).find((command) => command.type === 'cast');

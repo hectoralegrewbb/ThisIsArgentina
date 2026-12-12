@@ -1,6 +1,7 @@
 import { factions, getFaction, type FactionId } from '../factions';
 import { needsTarget, type OrderKind } from '../units/orders';
 import { matchRules, type Difficulty } from '../match/rules';
+import { offerFor, roman, shopBonuses, upgradeById, type UpgradeId } from '../match/shop';
 import type { CombatRole } from '../units/battleSim';
 import type { EventBus, GameEvents } from './events';
 import {
@@ -151,6 +152,32 @@ export class GameActions {
     this.events.emit('rematch', { difficulty });
   }
 
+  /** Compra el próximo nivel de una mejora de la tienda. */
+  buyUpgrade(id: UpgradeId): boolean {
+    const state = this.store.getState();
+    if (!isPlaying(state)) return false;
+    const offer = offerFor(upgradeById[id], state.upgrades, state.level, state.influence);
+    if (offer.status === 'maxed') {
+      this.deny(`${offer.upgrade.name} ya está al máximo`);
+      return false;
+    }
+    if (offer.status === 'locked') {
+      this.deny(`${offer.upgrade.name} ${roman(offer.tier)} pide N${offer.needsLevel}`);
+      return false;
+    }
+    const patch = applySpend(state, offer.cost);
+    if (!patch) {
+      this.deny(`Necesitás ${offer.cost} de Influencia`);
+      return false;
+    }
+    const upgrades = { ...state.upgrades, [id]: offer.tier };
+    this.store.setState({ ...patch, upgrades, populationCap: shopBonuses(upgrades).populationCap });
+    this.haptics.play('levelUp');
+    this.events.emit('upgradeBought', { id, tier: offer.tier });
+    this.events.emit('alert', { text: `Mejora: ${offer.upgrade.name} ${roman(offer.tier)}`, tone: 'good' });
+    return true;
+  }
+
   /** Vuelve a la pantalla de elección de facción. */
   openSetup(): void {
     this.store.setState((state) => ({ match: { ...state.match, phase: 'setup' } }));
@@ -256,6 +283,15 @@ export class GameActions {
 
   tapFeedback(): void {
     this.haptics.play('tap');
+  }
+
+  /** Abre o cierra la tienda de mejoras (solo durante la partida). */
+  toggleShop(open?: boolean): void {
+    const state = this.store.getState();
+    const next = open ?? !state.shopOpen;
+    if (next === state.shopOpen || (next && !isPlaying(state))) return;
+    this.haptics.play('tap');
+    this.store.setState({ shopOpen: next });
   }
 
   toggleHud(): void {

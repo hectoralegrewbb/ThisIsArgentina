@@ -2,7 +2,7 @@
 
 RTS web ligero por facciones. Tomá la Casa Rosada. Sátira con cariño: ninguna facción tiene toda la razón.
 
-**Estado:** M2 en curso. 1v1 contra la IA en Plaza de Mayo con las **5 facciones** jugables (vos y la IA), cada una con sus pasivas y sus 3 habilidades, producción con Influencia, puntos estratégicos, construcción y destrucción de edificios, mejoras de nivel, victoria y derrota con revancha.
+**Estado:** M2 en curso. 1v1 contra la IA en Plaza de Mayo con las **5 facciones** jugables (vos y la IA), cada una con sus pasivas y sus 3 habilidades, producción con Influencia, puntos estratégicos, construcción y destrucción de edificios, mejoras de nivel, **tienda de mejoras**, victoria y derrota con revancha.
 
 ## Cómo se gana
 
@@ -11,6 +11,19 @@ RTS web ligero por facciones. Tomá la Casa Rosada. Sátira con cariño: ninguna
 - La Influencia entra sola cada segundo, sube con cada punto estratégico tomado y con cada baja rival. Para subir de nivel necesitás la Influencia acumulada y **2 puntos estratégicos**.
 - La IA tiene tres dificultades (Fácil, Normal, Difícil); se elige al empezar y en la pantalla final.
 - **N2** mejora la unidad básica (+25% vida, +20% daño) y **N3** el tanque (+25% vida y daño), también para la IA.
+
+## Tienda de mejoras
+
+Con el botón **Mejoras** (o la tecla T) gastás Influencia en mejoras que duran toda la partida. La IA también compra (más en Difícil, poco en Fácil) y avisa cuando lo hace.
+
+| Mejora | Por nivel | Niveles y precios | Pide |
+| --- | --- | --- | --- |
+| Ataque | +10% de daño | 120 · 240 · 400 | II: N1 · III: N2 |
+| Blindaje | −8% de daño recibido | 120 · 240 · 400 | II: N1 · III: N2 |
+| Recaudación | +2 de Influencia por segundo | 150 · 300 · 450 | II: N1 · III: N2 |
+| Reclutamiento | +20% de velocidad de producción | 150 · 300 | II: N1 |
+| Marcha | +10% de velocidad de tropas | 100 · 220 | II: N1 |
+| Convocatoria | +5 de población máxima | 100 · 200 | II: N1 |
 
 ## Facciones
 
@@ -48,6 +61,7 @@ npm run test:e2e   # Playwright en 360 px (touch) y 1440 px (mouse); necesita `n
 | Habilidades | Q · W · E | Carrusel de habilidades |
 | Producir melee / ranged / tanque | U · I · O | Botón Producir → elegir |
 | Construir estructura | C | Botón Producir → estructura |
+| Tienda de mejoras | T (Esc cierra) | Botón Mejoras |
 | Todo el ejército | Ctrl+A | Botón Todos |
 | Grupos | Ctrl o Shift + 1..9, luego 1..9 | — |
 | Centrar en la base | Espacio | Botón Centrar |
@@ -65,7 +79,7 @@ src/
   abilities/   las 15 habilidades como funciones chicas sobre un host (testeables sin Phaser)
   units/       tipos, stats base por rol, pasivas y simulación de combate
   maps/        definición de mapas (Plaza de Mayo) y layout de bases y slots de construcción
-  match/       reglas de partida: captura, objetivo, cola de producción, IA rival, habilidades en vivo, director
+  match/       reglas de partida: captura, objetivo, cola de producción, tienda, IA rival, habilidades en vivo, director
   world/       render isométrico, cámara RTS, unidades, puntos estratégicos, FX
   scenes/      boot (texturas procedurales) y batalla de prueba
   ui/          HUD en DOM, elección de facción, loader, teclado, estilos
