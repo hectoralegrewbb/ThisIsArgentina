@@ -7,7 +7,7 @@ import { createHaptics } from '../src/core/haptics';
 import { createStore } from '../src/core/store';
 import { getFaction } from '../src/factions';
 
-const prefs = { haptics: true, reducedMotion: false };
+const prefs = { haptics: true, reducedMotion: false, sfxVolume: 0.8, musicVolume: 0.5 };
 const ability = getFaction('peronismo').abilities[0];
 
 describe('estado de juego', () => {

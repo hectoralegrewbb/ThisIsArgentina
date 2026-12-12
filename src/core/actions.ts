@@ -23,7 +23,7 @@ import {
   type Team,
 } from './gameState';
 import type { Haptics } from './haptics';
-import { loadProgress, safeStorage, saveLastSetup, savePreferences, saveProgress } from './preferences';
+import { loadProgress, safeStorage, saveLastSetup, savePreferences, saveProgress, type VolumeChannel } from './preferences';
 import type { Store } from './store';
 
 /** Lo que se elige en la pantalla de facciones (o lo que arma un capítulo de la historia). */
@@ -403,6 +403,15 @@ export class GameActions {
 
   setJoystick(x: number, y: number): void {
     this.store.setState({ joystick: { x, y } });
+  }
+
+  /** Volumen de efectos o música (0..1), se guarda al toque. Con preview suena un toque de muestra. */
+  setVolume(channel: VolumeChannel, value: number, preview = false): void {
+    const clamped = Math.round(Math.max(0, Math.min(1, value)) * 100) / 100;
+    const preferences = { ...this.store.getState().preferences, [channel]: clamped };
+    this.store.setState({ preferences });
+    savePreferences(safeStorage(), preferences);
+    if (preview && channel === 'sfxVolume') this.haptics.play('tap');
   }
 
   setHapticsEnabled(enabled: boolean): void {

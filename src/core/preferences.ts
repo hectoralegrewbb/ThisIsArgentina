@@ -5,7 +5,13 @@ import type { Difficulty } from '../match/rules';
 export interface Preferences {
   haptics: boolean;
   reducedMotion: boolean;
+  /** 0..1 */
+  sfxVolume: number;
+  /** 0..1 */
+  musicVolume: number;
 }
+
+export type VolumeChannel = 'sfxVolume' | 'musicVolume';
 
 const storageKey = 'tia.preferences';
 
@@ -19,7 +25,7 @@ export function safeStorage(): Storage | undefined {
 }
 
 export function loadPreferences(storage: Storage | undefined, prefersReducedMotion: boolean): Preferences {
-  const defaults: Preferences = { haptics: true, reducedMotion: prefersReducedMotion };
+  const defaults: Preferences = { haptics: true, reducedMotion: prefersReducedMotion, sfxVolume: 0.8, musicVolume: 0.5 };
   try {
     const raw = storage?.getItem(storageKey);
     return raw ? { ...defaults, ...(JSON.parse(raw) as Partial<Preferences>) } : defaults;

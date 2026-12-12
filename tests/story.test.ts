@@ -89,7 +89,7 @@ describe('modo historia', () => {
   });
 
   it('arrancar un capítulo fija facción, líder, rival, mapa y dificultad; la revancha lo conserva', () => {
-    const store = createStore(createInitialState('derecha', { haptics: true, reducedMotion: false }, { phase: 'setup' }));
+    const store = createStore(createInitialState('derecha', { haptics: true, reducedMotion: false, sfxVolume: 0.8, musicVolume: 0.5 }, { phase: 'setup' }));
     const events = createGameEvents();
     const actions = new GameActions(store, events, createHaptics({ vibrate: vi.fn(() => true) }), new GameClock(() => 0));
     const requested = vi.fn();

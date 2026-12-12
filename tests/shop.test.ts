@@ -12,7 +12,7 @@ import { difficulties } from '../src/match/rules';
 import { basePopulationCap, noUpgrades, offerFor, shopBonuses, upgradeById } from '../src/match/shop';
 import { BattleSim } from '../src/units/battleSim';
 
-const prefs = { haptics: true, reducedMotion: false };
+const prefs = { haptics: true, reducedMotion: false, sfxVolume: 0.8, musicVolume: 0.5 };
 
 describe('tienda: ofertas y bonus', () => {
   it('ofrece el nivel que sigue según nivel de facción e Influencia', () => {

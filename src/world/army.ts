@@ -31,7 +31,11 @@ export interface ArmyConfig {
   onDeath(death: ArmyDeath): void;
   /** Un edificio quedó como nuevo gracias a una reparación. */
   onRepaired?(id: string, team: Team): void;
+  /** Momento sonoro del mundo (golpe, disparo, caída) en coordenadas de mundo. */
+  onCue?(cue: WorldCue, x: number, y: number): void;
 }
+
+export type WorldCue = 'swing' | 'shot' | 'hit' | 'structureHit' | 'death' | 'vehicleDeath' | 'collapse' | 'heal' | 'repaired' | 'splash';
 
 export interface ArmyDeath {
   id: string;
@@ -363,11 +367,14 @@ export class Army {
       if (!style) {
         const swing = weaponKits[factionId].melee;
         this.scene.time.delayedCall(90, () => target.active && this.weapons.strike(swing, aim, attacker.facing, tint));
+        this.cue('swing', attacker.x, attacker.y);
         return;
       }
       this.weapons.fire(style, attacker.muzzle, aim, tint, () => undefined);
+      this.cue('shot', attacker.x, attacker.y);
       return;
     }
+    if (ranged) this.cue('shot', attacker.x, attacker.y);
     if (ranged) this.weapons.fire(structureShot, { x: attacker.x, y: attacker.bodyCenter.y }, aim, tint, () => undefined);
   }
 
@@ -385,6 +392,10 @@ export class Army {
     view.die(() => this.config.fx.puff(view.x, view.y, 0xd8d2c4));
   }
 
+  private cue(cue: WorldCue, x: number, y: number): void {
+    this.config.onCue?.(cue, x, y);
+  }
+
   private handle(event: SimEvent): void {
     switch (event.type) {
       case 'attack': {
@@ -398,11 +409,13 @@ export class Army {
         if (view.isStructure) this.hitAt.set(event.unitId, this.scene.time.now);
         if (view.isStructure) this.config.fx.debris(view.bodyCenter.x, view.bodyCenter.y, 3);
         else this.config.fx.hit(view.x, view.y - 24, 0xffffff);
+        this.cue(view.isStructure ? 'structureHit' : 'hit', view.x, view.y);
         break;
       }
       case 'splash': {
         const p = gridToWorld(event.at.col, event.at.row);
         this.config.fx.splash(p.x, p.y, event.radius, this.config.teamColors[event.team]);
+        this.cue('splash', p.x, p.y);
         break;
       }
       case 'debuff': {
@@ -414,6 +427,8 @@ export class Army {
           const view = this.views.get(id);
           if (view) this.config.fx.heal(view.x, view.y - 30);
         });
+        const first = this.views.get(event.unitIds[0] ?? '');
+        if (first) this.cue('heal', first.x, first.y);
         break;
       }
       case 'repair': {
@@ -431,6 +446,7 @@ export class Army {
         if (now - (this.repairedAt.get(event.structureId) ?? -Infinity) < 1500) break;
         this.repairedAt.set(event.structureId, now);
         this.config.fx.sparkle(x, y - 20, 0x9fffe0, 1.3);
+        this.cue('repaired', x, y);
         this.config.onRepaired?.(event.structureId, structure.team);
         break;
       }
@@ -441,6 +457,7 @@ export class Army {
           this.structures.delete(event.unitId);
           this.config.fx.collapse(structure.bodyCenter.x, structure.y, this.config.teamColors[structure.team]);
           structure.collapse(() => undefined);
+          this.cue('collapse', structure.x, structure.y);
           this.config.onDeath({ id: event.unitId, team: event.team, structure: true, killerTeam, at: { x: structure.x, y: structure.y }, temporary: false });
           break;
         }
@@ -448,6 +465,7 @@ export class Army {
         if (!view) break;
         this.views.delete(event.unitId);
         this.showDeath(view);
+        this.cue(view.role === 'tank' ? 'vehicleDeath' : 'death', view.x, view.y);
         this.config.onDeath({ id: event.unitId, team: event.team, structure: false, killerTeam, at: { x: view.x, y: view.y }, temporary: this.temporary.delete(event.unitId) });
         break;
       }

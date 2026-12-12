@@ -91,7 +91,7 @@ describe('colocación de edificios', () => {
 
 describe('objetivo guía', () => {
   it('arranca pidiendo tropas y no retrocede a uno ya cumplido', () => {
-    const state = createInitialState('peronismo', { haptics: true, reducedMotion: false } as never);
+    const state = createInitialState('peronismo', { haptics: true, reducedMotion: false, sfxVolume: 0.8, musicVolume: 0.5 } as never);
     expect(nextGoal(state).id).toBe('produce');
     const produced = { ...state, match: { ...state.match, stats: { ...state.match.stats, produced: 2 } } };
     const goal = nextGoal(produced);

@@ -35,7 +35,7 @@ describe('layout del mapa', () => {
 
 describe('selección', () => {
   it('commandable solo deja tropas propias que no son estructuras', () => {
-    const state = { ...createInitialState('peronismo', { haptics: true, reducedMotion: false }), selection: [unit('a', 'player'), unit('b', 'enemy'), unit('c', 'player', 'structure')] };
+    const state = { ...createInitialState('peronismo', { haptics: true, reducedMotion: false, sfxVolume: 0.8, musicVolume: 0.5 }), selection: [unit('a', 'player'), unit('b', 'enemy'), unit('c', 'player', 'structure')] };
     expect(commandable(state).map((u) => u.id)).toEqual(['a']);
   });
 

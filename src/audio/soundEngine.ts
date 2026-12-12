@@ -1,0 +1,137 @@
+import type { FactionId } from '../factions/types';
+import { jitterPitch, VoiceGate, volumeCurve } from './mixing';
+import { MusicPlayer, type MusicMode } from './musicPlayer';
+import { musicThemes } from './musicThemes';
+import { recipeLength, sfxRecipes, type SfxId } from './sfxRecipes';
+import { createSynthKit, playLayer, type SynthKit } from './synth';
+
+export interface PlayOptions {
+  /** -1..1 */
+  pan?: number;
+  /** 0..1 extra (distancia a cámara). */
+  gain?: number;
+}
+
+export interface SoundEngine {
+  play(id: SfxId, options?: PlayOptions): void;
+  playMusic(factionId: FactionId, mode: MusicMode): void;
+  stopMusic(): void;
+  setVolumes(sfx: number, music: number): void;
+  /** Baja la música (pausa) sin cortarla. */
+  duck(on: boolean): void;
+  /** Pestaña oculta: se suspende todo el audio. */
+  setSuspended(suspended: boolean): void;
+  /** Arranca el audio en el primer gesto del usuario (regla de autoplay de los navegadores). */
+  unlockOn(target: EventTarget): void;
+}
+
+type ContextFactory = () => AudioContext | null;
+
+const defaultFactory: ContextFactory = () => {
+  const Ctor = globalThis.AudioContext ?? (globalThis as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  try {
+    return Ctor ? new Ctor({ latencyHint: 'interactive' }) : null;
+  } catch {
+    return null;
+  }
+};
+
+interface Graph {
+  kit: SynthKit;
+  sfx: GainNode;
+  music: GainNode;
+  player: MusicPlayer;
+}
+
+/** Motor de sonido 8-bit generado por código. Sin contexto (o sin gesto todavía) todo es no-op. */
+export function createSoundEngine(volumes: { sfx: number; music: number }, factory: ContextFactory = defaultFactory): SoundEngine {
+  let graph: Graph | null = null;
+  let sfxVolume = volumes.sfx;
+  let musicVolume = volumes.music;
+  let ducked = false;
+  let wantedMusic: { factionId: FactionId; mode: MusicMode } | null = null;
+  const gate = new VoiceGate(20);
+
+  const musicLevel = (): number => volumeCurve(musicVolume) * (ducked ? 0.35 : 1) * 0.8;
+
+  const build = (): Graph | null => {
+    if (graph) return graph;
+    const ctx = factory();
+    if (!ctx) return null;
+    const kit = createSynthKit(ctx);
+    const master = ctx.createDynamicsCompressor();
+    master.threshold.value = -14;
+    master.ratio.value = 4;
+    master.connect(ctx.destination);
+    const sfx = ctx.createGain();
+    sfx.gain.value = volumeCurve(sfxVolume);
+    sfx.connect(master);
+    const music = ctx.createGain();
+    music.gain.value = musicLevel();
+    music.connect(master);
+    graph = { kit, sfx, music, player: new MusicPlayer(kit, music) };
+    return graph;
+  };
+
+  const startWantedMusic = (): void => {
+    if (!graph || !wantedMusic) return;
+    graph.player.play(musicThemes[wantedMusic.factionId], wantedMusic.mode);
+  };
+
+  const ramp = (param: AudioParam, ctx: AudioContext, value: number): void => {
+    param.cancelScheduledValues(ctx.currentTime);
+    param.setTargetAtTime(value, ctx.currentTime, 0.08);
+  };
+
+  return {
+    play(id, options = {}) {
+      if (!graph || graph.kit.ctx.state !== 'running' || sfxVolume <= 0) return;
+      const recipe = sfxRecipes[id];
+      const nowMs = graph.kit.ctx.currentTime * 1000;
+      if (!gate.allow(id, nowMs, recipe.minGapMs ?? 0)) return;
+      const { ctx } = graph.kit;
+      const panner = ctx.createStereoPanner();
+      panner.pan.value = options.pan ?? 0;
+      panner.connect(graph.sfx);
+      const pitch = jitterPitch(recipe.jitter ?? 0);
+      const when = ctx.currentTime + 0.005;
+      recipe.layers.forEach((layer) => playLayer(graph!.kit, layer, when, panner, pitch, options.gain ?? 1));
+      const length = recipeLength(recipe);
+      gate.hold(nowMs + length * 1000);
+      setTimeout(() => panner.disconnect(), length * 1000 + 200);
+    },
+    playMusic(factionId, mode) {
+      wantedMusic = { factionId, mode };
+      startWantedMusic();
+    },
+    stopMusic() {
+      wantedMusic = null;
+      graph?.player.stop();
+    },
+    setVolumes(sfx, music) {
+      sfxVolume = sfx;
+      musicVolume = music;
+      if (!graph) return;
+      ramp(graph.sfx.gain, graph.kit.ctx, volumeCurve(sfx));
+      ramp(graph.music.gain, graph.kit.ctx, musicLevel());
+    },
+    duck(on) {
+      ducked = on;
+      if (graph) ramp(graph.music.gain, graph.kit.ctx, musicLevel());
+    },
+    setSuspended(suspended) {
+      if (!graph) return;
+      void (suspended ? graph.kit.ctx.suspend() : graph.kit.ctx.resume()).catch(() => undefined);
+    },
+    unlockOn(target) {
+      const unlock = (): void => {
+        const g = build();
+        if (!g) return;
+        void g.kit.ctx.resume().then(startWantedMusic).catch(() => undefined);
+        if (g.kit.ctx.state === 'running') startWantedMusic();
+        ['pointerdown', 'keydown', 'touchend'].forEach((type) => target.removeEventListener(type, unlock, true));
+      };
+      ['pointerdown', 'keydown', 'touchend'].forEach((type) => target.addEventListener(type, unlock, true));
+    },
+  };
+}

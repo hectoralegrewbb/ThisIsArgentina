@@ -12,6 +12,9 @@ import './ui/styles/hudPlus.css';
 import './ui/styles/story.css';
 import './ui/styles/hudGrid.css';
 import Phaser from 'phaser';
+import { createFeedback } from './audio/feedback';
+import { bindSound } from './audio/soundBindings';
+import { createSoundEngine } from './audio/soundEngine';
 import { GameActions } from './core/actions';
 import { createGameEvents } from './core/events';
 import { GameClock } from './core/gameClock';
@@ -38,11 +41,16 @@ const backdropRival = lastSetup.enemyFactionId ?? (startFaction === 'derecha' ? 
 const store = createStore(createInitialState(startFaction, preferences, { difficulty: lastSetup.difficulty, enemyFactionId: backdropRival, phase: 'setup', mapId: getMap(lastSetup.mapId).id }));
 const events = createGameEvents();
 const haptics = createHaptics(navigator, preferences.haptics);
-const actions = new GameActions(store, events, haptics, new GameClock());
+// Sonido 8-bit hecho por código: arranca con el primer toque o tecla (regla de los navegadores).
+const sound = createSoundEngine({ sfx: preferences.sfxVolume, music: preferences.musicVolume });
+sound.unlockOn(window);
+const actions = new GameActions(store, events, createFeedback(haptics, sound), new GameClock());
+bindSound(sound, store, events);
 
-// Si el jugador cambia de pestaña o bloquea el teléfono, la partida espera.
+// Si el jugador cambia de pestaña o bloquea el teléfono, la partida espera y el audio calla.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) actions.togglePause(true);
+  sound.setSuspended(document.hidden);
 });
 
 const debug: BattleDebug = { finish: () => undefined, placeAnywhere: () => undefined };
@@ -65,7 +73,7 @@ async function start(): Promise<void> {
     roundPixels: true,
     render: { antialias: false, powerPreference: 'high-performance' },
     input: { activePointers: 3 },
-    scene: [new BootScene(markReady), new BattleScene({ store, actions, events, registerDebug: (api) => Object.assign(debug, api) })],
+    scene: [new BootScene(markReady), new BattleScene({ store, actions, events, sound, registerDebug: (api) => Object.assign(debug, api) })],
   });
 
   const ui = document.getElementById('ui')!;
