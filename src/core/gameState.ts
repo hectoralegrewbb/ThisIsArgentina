@@ -86,6 +86,8 @@ export interface GameState {
   /** Líder elegido por el jugador y el que le tocó al rival (ids de la facción). */
   leaderId: string;
   enemyLeaderId: string;
+  /** Capítulo del modo historia en juego (null: partida rápida). */
+  chapterId: string | null;
   /** Influencia gastable (GDD: es el recurso de coste). */
   influence: number;
   influenceTotal: number;
@@ -126,16 +128,18 @@ export interface MatchSetup {
   mapId?: string;
   leaderId?: string;
   enemyLeaderId?: string;
+  chapterId?: string | null;
 }
 
 export function createInitialState(factionId: FactionId, preferences: Preferences, setup: MatchSetup = {}): GameState {
-  const { difficulty = 'normal', enemyFactionId = 'derecha', phase = 'playing', mapId = 'plazaDeMayo', leaderId = '', enemyLeaderId = '' } = setup;
+  const { difficulty = 'normal', enemyFactionId = 'derecha', phase = 'playing', mapId = 'plazaDeMayo', leaderId = '', enemyLeaderId = '', chapterId = null } = setup;
   return {
     mapId,
     factionId,
     enemyFactionId,
     leaderId,
     enemyLeaderId,
+    chapterId,
     influence: matchRules.startingInfluence,
     influenceTotal: 0,
     controlledPoints: 0,

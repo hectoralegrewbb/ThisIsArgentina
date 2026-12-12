@@ -232,6 +232,54 @@ test.describe('HUD responsive', () => {
     expect(errors).toEqual([]);
   });
 
+  test('modo historia: capítulo 1 con charla, burbuja y cierre', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await page.locator('.picker__story').click();
+    const story = page.locator('.story');
+    await expect(story).toBeVisible();
+    await expect(story.locator('.story__chapter')).toHaveCount(5);
+    await expect(story.locator('[data-chapter="cap1"]')).toHaveAttribute('data-status', 'open');
+    await expect(story.locator('[data-chapter="cap2"]')).toHaveAttribute('aria-disabled', 'true');
+    await page.waitForTimeout(500);
+    const small = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('.story button'))
+        .filter((el) => el.offsetParent !== null)
+        .map((el) => ({ label: el.textContent?.trim() ?? '', rect: el.getBoundingClientRect() }))
+        .filter(({ rect }) => rect.width < 44 || rect.height < 44 || rect.left < -1 || rect.right > window.innerWidth + 1)
+        .map(({ label }) => label),
+    );
+    expect(small).toEqual([]);
+
+    await story.locator('[data-chapter="cap1"]').click();
+    await expect(story.locator('.story__title')).toHaveText('La Plaza es de todos');
+    await expect(story.locator('.story__line')).toHaveCount(5);
+    await testInfo.attach(`story-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    await story.locator('.story__play').click();
+    await expect(story).toBeHidden();
+    await expect(page.locator('.picker')).toBeHidden();
+
+    type Tia = { getState(): { chapterId: string | null; factionId: string; enemyFactionId: string; mapId: string; leaderId: string }; finish(phase: 'won' | 'lost'): void };
+    const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
+    expect(state).toMatchObject({ chapterId: 'cap1', factionId: 'peronismo', enemyFactionId: 'liberales', mapId: 'plazaDeMayo', leaderId: 'laAbanderada' });
+    await expect(page.locator('.storyBubble')).toBeVisible({ timeout: 5_000 });
+
+    await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.finish('won'));
+    const end = page.locator('.endScreen');
+    await expect(end.locator('.endScreen__story')).toBeVisible();
+    await expect(end.locator('.endScreen__difficulty')).toBeHidden();
+    await expect(end.locator('.endScreen__rematch')).toHaveText('Seguir la historia');
+    await end.locator('.endScreen__rematch').click();
+    await expect(story).toBeVisible();
+    await expect(story.locator('[data-chapter="cap1"]')).toHaveAttribute('data-status', 'cleared');
+    await page.keyboard.press('Escape');
+    await expect(story).toBeHidden();
+    await expect(page.locator('.picker')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('pausa: congela, muestra el menú y vuelve', async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));

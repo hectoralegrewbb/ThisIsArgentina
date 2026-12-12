@@ -1,6 +1,7 @@
 import type { EndPhase, GameState, MatchReason } from '../../core/gameState';
 import { getMap } from '../../maps';
 import { difficulties, difficultyOrder, type Difficulty } from '../../match/rules';
+import { getChapter, type StoryLine } from '../../story/chapters';
 import { attachRipple, h, replayClass } from '../dom';
 import type { HudComponent, HudContext } from './context';
 import { formatClock } from './matchBar';
@@ -40,6 +41,7 @@ export function createEndScreen(ctx: HudContext): HudComponent {
   const stars = h('div', { class: 'endScreen__stars', role: 'img' }, [0, 1, 2].map(() => h('span', { class: 'endScreen__star', 'aria-hidden': 'true' })));
   const stats = h('dl', { class: 'endScreen__stats' });
   const tip = h('p', { class: 'endScreen__tip' });
+  const outro = h('div', { class: 'endScreen__story', hidden: true });
   const rematch = h('button', { class: 'endScreen__rematch', type: 'button', 'data-key': 'Enter' }, [h('span', { text: 'Revancha' })]);
   attachRipple(rematch);
   const change = h('button', { class: 'endScreen__change', type: 'button', text: 'Cambiar facción' });
@@ -56,6 +58,9 @@ export function createEndScreen(ctx: HudContext): HudComponent {
     return chip;
   });
   const syncChips = (): void => chips.forEach((chip) => chip.setAttribute('aria-checked', String(chip.dataset.difficulty === difficulty)));
+  const difficultyRow = h('div', { class: 'endScreen__difficulty', role: 'radiogroup', 'aria-label': 'Dificultad de la revancha' }, chips);
+  const storyLine = (line: StoryLine): HTMLElement =>
+    h('p', { class: 'endScreen__line' }, [h('span', { class: 'endScreen__lineIcon', 'aria-hidden': 'true', text: line.icon }), h('strong', { text: `${line.speaker}: ` }), line.text]);
   const card = h('div', { class: 'endScreen__card' }, [
     eyebrow,
     title,
@@ -63,7 +68,8 @@ export function createEndScreen(ctx: HudContext): HudComponent {
     stars,
     stats,
     tip,
-    h('div', { class: 'endScreen__difficulty', role: 'radiogroup', 'aria-label': 'Dificultad de la revancha' }, chips),
+    outro,
+    difficultyRow,
     rematch,
     change,
   ]);
@@ -71,7 +77,9 @@ export function createEndScreen(ctx: HudContext): HudComponent {
 
   rematch.addEventListener('click', () => {
     replayClass(rematch, 'is-pressed');
-    ctx.actions.rematch(difficulty);
+    const state = ctx.store.getState();
+    if (state.chapterId && state.match.phase === 'won') ctx.actions.openStory();
+    else ctx.actions.rematch(difficulty);
   });
 
   const stat = (label: string, value: string): HTMLElement => h('div', { class: 'endScreen__stat' }, [h('dt', { text: label }), h('dd', { text: value })]);
@@ -88,7 +96,9 @@ export function createEndScreen(ctx: HudContext): HudComponent {
     el.dataset.phase = phase;
     title.textContent = phase === 'won' ? '¡Victoria!' : 'Esta vez no';
     const map = getMap(state.mapId);
-    eyebrow.textContent = map.name;
+    const chapter = getChapter(state.chapterId);
+    const mission = chapter?.mission;
+    eyebrow.textContent = chapter ? `Capítulo ${chapter.number} · ${chapter.title}` : map.name;
     subtitle.textContent = headlines[phase][state.match.reason ?? 'base'](map.objective.name);
     const earned = starsFor(state);
     stars.setAttribute('aria-label', `${earned} de 3 estrellas`);
@@ -103,7 +113,12 @@ export function createEndScreen(ctx: HudContext): HudComponent {
       stat('Edificios derribados', String(s.destroyed)),
     );
     tip.textContent = phase === 'won' ? `${difficulties[state.match.difficulty].label} superado. ¿Subimos la vara?` : pickTip(tipsFor(ctx.faction, map.objective.name), state.match.elapsed);
-    rematch.firstElementChild!.textContent = phase === 'won' ? 'Jugar otra' : 'Revancha';
+    tip.hidden = Boolean(mission);
+    outro.hidden = !mission;
+    outro.replaceChildren(...(mission ? (phase === 'won' ? mission.victory : mission.defeat).map(storyLine) : []));
+    difficultyRow.hidden = Boolean(mission);
+    rematch.firstElementChild!.textContent = mission ? (phase === 'won' ? 'Seguir la historia' : 'Reintentar') : phase === 'won' ? 'Jugar otra' : 'Revancha';
+    change.textContent = mission ? 'Menú principal' : 'Cambiar facción';
     el.hidden = false;
     requestAnimationFrame(() => {
       el.classList.add('is-open');
