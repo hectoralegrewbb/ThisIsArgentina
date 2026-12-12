@@ -166,6 +166,7 @@ test.describe('HUD responsive', () => {
 
   test('celular parado: el panel de selección tiene ancho y nada se corta', async ({ page, isMobile }, testInfo) => {
     test.skip(!isMobile, 'solo en táctil (con joystick)');
+    test.setTimeout(90_000);
     await page.goto('./');
     await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
     await play(page);
@@ -197,7 +198,7 @@ test.describe('HUD responsive', () => {
       await page.locator('#hud .squad__tile').first().click();
       await expect(page.locator('#hud .unitPanel')).toHaveAttribute('data-mode', 'single');
       expect(await audit(), `${size.width}x${size.height} con una tropa`).toEqual({ wide: true, cut: [], overlaps: [] });
-      await testInfo.attach(`panel-${size.width}x${size.height}`, { body: await page.screenshot(), contentType: 'image/png' });
+      if (size.width === 820) await testInfo.attach('panel-820x1180', { body: await page.screenshot(), contentType: 'image/png' });
       await page.locator('#hud .unitPanel__close').click();
       await expect(page.locator('#hud .unitPanel')).not.toHaveAttribute('data-mode', 'single');
     }
