@@ -1,0 +1,100 @@
+/*
+ * Controles táctiles: en celular la botonera muestra 4 órdenes + "Más" en una sola fila
+ * (mover ya es tocar el piso) y aparece "Área" para encerrar tropas sin mantener apretado.
+ * Va después de hudGrid.css.
+ */
+
+/* ---------- Área (solo táctil) ---------- */
+.areaToggle {
+  display: none;
+}
+
+body[data-input='touch'] .areaToggle {
+  grid-area: collapse;
+  justify-self: start;
+  align-self: end;
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: var(--touch);
+  height: var(--touch);
+  padding: 0 12px;
+  margin-bottom: calc(var(--gap) * -1);
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(180deg, var(--panelTop) 0 50%, var(--panelBottom) 50% 100%);
+  box-shadow: var(--pixelFrame), var(--pixelBevel);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--textSm);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.areaToggle .pixelSvg {
+  width: 18px;
+  height: 18px;
+}
+
+.areaToggle[aria-pressed='true'] {
+  background: linear-gradient(180deg, #a7f070 0 50%, #38b764 50% 100%);
+  color: var(--frame);
+  animation: armed 900ms steps(2) infinite;
+}
+
+.areaToggle.is-pressed {
+  transform: translateY(var(--px));
+}
+
+.hud[data-collapsed='true'] .areaToggle {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Botonera compacta en celular ---------- */
+.order--more {
+  display: none;
+}
+
+.order__icon--more {
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  line-height: 24px;
+}
+
+body[data-input='touch'][data-bp='xs'] .commandCard__grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+body[data-input='touch'][data-bp='xs'] .order {
+  min-height: 48px;
+}
+
+body[data-input='touch'][data-bp='xs'] .order--more {
+  display: grid;
+}
+
+body[data-input='touch'][data-bp='xs'] .order--extra {
+  display: none;
+  order: 2;
+}
+
+body[data-input='touch'][data-bp='xs'] .commandCard[data-more='open'] .order--extra {
+  display: grid;
+  animation: ordersIn 200ms steps(3);
+}
+
+body[data-input='touch'][data-bp='xs'] .order--more[aria-expanded='true'] {
+  background: var(--celeste);
+  color: var(--frame);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .areaToggle[aria-pressed='true'],
+  body[data-input='touch'][data-bp='xs'] .commandCard[data-more='open'] .order--extra {
+    animation: none;
+  }
+}

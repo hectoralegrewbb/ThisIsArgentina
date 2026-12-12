@@ -15,6 +15,9 @@ const iconByOrder: Record<OrderKind, PixelIcon> = {
   stop: 'stop',
 };
 
+/** En celular se ven primero estas; el resto (mover se hace tocando el piso) va detrás de "Más". */
+const extraOnTouch: readonly OrderKind[] = ['move', 'patrol', 'returnBase', 'repair'];
+
 /**
  * Botonera de órdenes (aparece con tropas propias elegidas). Mover, atacar y patrullar
  * quedan "armadas" hasta tocar el mapa; el resto se ejecuta al instante.
@@ -30,7 +33,8 @@ export function createCommandCard(ctx: HudContext): HudComponent {
   const grid = h('div', { class: 'commandCard__grid', role: 'toolbar', 'aria-label': 'Órdenes' });
   for (const kind of orderKinds) {
     const info = orderInfo[kind];
-    const button = h('button', { class: `order order--${kind}`, type: 'button', 'data-order': kind, 'data-key': info.key, 'aria-label': `${info.label}. ${info.hint}`, 'data-tip-title': `${info.label} (${info.key})`, 'data-tip': info.hint }, [
+    const extra = extraOnTouch.includes(kind) ? ' order--extra' : '';
+    const button = h('button', { class: `order order--${kind}${extra}`, type: 'button', 'data-order': kind, 'data-key': info.key, 'aria-label': `${info.label}. ${info.hint}`, 'data-tip-title': `${info.label} (${info.key})`, 'data-tip': info.hint }, [
       h('span', { class: 'order__icon', 'aria-hidden': 'true' }, [pixelIcon(iconByOrder[kind])]),
       h('span', { class: 'order__label', text: info.label }),
       h('kbd', { class: 'order__key', 'aria-hidden': 'true', text: info.key }),
@@ -41,7 +45,24 @@ export function createCommandCard(ctx: HudContext): HudComponent {
     grid.append(button);
   }
 
-  const el = h('section', { class: 'hud__orders commandCard', 'aria-label': 'Órdenes para tus tropas', hidden: true }, [hint, grid]);
+  const more = h('button', { class: 'order order--more', type: 'button', 'aria-expanded': 'false', 'aria-label': 'Más órdenes' }, [
+    h('span', { class: 'order__icon order__icon--more', 'aria-hidden': 'true', text: '•••' }),
+    h('span', { class: 'order__label', text: 'Más' }),
+  ]);
+  attachRipple(more);
+  grid.append(more);
+
+  const el = h('section', { class: 'hud__orders commandCard', 'aria-label': 'Órdenes para tus tropas', hidden: true, 'data-more': 'closed' }, [hint, grid]);
+  const setMore = (open: boolean): void => {
+    el.dataset.more = open ? 'open' : 'closed';
+    more.setAttribute('aria-expanded', String(open));
+    more.querySelector('.order__label')!.textContent = open ? 'Menos' : 'Más';
+  };
+  more.addEventListener('click', () => {
+    setMore(el.dataset.more !== 'open');
+    ctx.actions.tapFeedback();
+    replayClass(more, 'is-pressed');
+  });
 
   const renderPending = (): void => {
     const pending = ctx.store.getState().pendingOrder;
@@ -58,6 +79,7 @@ export function createCommandCard(ctx: HudContext): HudComponent {
       (s) => commandable(s).length > 0,
       (visible) => {
         el.hidden = !visible;
+        if (!visible) setMore(false);
         document.body.dataset.commanding = String(visible);
         if (visible) replayClass(el, 'is-entering');
       },

@@ -1,6 +1,7 @@
 import { attachRipple, h } from '../dom';
 import { getBreakpoint, getInputMode } from '../layout';
 import { createAbilityBar } from './abilityBar';
+import { createAreaToggle } from './areaToggle';
 import { createActionPad } from './actionPad';
 import { createCommandCard } from './commandCard';
 import { createEndScreen } from './endScreen';
@@ -43,6 +44,7 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
     createJoystick(ctx),
     createToasts(ctx),
     createPlacementBar(ctx),
+    createAreaToggle(ctx),
   ];
 
   const collapse = h('button', { class: 'hud__collapse collapseToggle', type: 'button', 'aria-expanded': 'true', 'aria-label': 'Ocultar panel (H)' }, [

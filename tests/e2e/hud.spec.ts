@@ -82,7 +82,7 @@ test.describe('HUD responsive', () => {
     await hud.locator('.action--all').click();
     const card = hud.locator('.commandCard');
     await expect(card).toBeVisible();
-    await expect(card.locator('.order')).toHaveCount(8);
+    await expect(card.locator('.order[data-order]')).toHaveCount(8);
     await expect(hud.locator('.unitPanel__title')).toContainText('unidades');
 
     const problems = await page.evaluate(() =>
@@ -106,6 +106,12 @@ test.describe('HUD responsive', () => {
     expect(await offCenter()).toBe(true);
 
     const pending = () => page.evaluate(() => (window as unknown as { __tia: { getState(): { pendingOrder: string | null } } }).__tia.getState().pendingOrder);
+    // En celular mover va detrás de "Más" (tocar el piso ya mueve).
+    const more = card.locator('.order--more');
+    if (await more.isVisible()) {
+      await more.click();
+      await expect(more).toHaveAttribute('aria-expanded', 'true');
+    }
     await card.locator('[data-order="move"]').click();
     await expect.poll(pending).toBe('move');
     await expect(card.locator('.commandCard__hint')).toBeVisible();
@@ -156,6 +162,30 @@ test.describe('HUD responsive', () => {
     await testInfo.attach(`ficha-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     await more.click();
     await expect(panel.locator('.unitSheet')).toBeHidden();
+  });
+
+  test('celular: botonera en una fila y botón Área para encerrar tropas', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'solo en táctil');
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    const hud = page.locator('#hud');
+    const area = hud.locator('.areaToggle');
+    await expect(area).toBeVisible();
+    const armed = () => page.evaluate(() => (window as unknown as { __tia: { getState(): { areaSelect: boolean } } }).__tia.getState().areaSelect);
+    await area.click();
+    await expect.poll(armed).toBe(true);
+    await expect(area).toHaveAttribute('aria-pressed', 'true');
+    await area.click();
+    await expect.poll(armed).toBe(false);
+
+    await hud.locator('.action--all').click();
+    const card = hud.locator('.commandCard');
+    await expect(card).toBeVisible();
+    const rows = await page.evaluate(() => new Set(Array.from(document.querySelectorAll<HTMLElement>('.commandCard .order')).filter((el) => el.offsetParent !== null).map((el) => Math.round(el.getBoundingClientRect().top))).size);
+    expect(rows).toBe(1);
+    await card.locator('.order--more').click();
+    await expect(card.locator('[data-order="patrol"]')).toBeVisible();
   });
 
   test('la botonera queda abajo en tablet y celular apaisado', async ({ page, isMobile }) => {

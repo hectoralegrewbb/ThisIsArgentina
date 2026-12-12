@@ -102,6 +102,8 @@ export interface GameState {
   selection: SelectedUnit[];
   /** Orden elegida en el HUD que espera un clic/toque en el mapa. */
   pendingOrder: TargetedOrderKind | null;
+  /** Táctil: el próximo arrastre de un dedo dibuja la caja de selección en vez de mover la cámara. */
+  areaSelect: boolean;
   abilityReadyAt: [number, number, number];
   hudCollapsed: boolean;
   joystick: { x: number; y: number };
@@ -156,6 +158,7 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     populationCap: basePopulationCap,
     selection: [],
     pendingOrder: null,
+    areaSelect: false,
     abilityReadyAt: [0, 0, 0],
     hudCollapsed: false,
     joystick: { x: 0, y: 0 },
