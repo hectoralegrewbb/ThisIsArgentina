@@ -1,11 +1,13 @@
 import type { GameActions } from '../../core/actions';
 import type { GameState } from '../../core/gameState';
-import type { LastSetup } from '../../core/preferences';
+import { loadProgress, safeStorage, type LastSetup } from '../../core/preferences';
 import type { Store } from '../../core/store';
 import { factions, type FactionDef, type FactionId } from '../../factions';
+import { allMaps, getMap } from '../../maps';
 import { difficulties, difficultyOrder, type Difficulty } from '../../match/rules';
 import { attachRipple, h, replayClass } from '../dom';
 import { unitPortrait } from '../portraits';
+import { mapPreview } from './mapPreview';
 
 const order: FactionId[] = ['peronismo', 'zurdos', 'liberales', 'derecha', 'k'];
 const roles = ['melee', 'ranged', 'tank', 'structure'] as const;
@@ -23,6 +25,13 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
   let mine: FactionId = last.factionId && factions[last.factionId] ? last.factionId : 'peronismo';
   let rival: FactionId | null = last.enemyFactionId && factions[last.enemyFactionId] ? last.enemyFactionId : null;
   let difficulty: Difficulty = last.difficulty && difficulties[last.difficulty] ? last.difficulty : 'normal';
+  // El mapa bonus se abre con la primera victoria.
+  const bonusOpen = (): boolean => loadProgress(safeStorage()).wins >= 1;
+  const playable = (id: string | undefined): string => {
+    const map = getMap(id);
+    return map.bonus && !bonusOpen() ? allMaps[0].id : map.id;
+  };
+  let mapId = playable(last.mapId);
 
   const radio = (className: string, label: string, onPick: () => void, extra: Record<string, string> = {}): HTMLButtonElement => {
     const button = h('button', { class: className, type: 'button', role: 'radio', ...extra }, [label]);
@@ -56,23 +65,38 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
     chip.style.setProperty('--tabColor', factions[id].palette.primary);
     return chip;
   });
+  const mapChips = allMaps.map((map) => {
+    const chip = radio('picker__chip', map.bonus ? `★ ${map.name}` : map.name, () => {
+      if (map.bonus && !bonusOpen()) actions.notify(`Ganá una partida para abrir ${map.name}`);
+      else mapId = map.id;
+    }, { 'data-map': map.id });
+    return chip;
+  });
+  const eyebrow = h('p', { class: 'picker__eyebrow' });
+  const mapArt = h('span', { class: 'picker__mapArt', 'aria-hidden': 'true' });
+  const mapBlurb = h('p', { class: 'picker__mapBlurb', 'aria-live': 'polite' });
   const difficultyChips = difficultyOrder.map((option) => radio('picker__chip', difficulties[option].label, () => (difficulty = option), { 'data-difficulty': option }));
 
   const play = h('button', { class: 'picker__play', type: 'button', 'data-key': 'Enter' }, [h('span', { text: 'Jugar' })]);
   attachRipple(play);
   play.addEventListener('click', () => {
     replayClass(play, 'is-pressed');
-    actions.startMatch(mine, rival, difficulty);
+    actions.startMatch(mine, rival, difficulty, mapId);
   });
 
   const card = h('div', { class: 'picker__card' }, [
-    h('p', { class: 'picker__eyebrow', text: 'Plaza de Mayo · 1 contra 1' }),
+    eyebrow,
     h('h2', { class: 'picker__title', id: 'pickerTitle', text: 'Elegí tu bando' }),
     h('div', { class: 'picker__tabs', role: 'radiogroup', 'aria-label': 'Tu facción' }, tabs),
     detail,
     h('div', { class: 'picker__row' }, [
       h('span', { class: 'picker__label', id: 'rivalLabel', text: 'Rival' }),
       h('div', { class: 'picker__chips', role: 'radiogroup', 'aria-labelledby': 'rivalLabel' }, [randomChip, ...rivalChips]),
+    ]),
+    h('div', { class: 'picker__row' }, [
+      h('span', { class: 'picker__label', id: 'mapLabel', text: 'Mapa' }),
+      h('div', { class: 'picker__chips', role: 'radiogroup', 'aria-labelledby': 'mapLabel' }, mapChips),
+      h('div', { class: 'picker__map' }, [mapArt, mapBlurb]),
     ]),
     h('div', { class: 'picker__row' }, [
       h('span', { class: 'picker__label', id: 'difficultyLabel', text: 'Dificultad' }),
@@ -106,6 +130,24 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
     );
   };
 
+  let shownMap = '';
+  const renderMap = (): void => {
+    const open = bonusOpen();
+    mapChips.forEach((chip) => {
+      const locked = getMap(chip.dataset.map).bonus === true && !open;
+      chip.setAttribute('aria-checked', String(chip.dataset.map === mapId));
+      chip.classList.toggle('is-locked', locked);
+      chip.setAttribute('aria-disabled', String(locked));
+    });
+    if (shownMap === mapId) return;
+    const map = getMap(mapId);
+    eyebrow.textContent = `${map.name} · 1 contra 1`;
+    mapBlurb.textContent = map.blurb;
+    mapArt.replaceChildren(mapPreview(map));
+    if (shownMap) replayClass(mapArt, 'is-swapped');
+    shownMap = mapId;
+  };
+
   let shown: FactionId | null = null;
   const render = (): void => {
     if (rival === mine) rival = null;
@@ -119,6 +161,7 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
       chip.hidden = chip.dataset.rival === mine;
     });
     difficultyChips.forEach((chip) => chip.setAttribute('aria-checked', String(chip.dataset.difficulty === difficulty)));
+    renderMap();
     if (shown !== mine) {
       renderDetail(faction);
       if (shown) replayClass(detail, 'is-swapped');

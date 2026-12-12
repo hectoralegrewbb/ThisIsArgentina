@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { factions } from '../factions';
 import { hexToNumber, type FactionDef } from '../factions/types';
-import type { PropKind } from '../maps/types';
+import { propKinds } from '../maps/types';
 import { drawDot, drawMarkerArrow, drawMarkerCross, drawMarkerRing, drawPaper, drawProjectile, drawSelectionRing, drawShadow, drawShieldBubble, drawSpark } from '../world/pixel/fxArt';
-import { drawBarricadeArt, drawBaseArt, drawOutpostArt, drawPointFlag, drawProp } from '../world/pixel/mapArt';
+import { drawBarricadeArt, drawBaseArt, drawOutpostArt, drawPointFlag } from '../world/pixel/mapArt';
+import { drawProp } from '../world/pixel/propArt';
 import { PixelCanvas } from '../world/pixel/pixelCanvas';
 import { statusIcons, weaponTextures } from '../world/pixel/weaponArt';
 import { preloadFxSprites, registerFxAnims } from '../world/fxSprites';
@@ -11,7 +12,6 @@ import { bodyTypes, drawPersonStrip } from '../world/pixel/personArt';
 import { drawVehicleStrip, personFrame, unitFrameNames, vehicleFrame, type UnitPalette } from '../world/pixel/unitArt';
 import { registerCanvas, registerStrip, registerUnitAnims, textureKeys } from '../world/textureFactory';
 
-const propKinds: PropKind[] = ['tree', 'bench', 'lamp', 'monument', 'bombo'];
 const neutralFlag = 0xf4f6fb;
 
 /** Carga los efectos de Pixelwright, dibuja el resto del arte pixel por código y arranca la batalla. */

@@ -79,6 +79,8 @@ export interface ProductionSnapshot {
 }
 
 export interface GameState {
+  /** Mapa de la partida (id de src/maps). */
+  mapId: string;
   factionId: FactionId;
   enemyFactionId: FactionId;
   /** Influencia gastable (GDD: es el recurso de coste). */
@@ -116,11 +118,13 @@ export interface MatchSetup {
   difficulty?: Difficulty;
   enemyFactionId?: FactionId;
   phase?: MatchPhase;
+  mapId?: string;
 }
 
 export function createInitialState(factionId: FactionId, preferences: Preferences, setup: MatchSetup = {}): GameState {
-  const { difficulty = 'normal', enemyFactionId = 'derecha', phase = 'playing' } = setup;
+  const { difficulty = 'normal', enemyFactionId = 'derecha', phase = 'playing', mapId = 'plazaDeMayo' } = setup;
   return {
+    mapId,
     factionId,
     enemyFactionId,
     influence: matchRules.startingInfluence,

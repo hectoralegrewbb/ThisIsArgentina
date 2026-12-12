@@ -18,7 +18,7 @@ import { createHaptics } from './core/haptics';
 import { loadLastSetup, loadPreferences, safeStorage } from './core/preferences';
 import { createStore } from './core/store';
 import { getFaction } from './factions';
-import { plazaDeMayo } from './maps/plazaDeMayo';
+import { getMap } from './maps';
 import { BattleScene, type BattleDebug } from './scenes/battleScene';
 import { BootScene } from './scenes/bootScene';
 import { mountHud } from './ui/hud/hud';
@@ -32,7 +32,7 @@ const lastSetup = loadLastSetup(safeStorage());
 // Arranca en la pantalla de elección; detrás se ve la plaza con la última facción jugada.
 const startFaction = lastSetup.factionId ?? 'peronismo';
 const backdropRival = lastSetup.enemyFactionId ?? (startFaction === 'derecha' ? 'peronismo' : 'derecha');
-const store = createStore(createInitialState(startFaction, preferences, { difficulty: lastSetup.difficulty, enemyFactionId: backdropRival, phase: 'setup' }));
+const store = createStore(createInitialState(startFaction, preferences, { difficulty: lastSetup.difficulty, enemyFactionId: backdropRival, phase: 'setup', mapId: getMap(lastSetup.mapId).id }));
 const events = createGameEvents();
 const haptics = createHaptics(navigator, preferences.haptics);
 const actions = new GameActions(store, events, haptics, new GameClock());
@@ -62,7 +62,7 @@ async function start(): Promise<void> {
     roundPixels: true,
     render: { antialias: false, powerPreference: 'high-performance' },
     input: { activePointers: 3 },
-    scene: [new BootScene(markReady), new BattleScene({ store, actions, events, map: plazaDeMayo, registerDebug: (api) => Object.assign(debug, api) })],
+    scene: [new BootScene(markReady), new BattleScene({ store, actions, events, registerDebug: (api) => Object.assign(debug, api) })],
   });
 
   const ui = document.getElementById('ui')!;

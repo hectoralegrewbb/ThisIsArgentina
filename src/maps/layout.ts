@@ -1,9 +1,10 @@
 import type { Team } from '../core/gameState';
 import { createNavGrid, type NavGrid } from '../core/pathfinding';
-import type { GridPoint, MapDef } from './types';
+import { blockCells, groundGrid, impassableGround } from './ground';
+import type { GridPoint, MapDef, PropKind } from './types';
 
 /**
- * Lo que ocupa lugar en un mapa: bases, Casa Rosada, cobertura y props sólidos.
+ * Lo que ocupa lugar en un mapa: bases, objetivo, cobertura, manzanas, agua y props sólidos.
  * Vive separado del render para poder testear la navegación sin Phaser.
  */
 export interface Footprint {
@@ -31,7 +32,18 @@ const playerBuildSlots = (map: MapDef): Footprint[] =>
     { col: 1, row: map.rows - 8 },
   ].map((cell) => ({ ...cell, w: 1, d: 1 }));
 
-const solidProps = new Set(['tree', 'monument']);
+/** Props que frenan el paso; bancos, faroles, mástiles y demás se atraviesan. */
+export const solidProps = new Set<PropKind>(['tree', 'monument', 'piramide', 'statue', 'palm', 'fountain', 'bus', 'taxi', 'column', 'desk', 'kiosk']);
+
+/** Casillas de agua y otros suelos que no se pisan. */
+const groundBlocked = (map: MapDef): GridPoint[] => {
+  const grid = groundGrid(map);
+  const cells: GridPoint[] = [];
+  grid.forEach((kind, i) => {
+    if (impassableGround.has(kind)) cells.push({ col: i % map.cols, row: Math.floor(i / map.cols) });
+  });
+  return cells;
+};
 
 /** Base de 2×2 que termina en (col,row); el rival queda en espejo sobre la diagonal. */
 export function baseFootprint(team: Team, map: MapDef): Footprint {
@@ -54,6 +66,8 @@ export function buildLayout(map: MapDef): MapLayout {
     ...footprintCells(casaRosada),
     ...map.coverTiles,
     ...map.decorativeProps.filter((prop) => solidProps.has(prop.kind)),
+    ...blockCells(map.blocks),
+    ...groundBlocked(map),
   ];
   return {
     nav: createNavGrid(map.cols, map.rows, blocked),

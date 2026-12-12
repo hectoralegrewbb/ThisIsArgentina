@@ -161,12 +161,12 @@ describe('acciones', () => {
     const { actions, store } = setup();
     actions.openSetup();
     expect(store.getState().match.phase).toBe('setup');
-    actions.startMatch('zurdos', 'k', 'easy');
-    expect(store.getState()).toMatchObject({ factionId: 'zurdos', enemyFactionId: 'k', match: { phase: 'playing', difficulty: 'easy' } });
-    actions.startMatch('liberales', null, 'normal', () => 0);
+    actions.startMatch('zurdos', 'k', 'easy', 'cordoba');
+    expect(store.getState()).toMatchObject({ factionId: 'zurdos', enemyFactionId: 'k', mapId: 'cordoba', match: { phase: 'playing', difficulty: 'easy' } });
+    actions.startMatch('liberales', null, 'normal', 'nueveDeJulio', () => 0);
     expect(store.getState().enemyFactionId).not.toBe('liberales');
     actions.endMatch('won', 'base');
     actions.rematch('hard');
-    expect(store.getState()).toMatchObject({ factionId: 'liberales', match: { phase: 'playing', difficulty: 'hard' } });
+    expect(store.getState()).toMatchObject({ factionId: 'liberales', mapId: 'nueveDeJulio', match: { phase: 'playing', difficulty: 'hard' } });
   });
 });

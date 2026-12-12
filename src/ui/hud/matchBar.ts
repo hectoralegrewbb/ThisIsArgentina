@@ -1,3 +1,4 @@
+import { getMap, objectiveTitle } from '../../maps';
 import type { GameState, Team } from '../../core/gameState';
 import { matchRules } from '../../match/rules';
 import { h, replayClass } from '../dom';
@@ -9,7 +10,7 @@ export const formatClock = (seconds: number): string => {
 };
 
 /**
- * Estado de la partida de un vistazo: vida de las dos bases y la Casa Rosada
+ * Estado de la partida de un vistazo: vida de las dos bases y el objetivo del mapa
  * (quién la tiene y cuánto le falta). Late cuando algo se pone en riesgo.
  */
 export function createMatchBar(ctx: HudContext): HudComponent {
@@ -24,7 +25,7 @@ export function createMatchBar(ctx: HudContext): HudComponent {
   const player = baseBar('player', 'Vos');
   const enemy = baseBar('enemy', 'Rival');
   const clock = h('span', { class: 'matchBar__clock', text: '00:00' });
-  const objective = h('div', { class: 'matchBar__objective', role: 'img', 'aria-label': 'Casa Rosada libre' }, [h('span', { class: 'matchBar__casa', 'aria-hidden': 'true' }), clock]);
+  const objective = h('div', { class: 'matchBar__objective', role: 'img', 'aria-label': 'Objetivo libre' }, [h('span', { class: 'matchBar__casa', 'aria-hidden': 'true' }), clock]);
   const el = h('section', { class: 'hud__match matchBar', 'aria-label': 'Partida' }, [player.el, objective, enemy.el]);
 
   let lastHolder: Team | null = null;
@@ -40,7 +41,8 @@ export function createMatchBar(ctx: HudContext): HudComponent {
     objective.style.setProperty('--hold', hold.ratio.toFixed(3));
     const left = Math.ceil(matchRules.objectiveSeconds * (1 - hold.ratio));
     clock.textContent = hold.holder ? `${left} s` : formatClock(elapsed);
-    objective.setAttribute('aria-label', hold.holder ? `Casa Rosada: ${hold.holder === 'player' ? 'tuya' : 'del rival'}, faltan ${left} segundos` : 'Casa Rosada libre');
+    const name = objectiveTitle(getMap(state.mapId));
+    objective.setAttribute('aria-label', hold.holder ? `${name}: ${hold.holder === 'player' ? 'tuyo' : 'del rival'}, faltan ${left} segundos` : `${name}: libre`);
     if (hold.holder !== lastHolder) {
       lastHolder = hold.holder;
       if (hold.holder) replayClass(objective, 'is-taken');

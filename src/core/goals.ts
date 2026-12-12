@@ -1,3 +1,4 @@
+import { getMap } from '../maps';
 import type { GameState } from './gameState';
 import { requiredStrategicPoints } from './progression';
 
@@ -48,7 +49,7 @@ export const goalChain: GoalDef[] = [
   {
     id: 'win',
     title: 'Ganá la plaza',
-    hint: () => 'Aguantá 30 s en la Casa Rosada o derribá su Centro de Mando',
+    hint: (s) => `Aguantá 30 s en ${getMap(s.mapId).objective.name} o derribá su Centro de Mando`,
     progress: (s) => (s.match.objective.holder === 'player' ? s.match.objective.ratio : 0),
   },
 ];

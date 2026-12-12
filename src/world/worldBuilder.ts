@@ -2,7 +2,9 @@ import type Phaser from 'phaser';
 import type { Footprint, MapLayout } from '../maps/layout';
 import type { MapDef } from '../maps/types';
 import { gridToWorld } from './isoMath';
-import { drawCasaRosada, drawGroundArt, drawHedge, type IsoArt } from './pixel/mapArt';
+import { drawBlockArt } from './pixel/cityArt';
+import { drawObjectiveArt } from './pixel/landmarkArt';
+import { drawGroundArt, drawHedge, drawRopeArt, type IsoArt } from './pixel/mapArt';
 import { pixelScale, registerCanvas, textureKeys } from './textureFactory';
 
 /** Profundidad de un objeto con volumen: la línea media de su huella ordena bien contra las unidades. */
@@ -24,7 +26,7 @@ const sizeOf = (art: IsoArt): { anchor: { x: number; y: number }; width: number;
   height: art.canvas.height,
 });
 
-/** Arma el mundo visual: suelo, Casa Rosada, cobertura y props. Los edificios con vida son StructureView. */
+/** Arma el mundo visual: suelo, objetivo, manzanas, cobertura y props. Los edificios con vida son StructureView. */
 export function buildWorld(scene: Phaser.Scene, map: MapDef, layout: MapLayout): void {
   const ground = drawGroundArt(map);
   registerCanvas(scene, `ground:${map.id}`, ground.canvas);
@@ -34,13 +36,22 @@ export function buildWorld(scene: Phaser.Scene, map: MapDef, layout: MapLayout):
     .setScale(pixelScale)
     .setDepth(-10000);
 
-  const casa = drawCasaRosada();
-  registerCanvas(scene, 'casaRosada', casa.canvas);
-  placeIsoArt(scene, 'casaRosada', sizeOf(casa), layout.casaRosada);
+  const objective = drawObjectiveArt(map.objective.art);
+  const objectiveKey = `objective:${map.objective.art}`;
+  registerCanvas(scene, objectiveKey, objective.canvas);
+  placeIsoArt(scene, objectiveKey, sizeOf(objective), layout.casaRosada);
 
-  const hedge = drawHedge();
-  registerCanvas(scene, 'hedge', hedge.canvas);
-  map.coverTiles.forEach((cell) => placeIsoArt(scene, 'hedge', sizeOf(hedge), { ...cell, w: 1, d: 1 }));
+  const cover = map.indoor ? drawRopeArt() : drawHedge();
+  const coverKey = map.indoor ? 'cover:rope' : 'cover:hedge';
+  registerCanvas(scene, coverKey, cover.canvas);
+  map.coverTiles.forEach((cell) => placeIsoArt(scene, coverKey, sizeOf(cover), { ...cell, w: 1, d: 1 }));
+
+  map.blocks.forEach((block, i) => {
+    const art = drawBlockArt(block, map.seed + i);
+    const key = `block:${map.id}:${i}`;
+    registerCanvas(scene, key, art.canvas);
+    placeIsoArt(scene, key, sizeOf(art), block);
+  });
 
   for (const prop of map.decorativeProps) {
     const p = gridToWorld(prop.col + 0.5, prop.row + 0.5);

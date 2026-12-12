@@ -7,6 +7,7 @@ import type { Store } from '../core/store';
 import { getFaction, type FactionDef } from '../factions';
 import { hexToNumber } from '../factions/types';
 import { buildLayout, type Footprint, type MapLayout } from '../maps/layout';
+import { getMap } from '../maps';
 import type { GridPoint, MapDef } from '../maps/types';
 import { MatchDirector } from '../match/matchDirector';
 import { footprintAt, placementProblem, problemText, validCells } from '../match/placement';
@@ -27,7 +28,6 @@ export interface BattleServices {
   store: Store<GameState>;
   actions: GameActions;
   events: EventBus<GameEvents>;
-  map: MapDef;
   /** Ganchito para depurar y para el E2E (terminar la partida al instante). */
   registerDebug?(api: BattleDebug): void;
 }
@@ -53,13 +53,12 @@ const orderColors: Record<OrderKind, number> = {
   stop: 0x9aa1b0,
 };
 
-/** Arranque parejo: 2 cuerpo a cuerpo y 1 a distancia por bando, en espejo. */
-const startingPlayer: Array<[CombatRole, number, number]> = [
-  ['melee', 6.5, 16.5], ['melee', 7.5, 17.5], ['ranged', 5.5, 16.5],
+/** Arranque parejo: 2 cuerpo a cuerpo y 1 a distancia por bando, junto al punto de reunión y en espejo. */
+const startingSquad: Array<[CombatRole, number, number]> = [
+  ['melee', 0, -0.5], ['melee', 1, 0.5], ['ranged', -1, -0.5],
 ];
-const startingEnemy: Array<[CombatRole, number, number]> = startingPlayer.map(([role, col, row]) => [role, row, col]);
 
-/** Batalla en Plaza de Mayo: mundo pixel, combate simulado, selección RTS y órdenes. */
+/** Batalla en el mapa elegido: mundo pixel, combate simulado, selección RTS y órdenes. */
 export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private cameraController!: CameraController;
   private selectionInput!: SelectionInput;
@@ -67,6 +66,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private army!: Army;
   private director!: MatchDirector;
   private layout!: MapLayout;
+  private map!: MapDef;
   private points: StrategicPoint[] = [];
   private teamColors!: Record<Team, number>;
   private selected: string[] = [];
@@ -90,7 +90,9 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private reducedMotion = (): boolean => this.services.store.getState().preferences.reducedMotion;
 
   create(): void {
-    const { map, store } = this.services;
+    const { store } = this.services;
+    const map = getMap(store.getState().mapId);
+    this.map = map;
     const factions = this.factions;
     this.points = [];
     this.selected = [];
@@ -141,9 +143,13 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         if (cell && this.isPlacing()) this.tryPlace({ ...cell, w: 1, d: 1 });
       },
     });
-    startingPlayer.forEach(([role, col, row]) => this.army.spawn('player', role, { col, row }));
-    startingEnemy.forEach(([role, col, row]) => this.army.spawn('enemy', role, { col, row }, { kind: 'guard', anchor: { col, row } }));
-    store.setState({ population: startingPlayer.length });
+    const rally = this.layout.rally;
+    startingSquad.forEach(([role, dc, dr]) => this.army.spawn('player', role, { col: rally.player.col + dc, row: rally.player.row + dr }));
+    startingSquad.forEach(([role, dc, dr]) => {
+      const spot = { col: rally.enemy.col + dr, row: rally.enemy.row + dc };
+      this.army.spawn('enemy', role, spot, { kind: 'guard', anchor: spot });
+    });
+    store.setState({ population: startingSquad.length });
 
     const bounds = mapWorldBounds(map.cols, map.rows);
     const margin = 240;
@@ -164,7 +170,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       this.endPlacement();
       this.director.destroy();
     });
-    this.time.delayedCall(600, () => this.services.actions.alert('Tomá los puntos y la Casa Rosada, o derribá su Centro de Mando', 'good'));
+    this.time.delayedCall(600, () => this.services.actions.alert(`Tomá los puntos y ${map.objective.name}, o derribá su Centro de Mando`, 'good'));
   }
 
   update(_time: number, delta: number): void {
@@ -424,7 +430,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         this.cameraController.panTo(center?.x ?? home.x, center?.y ?? home.y);
       }),
       events.on('cameraJump', ({ u, v }) => {
-        const target = gridToWorld(u * this.services.map.cols, v * this.services.map.rows);
+        const target = gridToWorld(u * this.map.cols, v * this.map.rows);
         this.cameraController.panTo(target.x, target.y, 380);
       }),
     );
@@ -432,7 +438,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
 
   private spawnPoints(): void {
     const factions = this.factions;
-    this.services.map.strategicPoints.forEach((point) =>
+    this.map.strategicPoints.forEach((point) =>
       this.points.push(new StrategicPoint(this, point.col, point.row, null, { player: factions.player.id, enemy: factions.enemy.id }, this.teamColors, this.reducedMotion())),
     );
   }
@@ -470,7 +476,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   }
 
   private pushMinimap(): void {
-    const { map, store } = this.services;
+    const { store } = this.services;
+    const map = this.map;
     const toNormalized = (x: number, y: number): { u: number; v: number } => {
       const grid = worldToGrid(x, y);
       return { u: grid.col / map.cols, v: grid.row / map.rows };

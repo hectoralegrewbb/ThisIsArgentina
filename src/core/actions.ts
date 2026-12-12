@@ -22,7 +22,7 @@ import {
   type Team,
 } from './gameState';
 import type { Haptics } from './haptics';
-import { safeStorage, saveLastSetup, savePreferences } from './preferences';
+import { loadProgress, safeStorage, saveLastSetup, savePreferences, saveProgress } from './preferences';
 import type { Store } from './store';
 
 /**
@@ -182,6 +182,10 @@ export class GameActions {
     const state = this.store.getState();
     if (!isPlaying(state)) return;
     this.store.setState({ match: { ...state.match, phase, reason }, selection: [], pendingOrder: null, placing: null });
+    if (phase === 'won') {
+      const storage = safeStorage();
+      saveProgress(storage, { wins: loadProgress(storage).wins + 1 });
+    }
     this.haptics.play(phase === 'won' ? 'victory' : 'defeat');
     this.events.emit('matchEnded', { phase, reason });
   }
@@ -189,25 +193,25 @@ export class GameActions {
   /** Partida nueva con las mismas facciones y preferencias. */
   rematch(difficulty: Difficulty): void {
     const state = this.store.getState();
-    this.begin(state.factionId, state.enemyFactionId, difficulty);
+    this.begin(state.factionId, state.enemyFactionId, difficulty, state.mapId);
   }
 
   /**
    * Arranca la partida elegida en la pantalla de facciones y la recuerda para la próxima.
    * Rival `null`: al azar entre las otras cuatro.
    */
-  startMatch(factionId: FactionId, rival: FactionId | null, difficulty: Difficulty, random: () => number = Math.random): void {
+  startMatch(factionId: FactionId, rival: FactionId | null, difficulty: Difficulty, mapId: string, random: () => number = Math.random): void {
     const others = (Object.keys(factions) as FactionId[]).filter((id) => id !== factionId);
     const enemyFactionId = rival ?? others[Math.floor(random() * others.length) % others.length];
-    saveLastSetup(safeStorage(), { factionId, enemyFactionId: rival, difficulty });
-    this.begin(factionId, enemyFactionId, difficulty);
+    saveLastSetup(safeStorage(), { factionId, enemyFactionId: rival, difficulty, mapId });
+    this.begin(factionId, enemyFactionId, difficulty, mapId);
   }
 
   /** La escena escucha `rematch` y se reinicia leyendo las facciones del store. */
-  private begin(factionId: FactionId, enemyFactionId: FactionId, difficulty: Difficulty): void {
+  private begin(factionId: FactionId, enemyFactionId: FactionId, difficulty: Difficulty, mapId: string): void {
     const state = this.store.getState();
     this.clock.resume();
-    this.store.setState({ ...createInitialState(factionId, state.preferences, { difficulty, enemyFactionId }), hudCollapsed: state.hudCollapsed });
+    this.store.setState({ ...createInitialState(factionId, state.preferences, { difficulty, enemyFactionId, mapId }), hudCollapsed: state.hudCollapsed });
     this.haptics.play('confirm');
     this.events.emit('rematch', { difficulty });
   }

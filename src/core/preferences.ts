@@ -42,6 +42,7 @@ export interface LastSetup {
   /** null: rival al azar. */
   enemyFactionId: FactionId | null;
   difficulty: Difficulty;
+  mapId: string;
 }
 
 const setupKey = 'tia.lastSetup';
@@ -58,6 +59,31 @@ export function loadLastSetup(storage: Storage | undefined): Partial<LastSetup> 
 export function saveLastSetup(storage: Storage | undefined, setup: LastSetup): void {
   try {
     storage?.setItem(setupKey, JSON.stringify(setup));
+  } catch {
+    /* no es crítico */
+  }
+}
+
+/** Lo que el jugador fue logrando entre partidas (abre el mapa bonus). */
+export interface Progress {
+  wins: number;
+}
+
+const progressKey = 'tia.progress';
+
+export function loadProgress(storage: Storage | undefined): Progress {
+  try {
+    const raw = storage?.getItem(progressKey);
+    const parsed = raw ? (JSON.parse(raw) as Partial<Progress>) : {};
+    return { wins: Math.max(0, Number(parsed.wins) || 0) };
+  } catch {
+    return { wins: 0 };
+  }
+}
+
+export function saveProgress(storage: Storage | undefined, progress: Progress): void {
+  try {
+    storage?.setItem(progressKey, JSON.stringify(progress));
   } catch {
     /* no es crítico */
   }

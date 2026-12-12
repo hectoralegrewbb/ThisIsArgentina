@@ -246,6 +246,41 @@
   font-weight: 700;
 }
 
+.picker__chip.is-locked {
+  color: var(--textDim);
+  background: #1a1f38;
+  filter: saturate(0.4);
+}
+
+.picker__map {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 10px;
+  align-items: center;
+}
+
+.picker__mapArt {
+  display: block;
+  width: 96px;
+}
+
+.picker__mapArt svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 var(--px) 0 rgba(0, 0, 0, 0.45));
+}
+
+.picker__mapArt.is-swapped {
+  animation: swapIn 280ms var(--easeOut);
+}
+
+.picker__mapBlurb {
+  margin: 0;
+  color: var(--textDim);
+  font-size: var(--textSm);
+}
+
 .picker__play {
   /* En pantallas bajas queda siempre a mano mientras se recorre la tarjeta. */
   position: sticky;
@@ -312,6 +347,7 @@ body[data-input='pointer'] .picker__play:hover {
 @media (prefers-reduced-motion: reduce) {
   .picker__card,
   .picker__detail.is-swapped,
+  .picker__mapArt.is-swapped,
   .picker__tab[aria-checked='true'] .picker__tabArt {
     animation: none;
     transition: none;

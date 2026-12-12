@@ -214,13 +214,16 @@ test.describe('HUD responsive', () => {
     await expect(picker.locator('[data-rival="zurdos"]')).toBeHidden();
     await picker.locator('[data-rival="k"]').click();
     await picker.locator('[data-difficulty="easy"]').click();
+    await expect(picker.locator('[data-map="bancoCentral"]')).toHaveAttribute('aria-disabled', 'true');
+    await picker.locator('[data-map="cordoba"]').click();
+    await expect(picker.locator('.picker__eyebrow')).toHaveText('Córdoba Capital · 1 contra 1');
     await testInfo.attach(`picker-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     await picker.locator('.picker__play').click();
     await expect(picker).toBeHidden();
 
-    type Tia = { getState(): { factionId: string; enemyFactionId: string; match: { phase: string; difficulty: string } } };
+    type Tia = { getState(): { factionId: string; enemyFactionId: string; mapId: string; match: { phase: string; difficulty: string } } };
     const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
-    expect(state).toMatchObject({ factionId: 'zurdos', enemyFactionId: 'k', match: { phase: 'playing', difficulty: 'easy' } });
+    expect(state).toMatchObject({ factionId: 'zurdos', enemyFactionId: 'k', mapId: 'cordoba', match: { phase: 'playing', difficulty: 'easy' } });
     await expect(page.locator('#hud .ability')).toHaveCount(3);
     expect(errors).toEqual([]);
   });
