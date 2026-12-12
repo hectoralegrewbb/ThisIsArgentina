@@ -54,7 +54,7 @@ test.describe('HUD responsive', () => {
     await hud.locator('.action--primary').click();
     const tray = hud.locator('.productionTray');
     await expect(tray).toBeVisible();
-    await expect(tray.locator('.trayOption')).toHaveCount(4);
+    await expect(tray.locator('.trayOption')).toHaveCount(6);
     const trayProblems = await page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>('.trayOption'))
         .map((el) => ({ label: el.getAttribute('aria-label'), rect: el.getBoundingClientRect() }))
