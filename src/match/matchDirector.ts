@@ -22,6 +22,8 @@ import { stepCapture, stepObjective, type CaptureState, type ObjectiveState, typ
 import { EnemyAi, type AiCommand, type AiWorld } from './enemyAi';
 import { footprintAt, pickSpot, placementProblem, type PlacementWorld } from './placement';
 import { ProductionQueue } from './productionQueue';
+import { RelicRuntime } from './relicRuntime';
+import type { RelicKind } from './relics';
 import { noUpgrades, offerFor, roman, shopBonuses, upgradeById, type OwnedUpgrades, type UpgradeId } from './shop';
 import { buildingTotals, cooldownScale } from './modifiers';
 import { difficulties, incomePerSecond, levelUpgrades, matchRules, type DifficultyProfile } from './rules';
@@ -80,6 +82,7 @@ export class MatchDirector {
   private readonly profile: DifficultyProfile;
   private readonly ai: EnemyAi;
   private readonly abilities: AbilityRuntime;
+  private readonly relics: RelicRuntime;
   private readonly captures: CaptureState[];
   private objective: ObjectiveState = { holder: null, held: 0 };
   private readonly objectiveCenter: GridPoint;
@@ -138,6 +141,17 @@ export class MatchDirector {
       take: (team, amount) => this.take(team, amount),
       announce: (text, tone) => deps.actions.alert(text, tone),
     });
+    this.relics = new RelicRuntime({
+      scene: deps.scene,
+      army,
+      layout,
+      map: deps.map,
+      fx: deps.fx,
+      actions: deps.actions,
+      teamColors: deps.teamColors,
+      grant: (team, amount) => this.grant(team, amount),
+      now: () => this.elapsed,
+    });
     this.unsubs.push(
       deps.events.on('productionQueued', ({ kind }) => this.sides.player.queue.enqueue(kind, troopDef(factions.player, kind).buildTime)),
       deps.events.on('buildRequested', ({ buildingId, col, row }) => this.startBuilding('player', footprintAt({ col, row }), getBuilding(factions.player.id, buildingId))),
@@ -157,12 +171,26 @@ export class MatchDirector {
   }
 
   destroy(): void {
+    this.relics.destroy();
     this.unsubs.forEach((unsub) => unsub());
     this.unsubs = [];
   }
 
   get time(): number {
     return this.elapsed;
+  }
+
+  /** Modo de prueba: un recolectable a los pies de una tropa del jugador, y cómo van. */
+  debugRelic(kind: RelicKind): boolean {
+    return this.relics.spawnAtPlayer(kind);
+  }
+
+  relicMarks(): ReturnType<RelicRuntime['marks']> {
+    return this.relics.marks();
+  }
+
+  relicStats(): ReturnType<RelicRuntime['stats']> {
+    return this.relics.stats();
   }
 
   update(deltaMs: number): void {
@@ -176,6 +204,7 @@ export class MatchDirector {
     });
     this.stepPoints(dt);
     this.stepObjective(dt);
+    this.relics.update(dt);
     this.ai.update(dt, () => this.aiWorld()).forEach((command) => this.runAi(command));
     this.watchBase();
     this.sinceSnapshot += dt;
@@ -319,7 +348,7 @@ export class MatchDirector {
   /** Velocidad de la cola: huelga la frena del todo; edificios, líder y tienda la apuran. */
   private productionSpeed(team: Team): number {
     const boost = buildingTotals(this.workingStructures(team)).production;
-    return this.abilities.productionScale(team) * (1 + boost) * (this.sides[team].leader.bonus.production ?? 1) * this.shop(team).production;
+    return this.abilities.productionScale(team) * this.relics.productionScale(team) * (1 + boost) * (this.sides[team].leader.bonus.production ?? 1) * this.shop(team).production;
   }
 
   private ownedPoints(team: Team): number {

@@ -34,7 +34,7 @@ export const helpPages: HelpPage[] = [
   },
   {
     title: 'Juntá Influencia',
-    text: same('Llega sola cada segundo y sube con cada bandera que controlás y con algunos edificios. Con ella sumás tropas, levantás edificios y comprás mejoras. Al subir de nivel se abren tropas nuevas.'),
+    text: same('Llega sola cada segundo y sube con cada bandera que controlás y con algunos edificios. Con ella sumás tropas, levantás edificios y comprás mejoras. Al subir de nivel se abren tropas nuevas. Si brilla algo dorado en el mapa, levantalo con alguien a pie y llevalo a tu base.'),
     art: iconArt('influence', 'produce', 'build'),
   },
   {

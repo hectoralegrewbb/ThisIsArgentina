@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import type { RelicKind } from '../match/relics';
+import { relicArt } from '../world/pixel/relicArt';
 import { factions } from '../factions';
 import { hexToNumber, type FactionDef } from '../factions/types';
 import { propKinds } from '../maps/types';
@@ -58,6 +60,7 @@ export class BootScene extends Phaser.Scene {
     registerCanvas(this, textureKeys.ringSmall, drawSelectionRing(20));
     registerCanvas(this, textureKeys.ringLarge, drawSelectionRing(36));
     Object.entries({ ...weaponTextures, ...statusIcons }).forEach(([key, draw]) => registerCanvas(this, key, draw()));
+    Object.entries(relicArt).forEach(([kind, draw]) => registerCanvas(this, textureKeys.relic(kind as RelicKind), draw()));
   }
 
   private makeFaction(faction: FactionDef): void {
