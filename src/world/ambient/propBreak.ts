@@ -30,6 +30,9 @@ export const propBreak: Record<PropKind, PropBreak> = {
   // De las misiones: la olla y el camión de etiquetas los maneja el guion.
   olla: 'none',
   etiquetas: 'none',
+  // Del campo: el fardo vuela en paja; el silo aguanta.
+  fardo: 'shatter',
+  silo: 'none',
 };
 
 /** Lo roto deja libre la casilla, salvo los cascos de los vehículos. */

@@ -4,7 +4,7 @@ import type { GameState } from '../../core/gameState';
 import type { Store } from '../../core/store';
 import { factions, type FactionDef } from '../../factions';
 import { commandCenterDef, isCommandCenter } from '../../units/buildingInfo';
-import { customUnit } from '../../units/customUnits';
+import { customUnit, type MissionVehicle } from '../../units/customUnits';
 import { kindOf, type TroopKind } from '../../units/troops';
 import type { UnitDef } from '../../units/types';
 
@@ -22,9 +22,9 @@ export interface HudComponent {
 }
 
 /** Definición, facción y tropa (null para edificios) de un defId. */
-export function findUnitDef(defId: string): { unit: UnitDef; faction: FactionDef; kind: TroopKind | 'structure' } | null {
+export function findUnitDef(defId: string): { unit: UnitDef; faction: FactionDef; kind: TroopKind | 'structure'; art?: MissionVehicle } | null {
   const custom = customUnit(defId);
-  if (custom) return { unit: custom.unit, faction: factions[custom.factionId], kind: custom.kind };
+  if (custom) return { unit: custom.unit, faction: factions[custom.factionId], kind: custom.kind, art: custom.art };
   for (const faction of Object.values(factions)) {
     if (isCommandCenter(defId) && defId === commandCenterDef(faction).id) return { unit: commandCenterDef(faction), faction, kind: 'structure' };
     const unit = [...Object.values(faction.units), ...Object.values(faction.extras), ...faction.buildings].find((candidate) => candidate.id === defId);

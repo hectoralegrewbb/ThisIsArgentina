@@ -10,6 +10,7 @@ import { BattleSim, type CombatRole, type SimEvent, type SimUnit } from '../unit
 import { kindRole, kindsOfRole, troopDef, type TroopKind } from '../units/troops';
 import type { BuffStat } from '../units/traits';
 import type { UnitDef } from '../units/types';
+import { customUnit } from '../units/customUnits';
 import { describeOrder, type Order, type OrderKind } from '../units/orders';
 import { gridDeltaToWorld, gridToWorld } from './isoMath';
 import { bodyTypes } from './pixel/personArt';
@@ -119,6 +120,7 @@ export class Army {
       y: p.y,
       variant: (this.counter * 3) % bodyTypes.length,
       reducedMotion: this.config.reducedMotion(),
+      art: custom ? customUnit(custom.id)?.art : undefined,
     });
     if (elite !== 1) view.markElite();
     this.views.set(id, view);

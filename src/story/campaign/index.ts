@@ -1,4 +1,5 @@
 import type { ChapterDef } from '../chapters';
+import { campo } from './campo';
 import { diciembreNegro } from './diciembreNegro';
 import { hiperinflacion } from './hiperinflacion';
 
@@ -40,7 +41,16 @@ export const campaign: CampaignChapter[] = [
     color: '#f6c445',
     missions: hiperinflacion,
   },
-  { id: 'campo', number: 3, year: '2008', title: 'El campo', teaser: 'Tractores cortando la ruta.', mechanic: 'Cortes de ruta con tractorazos.', color: '#79bd62', missions: [] },
+  {
+    id: 'campo',
+    number: 3,
+    year: '2008',
+    title: 'El campo',
+    teaser: 'Rulo queda varado en un corte de ruta y termina tomando mate arriba de un tractor.',
+    mechanic: 'Tractorazo: los tractores cortan, cubren a los suyos y el barro no los frena.',
+    color: '#79bd62',
+    missions: campo,
+  },
   { id: 'toneladas', number: 4, year: '2017', title: 'Las 14 toneladas', teaser: 'La plaza del Congreso y una lluvia de piedras.', mechanic: 'Pedradas que cambian el terreno.', color: '#9aa3b5', missions: [] },
   { id: 'vacunatorio', number: 5, year: '2021', title: 'Vacunatorio VIP', teaser: 'Entrar sin que te vean.', mechanic: 'Infiltración.', color: '#74acdf', missions: [] },
   { id: 'motosierra', number: 6, year: '2023', title: 'La motosierra', teaser: 'El ajuste como jefe final.', mechanic: 'El jefe recorta lo que tenés.', color: '#8b5cf6', missions: [] },

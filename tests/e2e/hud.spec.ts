@@ -518,7 +518,8 @@ test.describe('HUD responsive', () => {
     const story = page.locator('.story');
     await expect(story.locator('[data-chapter="diciembreNegro"]')).toHaveAttribute('data-status', 'open');
     await expect(story.locator('[data-chapter="hiper"]')).toHaveAttribute('data-status', 'locked');
-    await expect(story.locator('[data-chapter="campo"]')).toHaveAttribute('data-status', 'soon');
+    await expect(story.locator('[data-chapter="campo"]')).toHaveAttribute('data-status', 'locked');
+    await expect(story.locator('[data-chapter="toneladas"]')).toHaveAttribute('data-status', 'soon');
     await story.locator('[data-chapter="diciembreNegro"]').click();
     await expect(story.locator('.story__chapter')).toHaveCount(4);
     await expect(story.locator('[data-chapter="dic2"]')).toHaveAttribute('data-status', 'locked');
@@ -1005,6 +1006,22 @@ test.describe('Recolectables', () => {
     const viewport = page.viewportSize();
     expect(box && viewport && box.x >= 0 && box.x + box.width <= viewport.width && box.y < viewport.height / 2).toBe(true);
     await testInfo.attach(`prices-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    expect(errors).toEqual([]);
+  });
+
+  test('el campo: la ruta en la pampa con tractores y barro', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    type Tia = { getState(): { chapterId: string | null; mapId: string }; chapter(id: string): void };
+    await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.chapter('cam1'));
+    const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
+    expect(state).toMatchObject({ chapterId: 'cam1', mapId: 'rutaPampa' });
+    await expect(page.locator('#hud .goal__title')).toHaveText('Bajá a la ruta', { timeout: 5_000 });
+    await expect(page.locator('#hud .goal__price')).toBeHidden();
+    await page.waitForTimeout(1_500);
+    await testInfo.attach(`campo-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     expect(errors).toEqual([]);
   });
 });

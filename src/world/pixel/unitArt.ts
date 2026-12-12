@@ -114,6 +114,22 @@ function drawVehicle(pc: PixelCanvas, kind: FactionLook['vehicle'], palette: Uni
       pc.set(6, y - 3, 0xe2453c);
       break;
     }
+    case 'tractor': {
+      // Capó largo adelante, cabina sobre la rueda grande y el caño de escape (el humo lo larga el juego).
+      pc.rect(17, y + 6, 17, 7, body).rect(17, y + 6, 17, 1, shade(body, 0.3)).rect(17, y + 11, 17, 2, dark);
+      pc.rect(33, y + 7, 2, 5, 0x5b6170).rect(19, y + 8, 12, 1, palette.secondary);
+      pc.rect(6, y - 3, 13, 2, dark).rect(7, y - 1, 11, 12, body).rect(9, y + 1, 7, 5, glass).set(9, y + 1, 0xdff1ff);
+      pc.rect(23, y - 1, 2, 7, 0x3b3b46).set(23, y - 2, 0x8a90a0).set(24, y - 2, 0x8a90a0);
+      if (firing) pc.rect(22, y - 3, 4, 1, 0xf6c445);
+      const rearY = y + 14;
+      pc.ellipse(11, rearY, 6, 6, 0x2b2f3a).ellipse(11, rearY, 3, 3, palette.accent).set(11, rearY, 0x5b6170);
+      [0, 1, 2, 3].forEach((i) => {
+        const angle = ((i + spin * 0.5) * Math.PI) / 2;
+        pc.set(11 + Math.round(Math.cos(angle) * 5), rearY + Math.round(Math.sin(angle) * 5), 0x4a4f5c);
+      });
+      pc.ellipse(30, y + 16, 3, 3, 0x2b2f3a).ellipse(30, y + 16, 1, 1, palette.accent);
+      return;
+    }
     default:
       pc.rect(3, y + 6, 32, 9, dark).rect(5, y + 4, 28, 3, body);
       pc.rect(12, y, 14, 6, body).rect(13, y, 12, 1, shade(body, 0.3));
