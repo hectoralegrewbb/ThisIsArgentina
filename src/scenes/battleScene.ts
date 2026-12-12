@@ -156,7 +156,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       relayout: () => this.relayoutWorld(),
       turned: (quarter) => store.setState({ viewQuarter: quarter }),
       reducedMotion: this.reducedMotion,
-      flashColor: this.teamColors.player,
+      ground: () => world.ground,
     });
     const world = buildWorld(this, map, this.layout);
     this.relayoutWorld = () => {
@@ -267,6 +267,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   }
 
   update(_time: number, delta: number): void {
+    // Mientras gira la maqueta el mundo queda quieto: solo se mueve el giro.
+    if (this.viewTurn?.turning) return;
     this.cameraController.update(delta);
     this.followCamera.update(inMatch(this.services.store.getState()) ? this.services.store.getState().follow : null, delta);
     // Con la partida cerrada el mundo queda congelado detrás de la pantalla final.
