@@ -9,21 +9,21 @@ import { desempatador, donCosecha, ministroRetencion, patronaSilo, rulo } from '
  * a ellos. Enfrente, los contrapiquetes y El Ministro de la Retención, que se queda con el 35%.
  */
 
-const ruloUnit: SquadUnit = { name: 'Rulo', hp: 260, dmg: 15, speed: 1.15, passive: 'Camionero varado: no pensaba quedarse, pero ya que está, ayuda' };
-const cosechaUnit: SquadUnit = { name: 'Don Cosecha', hp: 980, dmg: 10, speed: 0.55, art: 'tractor', passive: 'Chacarero de pocas palabras. Donde para el tractor, ahí se corta' };
+const ruloUnit: SquadUnit = { name: 'Rulo', hp: 260, dmg: 15, speed: 1.15, passive: 'Camionero varado: no pensaba quedarse, pero ya que está, ayuda', hero: 'rulo' };
+const cosechaUnit: SquadUnit = { name: 'Don Cosecha', hp: 980, dmg: 10, speed: 0.55, art: 'cosecha', passive: 'Chacarero de pocas palabras. Donde para el tractor, ahí se corta' };
 const tractorUnit: SquadUnit = { name: 'Tractor', hp: 820, dmg: 8, speed: 0.55, art: 'tractor', passive: 'Barricada que se maneja: los de al lado reciben menos daño y el barro no lo frena' };
-const patronaUnit: SquadUnit = { name: 'La Patrona del Silo', hp: 280, dmg: 18, passive: 'Manda desde arriba del silo: tira lejos y no da un paso atrás' };
+const patronaUnit: SquadUnit = { name: 'La Patrona del Silo', hp: 280, dmg: 18, passive: 'Manda desde arriba del silo: tira lejos y no da un paso atrás', hero: 'patrona' };
 const chacarero: SquadUnit = { name: 'Chacarero', passive: 'Gorra, botas y mate. Aguanta lo que venga' };
 const productora: SquadUnit = { name: 'Productora', passive: 'Hace las cuentas en voz alta, desde lejos' };
 const contrapiquete: SquadUnit = { name: 'Contrapiquete', passive: 'Lo mandaron a desarmar el corte. Vino por el choripán' };
 const vocero: SquadUnit = { name: 'Vocero Oficial', passive: 'Te explica por qué estás equivocado, desde lejos y en cadena' };
-const ministroUnit: SquadUnit = { name: 'El Ministro de la Retención', hp: 1050, dmg: 14, speed: 0.7, passive: 'Se queda con el 35% del daño de los que tiene cerca' };
+const ministroUnit: SquadUnit = { name: 'El Ministro de la Retención', hp: 1050, dmg: 14, speed: 0.7, passive: 'Se queda con el 35% del daño de los que tiene cerca', hero: 'ministro' };
 
 const tractores = (at: MissionAnchor, count: number, withCosecha = true): MissionSquad[] => [
   ...(withCosecha ? [{ at, troops: [{ kind: 'tank' as const, count: 1 }], unit: cosechaUnit, gear: 'tractor' as const, tag: 'tractores' }] : []),
   ...(count > 0 ? [{ at, troops: [{ kind: 'tank' as const, count }], unit: tractorUnit, gear: 'tractor' as const, tag: 'tractores' }] : []),
 ];
-const ministro = (at: MissionAnchor, to: MissionAnchor): MissionSquad => ({ at, troops: [{ kind: 'tank', count: 1 }], unit: ministroUnit, gear: 'retainer', stance: 'advance', to, tag: 'ministro' });
+const ministro = (at: MissionAnchor, to: MissionAnchor): MissionSquad => ({ at, troops: [{ kind: 'melee', count: 1 }], unit: ministroUnit, gear: 'retainer', stance: 'advance', to, tag: 'ministro' });
 
 const shared = { leaderId: 'elIngeniero', enemyFactionId: 'k', enemyLeaderId: 'elDePatillas', difficulty: 'normal', beats: {} } as const;
 

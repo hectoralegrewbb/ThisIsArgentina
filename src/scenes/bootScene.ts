@@ -15,6 +15,8 @@ import { bodyTypes, drawTroopStrip } from '../world/pixel/personArt';
 import { resolveLook } from '../world/pixel/troopLooks';
 import { kindRole, troopKinds } from '../units/troops';
 import { missionVehicles } from '../units/customUnits';
+import { drawHeroStrip } from '../world/pixel/heroArt';
+import { heroIds } from '../world/pixel/heroLooks';
 import { drawVehicleStrip, personFrame, unitFrameNames, vehicleFrame, type UnitPalette } from '../world/pixel/unitArt';
 import { registerCanvas, registerStrip, registerUnitAnims, textureKeys } from '../world/textureFactory';
 import { registerAmbientTextures } from '../world/ambient/ambientTextures';
@@ -40,6 +42,12 @@ export class BootScene extends Phaser.Scene {
     propKinds.forEach((kind) => {
       const art = drawProp(kind);
       registerCanvas(this, textureKeys.prop(kind), art.canvas).customData = { anchor: art.anchor };
+    });
+    // Héroes del modo historia: un dibujo cada uno, con los colores de su facción.
+    heroIds.forEach((id) => {
+      const key = textureKeys.hero(id);
+      registerStrip(this, key, drawHeroStrip(id), personFrame.width, unitFrameNames);
+      registerUnitAnims(this, key);
     });
     this.makeFlag('neutral', neutralFlag);
     registerAmbientTextures(this);

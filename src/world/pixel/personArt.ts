@@ -44,15 +44,18 @@ export function drawTroopStrip(look: FactionLook, prop: TroopProp, palette: Unit
   const strip = new PixelCanvas(personFrame.width * unitFrameNames.length, personFrame.height);
   unitFrameNames.forEach((name, i) => {
     const frame = new PixelCanvas(personFrame.width, personFrame.height);
-    drawPerson(frame, look, prop, palette, poses[name], body);
+    drawPersonFrame(frame, look, prop, palette, poses[name], body);
     frame.outline(ink);
     strip.stamp(frame, i * personFrame.width, 0);
   });
   return strip;
 }
 
-/** Piernas en el lienzo final (largas o cortas según el cuerpo) y el resto encima, corrido hacia arriba o abajo. */
-function drawPerson(pc: PixelCanvas, look: FactionLook, prop: TroopProp, palette: UnitPalette, pose: Pose, body: BodyType): void {
+/**
+ * Piernas en el lienzo final (largas o cortas según el cuerpo) y el resto encima, corrido hacia
+ * arriba o abajo. Los héroes del modo historia lo usan de base y dibujan lo suyo encima.
+ */
+export function drawPersonFrame(pc: PixelCanvas, look: FactionLook, prop: TroopProp, palette: UnitPalette, pose: Pose, body: BodyType): void {
   const top = personFootY - 23 - body.rise;
   const legTop = top + 19;
   const w = body.wide;

@@ -1,0 +1,135 @@
+import { getFaction } from '../../factions';
+import { hexToNumber } from '../../factions/types';
+import { factionLooks, ink, type FactionLook } from './factionLooks';
+import { heroLooks, type HeroExtra, type HeroId, type HeroItem } from './heroLooks';
+import { bodyTypes, drawPersonFrame, personFootY } from './personArt';
+import { PixelCanvas, shade } from './pixelCanvas';
+import { personFrame, poses, unitFrameNames, type Pose, type UnitPalette } from './unitArt';
+
+const steel = 0x9aa1b0;
+const wood = 0xb07a48;
+const cream = 0xf4f1ea;
+const pink = 0xff7eb6;
+
+/** Colores de la facción del héroe, con su ropa propia si la tiene. */
+export function heroPalette(id: HeroId): UnitPalette {
+  const hero = heroLooks[id];
+  const palette = getFaction(hero.faction).palette;
+  return {
+    primary: hero.shirt ?? hexToNumber(palette.primary),
+    secondary: hexToNumber(palette.secondary),
+    accent: hexToNumber(palette.accent),
+  };
+}
+
+/** Tira de frames de un héroe: el cuerpo de siempre con sus detalles y lo que lleva en la mano. */
+export function drawHeroStrip(id: HeroId): PixelCanvas {
+  const hero = heroLooks[id];
+  const palette = heroPalette(id);
+  const body = bodyTypes[hero.body];
+  const look: FactionLook = { ...factionLooks[hero.faction], headgear: hero.headgear, hair: hero.hair, pants: hero.pants };
+  const strip = new PixelCanvas(personFrame.width * unitFrameNames.length, personFrame.height);
+  unitFrameNames.forEach((name, i) => {
+    const frame = new PixelCanvas(personFrame.width, personFrame.height);
+    const pose = poses[name];
+    drawPersonFrame(frame, look, hero.prop, palette, pose, body);
+    // Lo propio se dibuja en el mismo lugar que el torso: arriba de las piernas, según el alto.
+    const top = personFootY - 23 - body.rise;
+    const at = { x: 0, y: top + pose.bob, w: body.wide };
+    hero.extras.forEach((extra) => drawExtra(frame, extra, hero.hair, palette, at));
+    if (hero.item) drawItem(frame, hero.item, pose, at);
+    frame.outline(ink);
+    strip.stamp(frame, i * personFrame.width, 0);
+  });
+  return strip;
+}
+
+interface Spot {
+  x: number;
+  /** Fila del torso (y del lienzo de arriba) ya con el rebote. */
+  y: number;
+  w: number;
+}
+
+function drawExtra(pc: PixelCanvas, extra: HeroExtra, hair: number, palette: UnitPalette, { y, w }: Spot): void {
+  switch (extra) {
+    case 'curls':
+      // Rulos que se escapan por arriba y a los costados.
+      [9, 11, 13].forEach((x) => pc.rect(x, y + 3, 2, 1, hair));
+      pc.rect(8, y + 4, 8, 2, hair).rect(8, y + 6, 1, 3, hair).set(15, y + 6, hair).set(7, y + 5, hair).set(16, y + 4, hair);
+      pc.set(10, y + 4, shade(hair, 0.35)).set(13, y + 4, shade(hair, 0.35));
+      break;
+    case 'mustache':
+      pc.rect(12, y + 10, 3, 1, hair);
+      break;
+    case 'bun':
+      pc.rect(9, y + 4, 6, 2, hair).rect(10, y + 2, 3, 2, hair).set(11, y + 2, shade(hair, 0.3));
+      break;
+    case 'apron':
+      pc.rect(10 - w, y + 13, 4 + w * 2, 6, cream).rect(10 - w, y + 13, 4 + w * 2, 1, shade(cream, -0.12));
+      pc.set(11, y + 15, palette.accent).set(12 + w, y + 17, palette.accent);
+      break;
+    case 'rollers':
+      [8, 10, 12, 14].forEach((x, i) => pc.rect(x, y + 4 + (i % 2), 2, 1, i % 2 ? 0x9fd4ff : 0xff9ccb));
+      break;
+    case 'strawHat':
+      pc.rect(6, y + 5, 12, 1, 0xe0c27a).rect(9, y + 2, 6, 3, 0xd8b260).rect(9, y + 4, 6, 1, palette.accent).set(10, y + 2, 0xf0dc9a);
+      break;
+    case 'kepi':
+      pc.rect(9, y + 2, 6, 3, 0x1f2a44).rect(9, y + 5, 7, 1, 0x141b2e).rect(14, y + 5, 3, 1, ink);
+      pc.set(11, y + 3, 0xf6c445).set(12, y + 3, 0xf6c445).rect(9, y + 4, 6, 1, 0x2b3a5c);
+      break;
+    case 'visor':
+      pc.rect(9, y + 4, 7, 1, 0x5ad15a).rect(15, y + 5, 2, 1, 0x3e9e3e);
+      break;
+    case 'tie':
+      pc.rect(11, y + 12, 2, 1, cream).rect(11, y + 13, 1, 4, 0xc8303a).set(12, y + 13, 0xc8303a);
+      break;
+    case 'glasses':
+      pc.rect(12, y + 8, 3, 1, 0x3b3b46).set(13, y + 8, 0x9fd4ff);
+      break;
+    case 'freckles':
+      pc.set(10, y + 9, 0xc87a50).set(12, y + 9, 0xc87a50);
+      break;
+    case 'tags':
+      pc.rect(10, y + 14, 2, 1, pink).rect(12 + w, y + 16, 2, 1, 0xffd23f);
+      break;
+    case 'poncho':
+      pc.rect(8 - w, y + 12, 8 + w * 2, 2, 0xc8564a).rect(8 - w, y + 13, 8 + w * 2, 1, 0xf4f1ea);
+      break;
+    default:
+      break;
+  }
+}
+
+/** La mano de adelante está en un lugar distinto según el gesto (abajo, arriba o al frente). */
+function hand(pose: Pose, { y, w }: Spot): { x: number; y: number } {
+  const x = 15 + w;
+  if (pose.arm === 'up') return { x: x + 1, y: y + 7 };
+  if (pose.arm === 'forward') return { x: x + 4, y: y + 12 };
+  return { x: x + 1, y: y + 18 };
+}
+
+function drawItem(pc: PixelCanvas, item: HeroItem, pose: Pose, spot: Spot): void {
+  const h = hand(pose, spot);
+  const striking = pose.arm !== 'down';
+  switch (item) {
+    case 'ladle':
+      if (pose.arm === 'down') pc.line(h.x, h.y, h.x, h.y + 3, wood).rect(h.x - 1, h.y + 4, 3, 1, steel);
+      else pc.line(h.x, h.y, h.x + 2, h.y - 3, wood).rect(h.x + 2, h.y - 5, 2, 2, steel).set(h.x + 3, h.y - 6, 0xf6c445);
+      break;
+    case 'cacerola':
+      pc.rect(h.x, h.y - 1, 4, 3, steel).rect(h.x, h.y - 1, 4, 1, 0xdde7f0).rect(h.x + 4, h.y, 2, 1, ink);
+      if (striking) pc.set(h.x + 5, h.y - 3, 0xf6c445).set(h.x + 2, h.y - 4, 0xffffff).set(h.x - 1, h.y - 3, 0xf6c445);
+      break;
+    case 'labelGun':
+      pc.rect(h.x, h.y - 1, 4, 2, pink).set(h.x + 1, h.y + 1, shade(pink, -0.3)).set(h.x + 4, h.y - 1, 0xffffff);
+      if (pose.arm === 'forward') pc.rect(h.x + 6, h.y - 2, 2, 1, 0xffd23f).rect(h.x + 9, h.y - 1, 2, 1, pink);
+      break;
+    case 'mate':
+      pc.rect(h.x, h.y, 2, 3, 0x6b8f3a).rect(h.x, h.y, 2, 1, 0x8fb35a).set(h.x + 1, h.y - 2, steel).set(h.x + 1, h.y - 1, steel);
+      break;
+    default:
+      break;
+  }
+}

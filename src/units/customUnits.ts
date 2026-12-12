@@ -1,5 +1,6 @@
 import type { FactionId } from '../factions/types';
 import type { Vehicle } from '../world/pixel/factionLooks';
+import type { HeroId } from '../world/pixel/heroLooks';
 import type { TroopKind } from './troops';
 import type { UnitDef } from './types';
 
@@ -13,11 +14,13 @@ export interface CustomUnit {
   kind: TroopKind;
   /** Dibujo propio de la misión en lugar del de la tropa (el tractor). */
   art?: MissionVehicle;
+  /** Héroe del modo historia: dibujo propio con los colores de su facción. */
+  hero?: HeroId;
 }
 
 /** Vehículos que existen solo en las misiones: se dibujan para todas las facciones al cargar. */
-export type MissionVehicle = Extract<Vehicle, 'tractor'>;
-export const missionVehicles: MissionVehicle[] = ['tractor'];
+export type MissionVehicle = Extract<Vehicle, 'tractor' | 'cosecha'>;
+export const missionVehicles: MissionVehicle[] = ['tractor', 'cosecha'];
 
 const registry = new Map<string, CustomUnit>();
 
