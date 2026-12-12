@@ -19,6 +19,8 @@ export interface GameEvents {
   resourceGain: { influence: number; worldX: number; worldY: number };
   denied: { reason: string };
   centerCamera: undefined;
+  /** Tocar el recuadro de seguimiento: la cámara grande va ahí y el recuadro muestra donde estaba. */
+  followSwap: undefined;
   cameraJump: { u: number; v: number };
   /** Orden sin destino (defender, guardia, volver, detener): la escena la ejecuta ya. */
   orderRequested: { kind: OrderKind };

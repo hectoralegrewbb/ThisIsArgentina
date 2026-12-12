@@ -1,0 +1,138 @@
+/*
+ * Recuadro de seguimiento: solo el marco. Adentro se ve el canvas, donde una segunda
+ * cámara dibuja a las tropas. Vive en el área 'pip' de hudGrid.css (el hueco libre del medio).
+ */
+/* Absoluto dentro de su área: no empuja la grilla aunque el hueco del medio sea chico. */
+.hud__pip {
+  grid-area: pip;
+  top: 0;
+  right: 0;
+  max-height: 100%;
+}
+
+.pip {
+  position: absolute;
+  width: clamp(150px, 44vw, 260px);
+  aspect-ratio: 4 / 3;
+  border: 3px solid var(--faction);
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 2px rgba(0, 0, 0, 0.55),
+    0 6px 18px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+  pointer-events: auto;
+}
+
+.pip[hidden] {
+  display: none;
+}
+
+body[data-bp='lg'] .pip,
+body[data-bp='xl'] .pip {
+  width: clamp(220px, 20vw, 300px);
+}
+
+/* El centro es transparente: es la "ventana" a la segunda cámara. */
+.pip__view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.pip__bar {
+  position: absolute;
+  inset: -3px -3px auto -3px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 2px 2px 6px;
+  border-radius: 6px 6px 0 0;
+  background: linear-gradient(180deg, rgba(10, 12, 26, 0.92), rgba(10, 12, 26, 0.7));
+  pointer-events: none;
+}
+
+.pip__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.68rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: #fff;
+}
+
+.pip__live {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--factionAccent, #ffd166);
+  box-shadow: 0 0 6px var(--factionAccent, #ffd166);
+  animation: pipLive 1.4s ease-in-out infinite;
+}
+
+.pip__btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  pointer-events: auto;
+}
+
+.pip__btn .pixelIcon {
+  width: 16px;
+  height: 16px;
+}
+
+.pip[data-pinned='true'] .pip__btn--pin {
+  background: var(--faction);
+}
+
+.pip[data-pinned='true'] {
+  border-style: double;
+}
+
+.pip.is-opening {
+  animation: pipOpen 280ms var(--easeOutBack, cubic-bezier(0.34, 1.56, 0.64, 1));
+}
+
+.pip.is-swapping {
+  animation: pipSwap 240ms ease-out;
+}
+
+@keyframes pipOpen {
+  from {
+    opacity: 0;
+    transform: scale(0.7) translateY(-12px);
+  }
+}
+
+@keyframes pipSwap {
+  40% {
+    transform: scale(0.94);
+    filter: brightness(1.6);
+  }
+}
+
+@keyframes pipLive {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pip.is-opening,
+  .pip.is-swapping,
+  .pip__live {
+    animation: none;
+  }
+}

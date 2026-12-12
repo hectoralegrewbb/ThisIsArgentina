@@ -12,7 +12,7 @@
     'top top'
     'match minimap'
     'goal goal'
-    '. .'
+    '. pip'
     'collapse collapse'
     'unit unit'
     'orders orders'
@@ -28,7 +28,7 @@ body[data-bp='md'] .hud {
     'top top top top'
     'match match . minimap'
     'goal goal . minimap'
-    '. . . .'
+    '. . . pip'
     '. collapse . .'
     'joy unit actions abilities'
     'joy orders actions abilities';
@@ -100,7 +100,7 @@ body[data-bp='md'] .hud__abilities {
       'top top top top'
       'match match . minimap'
       'goal goal . minimap'
-      '. . . .'
+      '. . . pip'
       'collapse collapse collapse collapse'
       'unit unit unit unit'
       'orders orders orders orders'
@@ -129,7 +129,7 @@ body[data-bp='xl'] .hud {
   grid-template-areas:
     'top top top top'
     'joy match match goal'
-    '. . . .'
+    '. . . pip'
     'collapse collapse collapse collapse'
     'minimap unit actions abilities'
     'minimap orders actions abilities';

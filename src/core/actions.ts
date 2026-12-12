@@ -350,6 +350,49 @@ export class GameActions {
     return true;
   }
 
+  /** Abre el recuadro que sigue a estas tropas; sin ids usa la selección (tecla F). */
+  followTroops(ids?: string[], pinned = false): boolean {
+    const state = this.store.getState();
+    const troops = ids ?? commandable(state).map((unit) => unit.id);
+    if (!inMatch(state) || !troops.length) {
+      if (!ids) this.events.emit('notice', { text: 'Elegí tropas para seguirlas en el recuadro' });
+      return false;
+    }
+    if (ids && state.follow?.pinned) return false;
+    if (!state.follow) this.haptics.play('tap');
+    this.store.setState({ follow: { ids: troops, pinned: pinned || Boolean(state.follow?.pinned), showing: 'troops' } });
+    return true;
+  }
+
+  closeFollow(): void {
+    if (!this.store.getState().follow) return;
+    this.store.setState({ follow: null });
+  }
+
+  /** Tecla F: abre con la selección o cierra si ya está abierto. */
+  toggleFollow(): void {
+    if (this.store.getState().follow) {
+      this.haptics.play('tap');
+      this.closeFollow();
+    } else this.followTroops(undefined, true);
+  }
+
+  toggleFollowPin(): void {
+    const follow = this.store.getState().follow;
+    if (!follow) return;
+    this.haptics.play('tap');
+    this.store.setState({ follow: { ...follow, pinned: !follow.pinned } });
+  }
+
+  /** Intercambia la vista grande con la del recuadro. */
+  swapFollow(): void {
+    const follow = this.store.getState().follow;
+    if (!follow) return;
+    this.haptics.play('select');
+    this.store.setState({ follow: { ...follow, showing: follow.showing === 'troops' ? 'spot' : 'troops' } });
+    this.events.emit('followSwap');
+  }
+
   /** Botón u atajo de orden: las de destino esperan un toque en el mapa, el resto sale ya. */
   requestOrder(kind: OrderKind): boolean {
     const state = this.store.getState();

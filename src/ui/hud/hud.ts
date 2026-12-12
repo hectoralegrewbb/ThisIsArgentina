@@ -5,6 +5,7 @@ import { createAreaToggle } from './areaToggle';
 import { createActionPad } from './actionPad';
 import { createCommandCard } from './commandCard';
 import { createEndScreen } from './endScreen';
+import { createFollowFrame } from './followFrame';
 import { createGoalTracker } from './goalTracker';
 import { createMatchBar } from './matchBar';
 import type { HudComponent, HudContext } from './context';
@@ -37,6 +38,7 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
     createMatchBar(ctx),
     createGoalTracker(ctx),
     createMinimap(ctx),
+    createFollowFrame(ctx),
     createSelectionPanel(ctx),
     createCommandCard(ctx),
     createActionPad(ctx),
