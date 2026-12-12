@@ -783,7 +783,7 @@ test.describe('recuadro de seguimiento', () => {
   });
 });
 
-/** Girar el mundo: las flechas del minimapa y Z/X giran un cuarto y la cámara sigue mirando la misma casilla. */
+/** Girar el mundo: las pestañas de los costados y Z/X giran un cuarto y la cámara sigue mirando la misma casilla. */
 test.describe('rotación del mapa', () => {
   test('gira a cada lado sin romper nada', async ({ page }, testInfo) => {
     const errors: string[] = [];
@@ -796,7 +796,7 @@ test.describe('rotación del mapa', () => {
     const view = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.view());
 
     const before = await view();
-    await page.locator('#hud .turnChip--right').click();
+    await page.locator('#hud .turnEdge--right').click();
     await expect.poll(quarter).toBe(1);
     await page.waitForTimeout(700);
     const after = await view();
@@ -804,7 +804,7 @@ test.describe('rotación del mapa', () => {
     expect(Math.abs(after.row - before.row)).toBeLessThan(2);
     await testInfo.attach(`giro-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
 
-    await page.locator('#hud .turnChip--left').click();
+    await page.locator('#hud .turnEdge--left').click();
     await expect.poll(quarter).toBe(0);
     await page.waitForTimeout(700);
     await page.keyboard.press('z');
@@ -813,5 +813,38 @@ test.describe('rotación del mapa', () => {
     await page.keyboard.press('x');
     await expect.poll(quarter).toBe(0);
     expect(errors).toEqual([]);
+  });
+
+  test('las pestañas de girar van a los costados, grandes y sin pisar nada', async ({ page, isMobile }, testInfo) => {
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    const sizes = isMobile ? [null] : [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 844, height: 390 }, { width: 800, height: 1100 }];
+    for (const size of sizes) {
+      if (size) await page.setViewportSize(size);
+      await page.waitForTimeout(250);
+      const report = await page.evaluate(() => {
+        const box = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector)).filter((el) => el.offsetParent !== null).map((el) => el.getBoundingClientRect());
+        const [left] = box('#hud .turnEdge--left');
+        const [right] = box('#hud .turnEdge--right');
+        const others = box('#hud .resourceBar, #hud .matchBar, #hud .goal, #hud .minimap, #hud .unitPanel, #hud .commandCard, #hud .joystick, #hud .actionPad, #hud .abilityBar');
+        const hits = (r: DOMRect) => others.filter((o) => r.left < o.right - 1 && r.right > o.left + 1 && r.top < o.bottom - 1 && r.bottom > o.top + 1).length;
+        return {
+          leftEdge: Math.round(left.left),
+          rightEdge: Math.round(window.innerWidth - right.right),
+          big: left.width >= 44 && left.height >= 52 && right.width >= 44 && right.height >= 52,
+          inside: left.top >= 0 && right.bottom <= window.innerHeight,
+          overlaps: hits(left) + hits(right),
+        };
+      });
+      const label = size ? `${size.width}x${size.height}` : 'celular';
+      expect(report.leftEdge, label).toBeLessThanOrEqual(12);
+      expect(report.rightEdge, label).toBeLessThanOrEqual(12);
+      expect(report, label).toMatchObject({ big: true, inside: true, overlaps: 0 });
+    }
+    await testInfo.attach(`pestanas-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    // Con el panel oculto siguen a la vista.
+    await page.keyboard.press('h');
+    await expect(page.locator('#hud .turnEdge--left')).toBeVisible();
   });
 });

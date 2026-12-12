@@ -1,0 +1,125 @@
+/*
+ * Girar el mapa: una pestaña grande en cada lateral, centrada en el hueco libre del medio
+ * (la fila la pone hudGrid.css). Pegadas al borde para el pulgar y lejos de todo lo demás.
+ */
+.hud > .turnEdges {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-inline: calc(var(--edge) * -1);
+  min-height: 0;
+  pointer-events: none;
+}
+
+.turnEdge {
+  --tabW: 52px;
+  --tabH: 76px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--tabW);
+  height: var(--tabH);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.turnEdge__face {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  width: calc(var(--tabW) - 6px);
+  height: calc(var(--tabH) - 8px);
+  color: #1a1c2c;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--factionAccent), #fff 18%) 0 50%, var(--factionAccent) 50% 100%);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.55), 0 6px 14px rgba(0, 0, 0, 0.35);
+  opacity: 0.92;
+  transition: opacity var(--base), filter var(--base);
+}
+
+/* Media pestaña: el lado que toca el borde va recto y el de adentro sobresale. */
+.turnEdge--left .turnEdge__face {
+  justify-self: start;
+  border-radius: 0 10px 10px 0;
+}
+
+.turnEdge--right .turnEdge__face {
+  justify-self: end;
+  border-radius: 10px 0 0 10px;
+}
+
+.turnEdge .pixelIcon {
+  width: 26px;
+  height: 26px;
+}
+
+.turnEdge__key {
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.7;
+}
+
+body[data-input='touch'] .turnEdge__key {
+  display: none;
+}
+
+.turnEdge:hover .turnEdge__face,
+.turnEdge:focus-visible .turnEdge__face {
+  opacity: 1;
+  filter: brightness(1.1);
+}
+
+/* Al tocar: se aplasta y rebota como gelatina hacia el lado del giro. */
+.turnEdge.is-pressed .turnEdge__face {
+  animation: turnEdgeSquish 420ms var(--easeOut);
+}
+
+.turnEdge--left.is-pressed .turnEdge__face {
+  transform-origin: left center;
+}
+
+.turnEdge--right.is-pressed .turnEdge__face {
+  transform-origin: right center;
+}
+
+@keyframes turnEdgeSquish {
+  0% { transform: scale(1, 1); }
+  25% { transform: scale(1.22, 0.8); }
+  50% { transform: scale(0.9, 1.12); }
+  72% { transform: scale(1.06, 0.95); }
+  100% { transform: scale(1, 1); }
+}
+
+/* Si el recuadro de seguimiento está abierto arriba a la derecha, la pestaña derecha baja. */
+.hud:has(.pip:not([hidden])) .turnEdge--right {
+  align-self: end;
+}
+
+/* Pantallas bajas (celular apaisado): pestañas más petisas para no pisar la barra ni el dock. */
+@media (max-height: 540px) {
+  .turnEdge {
+    --tabW: 48px;
+    --tabH: 56px;
+  }
+
+  .turnEdge .pixelIcon {
+    width: 22px;
+    height: 22px;
+  }
+
+  .turnEdge__key {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turnEdge.is-pressed .turnEdge__face {
+    animation: none;
+  }
+}
