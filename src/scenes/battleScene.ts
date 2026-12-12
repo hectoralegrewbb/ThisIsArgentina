@@ -16,7 +16,7 @@ import { IdleWatch, sameIds } from '../match/idleWatch';
 import type { Director } from '../match/director';
 import { MatchDirector } from '../match/matchDirector';
 import { MissionDirector } from '../match/missionDirector';
-import { getChapter } from '../story/chapters';
+import { getChapter, isScripted } from '../story/chapters';
 import { footprintAt, placementProblem, problemText, validCells } from '../match/placement';
 import type { CombatRole } from '../units/battleSim';
 import type { OrderKind } from '../units/orders';
@@ -151,7 +151,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     // El giro arranca derecho en cada partida (también al revancha): todo lo que sigue proyecta con él.
     this.viewTurn = null;
     this.fx = new WorldFx(this, this.reducedMotion);
-    this.layout = buildLayout(map);
+    this.layout = buildLayout(map, !isScripted(store.getState().chapterId));
     store.setState({ viewQuarter: 0 });
     const turnBase = new ViewTurn({
       scene: this,

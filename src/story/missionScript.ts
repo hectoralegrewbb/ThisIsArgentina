@@ -48,6 +48,8 @@ export interface SquadUnit {
   dmg?: number;
   speed?: number;
   support?: boolean;
+  /** Lo que se lee en su ficha (su personalidad en una línea). */
+  passive?: string;
 }
 
 /** Equipo especial de una escuadra: el hidrante moja y empuja a los que tiene adelante. */

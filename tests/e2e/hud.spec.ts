@@ -457,6 +457,9 @@ test.describe('HUD responsive', () => {
     await page.locator('.picker__story').click();
     const story = page.locator('.story');
     await expect(story).toBeVisible();
+    // Portada: los 7 capítulos de la campaña y el Camino a la Rosada.
+    await expect(story.locator('.story__chapter')).toHaveCount(8);
+    await story.locator('[data-chapter="camino"]').click();
     await expect(story.locator('.story__chapter')).toHaveCount(5);
     await expect(story.locator('[data-chapter="cap1"]')).toHaveAttribute('data-status', 'open');
     await expect(story.locator('[data-chapter="cap2"]')).toHaveAttribute('aria-disabled', 'true');
@@ -495,8 +498,44 @@ test.describe('HUD responsive', () => {
     await expect(story.locator('[data-chapter="cap1"]')).toHaveAttribute('data-status', 'cleared');
     await expect(story.locator('[data-chapter="cap2"]')).toHaveAttribute('data-status', 'open');
     await page.keyboard.press('Escape');
+    await expect(story.locator('[data-chapter="camino"]')).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(story).toBeHidden();
     await expect(page.locator('.picker')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('historia argentina: misión por objetivos sin producción y paso a la siguiente', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await page.locator('.picker__story').click();
+    const story = page.locator('.story');
+    await expect(story.locator('[data-chapter="diciembreNegro"]')).toHaveAttribute('data-status', 'open');
+    await expect(story.locator('[data-chapter="hiper"]')).toHaveAttribute('data-status', 'soon');
+    await story.locator('[data-chapter="diciembreNegro"]').click();
+    await expect(story.locator('.story__chapter')).toHaveCount(4);
+    await expect(story.locator('[data-chapter="dic2"]')).toHaveAttribute('data-status', 'locked');
+    await story.locator('[data-chapter="dic1"]').click();
+    await expect(story.locator('.story__title')).toHaveText('El puente');
+    await story.locator('.story__play').click();
+    await expect(story).toBeHidden();
+
+    type Tia = { getState(): { chapterId: string | null; mapId: string }; finish(phase: 'won' | 'lost'): void };
+    const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
+    expect(state).toMatchObject({ chapterId: 'dic1', mapId: 'puentePueyrredon' });
+    await expect(page.locator('#hud')).toHaveAttribute('data-mode', 'mission');
+    await expect(page.locator('#hud .goal__title')).toHaveText('Juntá las columnas', { timeout: 5_000 });
+    await expect(page.locator('#hud .productionTray')).toBeHidden();
+    await page.waitForTimeout(1_500);
+    await testInfo.attach(`mission-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+
+    await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.finish('won'));
+    const end = page.locator('.endScreen');
+    await expect(end.locator('.endScreen__rematch')).toHaveText('Seguir la historia');
+    await end.locator('.endScreen__rematch').click();
+    await expect(story.locator('.story__title')).toHaveText('La 9 de Julio');
     expect(errors).toEqual([]);
   });
 

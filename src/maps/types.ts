@@ -70,7 +70,7 @@ export interface CityBlock extends GridPoint {
 }
 
 /** El objetivo central de cada mapa (lo que hay que sostener 30 s). */
-export type ObjectiveArt = 'casaRosada' | 'obelisco' | 'sillon' | 'monumentoBandera' | 'cabildo' | 'boveda';
+export type ObjectiveArt = 'casaRosada' | 'obelisco' | 'sillon' | 'monumentoBandera' | 'cabildo' | 'boveda' | 'cartel';
 
 export interface MapObjective {
   art: ObjectiveArt;

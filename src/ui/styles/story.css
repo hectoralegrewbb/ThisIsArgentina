@@ -211,6 +211,70 @@
   animation: chapterGlow 2.2s ease-in-out infinite;
 }
 
+/* Títulos de sección en la portada ("Historia argentina", "Más historias"). */
+.story__section {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  color: var(--gold);
+  font-size: var(--textXs);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.story__section:first-child {
+  margin-top: 0;
+}
+
+/* Arte de un capítulo de la campaña: el año grande, con el color del capítulo. */
+.story__year {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 64px;
+  color: var(--chapterColor);
+  font-size: clamp(1.8rem, 1.4rem + 2vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-shadow: 0 var(--px) 0 var(--frame), 0 0 18px color-mix(in srgb, var(--chapterColor) 40%, transparent);
+}
+
+.story__chapter[data-status='open'] .story__year {
+  animation: yearPulse 2.6s ease-in-out infinite;
+}
+
+.story__progress {
+  display: block;
+  height: 6px;
+  margin-top: 2px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.story__progressFill {
+  display: block;
+  width: calc(var(--progress, 0) * 100%);
+  height: 100%;
+  background: linear-gradient(90deg, var(--chapterColor), color-mix(in srgb, var(--chapterColor) 55%, white));
+  transition: width 600ms var(--easeOut);
+}
+
+@keyframes yearPulse {
+  0%,
+  100% {
+    transform: none;
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story__chapter[data-status='open'] .story__year {
+    animation: none;
+  }
+}
+
 /* ---------- Charla previa ---------- */
 .story__briefing {
   --chapterColor: var(--celeste);

@@ -5,6 +5,7 @@ import { monumentoBandera } from './monumentoBandera';
 import { nueveDeJulio } from './nueveDeJulio';
 import { plazaDeMayo } from './plazaDeMayo';
 import { enlargeMap } from './enlarge';
+import { puentePueyrredon } from './story/puentePueyrredon';
 import type { MapDef } from './types';
 
 /**
@@ -19,4 +20,8 @@ export const defaultMapId = allMaps[0].id;
 /** Nombre del objetivo con mayúscula, para abrir una frase ("La Casa Rosada"). */
 export const objectiveTitle = (map: MapDef): string => map.objective.name.charAt(0).toUpperCase() + map.objective.name.slice(1);
 
-export const getMap = (id: string | null | undefined): MapDef => allMaps.find((map) => map.id === id) ?? allMaps[0];
+/** Mapas que solo usa el modo historia: no aparecen en el selector. */
+export const storyMaps: MapDef[] = [puentePueyrredon].map((map) => enlargeMap(map));
+
+export const getMap = (id: string | null | undefined): MapDef =>
+  allMaps.find((map) => map.id === id) ?? storyMaps.find((map) => map.id === id) ?? allMaps[0];
