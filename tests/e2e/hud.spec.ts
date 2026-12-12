@@ -764,6 +764,10 @@ test.describe('recuadro de seguimiento', () => {
 
     await pip.locator('.pip__view').click();
     await expect(pip.locator('.pip__label')).toHaveText('Donde estabas');
+    // Abierto a mano con F queda fijo: el pin lo suelta y lo vuelve a fijar.
+    await expect(pip).toHaveAttribute('data-pinned', 'true');
+    await pip.locator('.pip__btn--pin').click();
+    await expect(pip).toHaveAttribute('data-pinned', 'false');
     await pip.locator('.pip__btn--pin').click();
     await expect(pip).toHaveAttribute('data-pinned', 'true');
     await pip.locator('.pip__btn--close').click();
