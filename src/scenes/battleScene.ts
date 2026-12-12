@@ -11,6 +11,8 @@ import { hexToNumber } from '../factions/types';
 import { buildLayout, type Footprint, type MapLayout } from '../maps/layout';
 import { getMap } from '../maps';
 import type { GridPoint, MapDef } from '../maps/types';
+import { AttackWatch } from '../match/attackWatch';
+import { IdleWatch, sameIds } from '../match/idleWatch';
 import { MatchDirector } from '../match/matchDirector';
 import { footprintAt, placementProblem, problemText, validCells } from '../match/placement';
 import type { CombatRole } from '../units/battleSim';
@@ -93,6 +95,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   }
 
   private readonly hitStop = new HitStop();
+  private attackWatch = new AttackWatch();
+  private idleWatch = new IdleWatch();
 
   private reducedMotion = (): boolean => this.services.store.getState().preferences.reducedMotion;
 
@@ -111,6 +115,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.placingSpot = null;
     this.teamColors = { player: hexToNumber(factions.player.palette.primary), enemy: hexToNumber(factions.enemy.palette.primary) };
     this.tweens.timeScale = 1;
+    this.attackWatch = new AttackWatch();
+    this.idleWatch = new IdleWatch();
     this.cameras.main.setBackgroundColor('#1a1c2c');
     this.cameras.main.setRoundPixels(true);
     this.fx = new WorldFx(this, this.reducedMotion);
@@ -130,6 +136,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         if (team === 'player') this.services.actions.alert('Edificio reparado', 'good');
       },
       onCue: (cue, x, y) => this.onWorldCue(cue, x, y),
+      onHurt: (team, x, y, structure) => this.onHurt(team, x, y, structure),
     });
     this.director = new MatchDirector({
       scene: this,
@@ -194,6 +201,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       this.sinceSync = 0;
       this.pushSelection('silent');
       this.pushMinimap();
+      this.pushIdle();
     }
   }
 
@@ -215,6 +223,23 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     if (this.hitStop.isFrozen(this.time.now)) return true;
     if (this.tweens.timeScale === 0) this.tweens.timeScale = 1;
     return false;
+  }
+
+  // ── Avisos: dónde te atacan y quién está quieto ─────────────────────
+
+  private onHurt(team: Team, x: number, y: number, structure: boolean): void {
+    if (team !== 'player') return;
+    const grid = worldToGrid(x, y);
+    const onScreen = this.cameras.main.worldView.contains(x, y);
+    const { alert } = this.attackWatch.report(grid.col / this.map.cols, grid.row / this.map.rows, this.time.now, onScreen);
+    // El Centro de Mando y los edificios ya tienen su aviso; acá solo las tropas.
+    if (alert && !structure) this.services.actions.alert('¡Atacan a tus tropas! Mirá el minimapa', 'bad');
+  }
+
+  private pushIdle(): void {
+    const { store } = this.services;
+    const idle = this.idleWatch.update(this.army.idleIds('player'), this.time.now);
+    if (!sameIds(idle, store.getState().idleUnits)) store.setState({ idleUnits: idle });
   }
 
   // ── SelectionIntents ────────────────────────────────────────────────
@@ -527,6 +552,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
           toNormalized(view.right, view.bottom),
           toNormalized(view.x, view.bottom),
         ],
+        pings: this.attackWatch.active(this.time.now),
       },
     });
   }

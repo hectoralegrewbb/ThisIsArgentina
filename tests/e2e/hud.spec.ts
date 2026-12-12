@@ -342,6 +342,32 @@ test.describe('HUD responsive', () => {
     expect(errors).toEqual([]);
   });
 
+  test('tropas quietas: el botón del minimapa las elige', async ({ page }, testInfo) => {
+    test.setTimeout(90_000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+
+    // Las 3 tropas del arranque quedan quietas: a los 20 s aparece el aviso.
+    const chip = page.locator('#hud .idleChip');
+    await expect(chip).toBeVisible({ timeout: 40_000 });
+    await expect(chip.locator('.idleChip__count')).toHaveText('3');
+    const fits = await page.evaluate(() => {
+      const chipRect = document.querySelector('.idleChip')!.getBoundingClientRect();
+      const mapRect = document.querySelector('.minimap')!.getBoundingClientRect();
+      return chipRect.left >= mapRect.left - 1 && chipRect.top >= mapRect.top - 1 && chipRect.right <= mapRect.right + 1 && chipRect.height >= 30;
+    });
+    expect(fits).toBe(true);
+    await testInfo.attach(`idle-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+
+    type Tia = { getState(): { selection: unknown[] } };
+    await chip.click();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState().selection.length)).toBe(3);
+    expect(errors).toEqual([]);
+  });
+
   test('pausa: congela, muestra el menú y vuelve', async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));

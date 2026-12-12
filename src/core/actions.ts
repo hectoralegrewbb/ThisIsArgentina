@@ -323,6 +323,15 @@ export class GameActions {
     this.events.emit('selectAllRequested');
   }
 
+  /** Elige las tropas que llevan rato quietas y lleva la cámara hasta ellas. */
+  selectIdleTroops(): boolean {
+    const state = this.store.getState();
+    if (!isPlaying(state) || !state.idleUnits.length) return false;
+    this.events.emit('selectIdsRequested', { ids: state.idleUnits });
+    this.events.emit('centerCamera');
+    return true;
+  }
+
   /** Botón u atajo de orden: las de destino esperan un toque en el mapa, el resto sale ya. */
   requestOrder(kind: OrderKind): boolean {
     const state = this.store.getState();

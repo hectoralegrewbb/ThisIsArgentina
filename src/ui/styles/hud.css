@@ -717,3 +717,70 @@ body[data-input='touch'] .hud__joystick {
   animation: ripple 520ms var(--easeOut) forwards;
 }
 
+
+/* ---------- Avisos del minimapa ---------- */
+.minimap.is-alarmed {
+  animation: alarm 520ms var(--easeOut);
+}
+
+@keyframes alarm {
+  0%,
+  60% {
+    box-shadow: 0 0 0 3px #ff4a40, var(--pixelFrame);
+  }
+}
+
+/* Tropas quietas: botón chico en la esquina vacía del rombo (arriba a la izquierda). */
+.idleChip {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 40px;
+  min-height: 30px;
+  padding: 2px 7px;
+  border: 0;
+  font: inherit;
+  font-size: var(--textXs);
+  font-weight: 700;
+  color: #1a1c2c;
+  background: var(--factionAccent);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.idleChip[hidden] {
+  display: none;
+}
+
+.idleChip__zz {
+  opacity: 0.7;
+  letter-spacing: -1px;
+}
+
+.idleChip.is-entering {
+  animation: idleIn 380ms var(--easeOutBack);
+}
+
+.idleChip.is-pressed {
+  transform: translateY(var(--px));
+}
+
+@keyframes idleIn {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .idleChip.is-entering,
+  .minimap.is-alarmed {
+    animation: none;
+  }
+}

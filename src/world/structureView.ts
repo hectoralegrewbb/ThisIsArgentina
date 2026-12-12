@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Team } from '../core/gameState';
 import type { Footprint } from '../maps/layout';
 import type { WorldEntity } from './entity';
+import { HpTrail, hpTrailColor } from './hpTrail';
 import { gridToWorld } from './isoMath';
 import { pixelScale } from './textureFactory';
 import { anchoredSize, footprintDepth } from './worldBuilder';
@@ -47,6 +48,7 @@ export class StructureView extends Phaser.GameObjects.Container implements World
   private readonly image: Phaser.GameObjects.Image;
   private readonly scaffold: Phaser.GameObjects.Graphics;
   private readonly hpBar: Phaser.GameObjects.Graphics;
+  private readonly hpTrail: HpTrail;
   private readonly ring: Phaser.GameObjects.Image;
   private readonly top: number;
   private readonly halfWidth: number;
@@ -85,6 +87,8 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.ring = scene.add.image(0, 0, 'markerRing').setScale(pixelScale * (1 + f.w)).setTint(ringTint[config.team]).setAlpha(0);
     this.scaffold = scene.add.graphics();
     this.hpBar = scene.add.graphics();
+    this.hpTrail = new HpTrail(scene, () => this.active && this.drawHp());
+    this.once(Phaser.GameObjects.Events.DESTROY, () => this.hpTrail.destroy());
     this.icon = scene.add.image(0, this.top - 11 * pixelScale, 'iconAlert').setScale(pixelScale).setVisible(false);
     this.add([this.ring, this.image, this.scaffold, this.hpBar, this.icon]);
     this.setDepth(footprintDepth(f));
@@ -136,6 +140,7 @@ export class StructureView extends Phaser.GameObjects.Container implements World
 
   hit(hpRatio: number): void {
     this.hpRatio = hpRatio;
+    this.hpTrail.follow(hpRatio);
     this.drawHp();
     this.image.setTint(0xffb0a0);
     this.scene.time.delayedCall(80, () => this.image.active && this.image.clearTint());
@@ -145,6 +150,7 @@ export class StructureView extends Phaser.GameObjects.Container implements World
 
   setHp(hpRatio: number): void {
     this.hpRatio = hpRatio;
+    this.hpTrail.follow(hpRatio);
     this.drawHp();
   }
 
@@ -324,6 +330,8 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.hpBar.clear();
     this.hpBar.fillStyle(hpColors.back, 1).fillRect(x - pixelScale, y - pixelScale, width + pixelScale * 2, pixelScale * 4);
     this.hpBar.fillStyle(0x3a4155, 1).fillRect(x, y, width, pixelScale * 2);
+    const trail = building ? 0 : Math.round((width * Phaser.Math.Clamp(this.hpTrail.value, 0, 1)) / pixelScale) * pixelScale;
+    if (trail > filled) this.hpBar.fillStyle(hpTrailColor, 1).fillRect(x, y, trail, pixelScale * 2);
     this.hpBar.fillStyle(fill, 1).fillRect(x, y, filled, pixelScale * 2);
     this.hpBar.fillStyle(0xffffff, 0.35).fillRect(x, y, filled, pixelScale);
     this.hpBar.fillStyle(this.teamColor, 1).fillRect(x - pixelScale, y - pixelScale, pixelScale, pixelScale * 4);

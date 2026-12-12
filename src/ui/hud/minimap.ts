@@ -1,12 +1,23 @@
 import type { MinimapSnapshot } from '../../core/gameState';
 import { minimapToNormalized, normalizedToMinimap } from '../../world/isoMath';
-import { h } from '../dom';
+import { attachRipple, h, replayClass } from '../dom';
 import type { HudComponent, HudContext } from './context';
 
-/** Minimapa táctil: rombo del mapa, puntos, unidades y lo que ve la cámara. Tocar = saltar ahí. */
+/**
+ * Minimapa táctil: rombo del mapa, puntos, unidades y lo que ve la cámara. Tocar = saltar ahí.
+ * Donde te atacan aparece un anillo rojo que late, y arriba a la izquierda un botón avisa
+ * cuántas tropas llevan rato quietas (tocarlo las elige).
+ */
 export function createMinimap(ctx: HudContext): HudComponent {
   const canvas = h('canvas', { class: 'minimap__canvas', 'aria-hidden': 'true' });
-  const el = h('section', { class: 'hud__minimap minimap', 'aria-label': 'Minimapa. Tocá para mover la cámara' }, [canvas]);
+  const idleCount = h('span', { class: 'idleChip__count' });
+  const idleChip = h('button', { class: 'idleChip', type: 'button', hidden: true }, [h('span', { class: 'idleChip__zz', 'aria-hidden': 'true', text: 'Zz' }), idleCount]);
+  attachRipple(idleChip);
+  idleChip.addEventListener('click', () => {
+    replayClass(idleChip, 'is-pressed');
+    ctx.actions.selectIdleTroops();
+  });
+  const el = h('section', { class: 'hud__minimap minimap', 'aria-label': 'Minimapa. Tocá para mover la cámara' }, [canvas, idleChip]);
   const context = canvas.getContext('2d');
   let dirty = true;
   let snapshot: MinimapSnapshot = ctx.store.getState().minimap;
@@ -69,6 +80,23 @@ export function createMinimap(ctx: HudContext): HudComponent {
       context.fill();
     }
 
+    const still = ctx.store.getState().preferences.reducedMotion;
+    const pulse = still ? 0.4 : (performance.now() % 700) / 700;
+    for (const ping of snapshot.pings) {
+      const p = at(ping.u, ping.v);
+      context.beginPath();
+      context.arc(p.x, p.y, w * (0.04 + 0.07 * pulse), 0, Math.PI * 2);
+      context.lineWidth = w * 0.016;
+      context.strokeStyle = `rgba(255, 74, 64, ${(0.35 + 0.65 * ping.life) * (1 - pulse * 0.6)})`;
+      context.stroke();
+      context.beginPath();
+      context.arc(p.x, p.y, w * 0.02, 0, Math.PI * 2);
+      context.fillStyle = '#ff4a40';
+      context.fill();
+    }
+    // Mientras haya pings, se redibuja cada cuadro para que el anillo lata.
+    if (snapshot.pings.length && !still) dirty = true;
+
     if (snapshot.view.length === 4) {
       context.beginPath();
       snapshot.view.forEach((corner, i) => {
@@ -95,19 +123,34 @@ export function createMinimap(ctx: HudContext): HudComponent {
   };
   canvas.addEventListener('pointerdown', jump);
 
-  const unsub = ctx.store.select(
-    (s) => s.minimap,
-    (value) => {
-      snapshot = value;
-      dirty = true;
-    },
-  );
+  const unsubs = [
+    ctx.store.select(
+      (s) => s.minimap,
+      (value) => {
+        if (value.pings.length > snapshot.pings.length) replayClass(el, 'is-alarmed');
+        snapshot = value;
+        dirty = true;
+      },
+    ),
+    ctx.store.select(
+      (s) => s.idleUnits.length,
+      (count) => {
+        const wasHidden = idleChip.hidden;
+        idleChip.hidden = count === 0;
+        idleCount.textContent = String(count);
+        const label = `${count} ${count === 1 ? 'tropa sin órdenes' : 'tropas sin órdenes'}. Tocá para elegirlas (tecla .)`;
+        idleChip.setAttribute('aria-label', label);
+        idleChip.title = label;
+        if (count && wasHidden) replayClass(idleChip, 'is-entering');
+      },
+    ),
+  ];
 
   return {
     el,
     update: draw,
     destroy: () => {
-      unsub();
+      unsubs.forEach((unsub) => unsub());
       observer.disconnect();
     },
   };
