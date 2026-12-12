@@ -65,6 +65,8 @@ export interface PlacedProp {
 /** El mundo fijo armado: props con vida y una forma de reacomodar todo al girar la vista. */
 export interface BuiltWorld {
   props: PlacedProp[];
+  /** La imagen del suelo (una sola, se cambia de textura al girar). */
+  ground: Phaser.GameObjects.Image;
   /** Vuelve a ubicar suelo, objetivo, manzanas, cobertura y props con el giro actual. */
   relayout(): void;
 }
@@ -116,6 +118,7 @@ export function buildWorld(scene: Phaser.Scene, map: MapDef, layout: MapLayout):
 
   return {
     props,
+    ground: groundImage,
     relayout: () => {
       groundImage.setTexture(groundKey(scene, map).key);
       statics.forEach(({ image, art, f }) => layoutIsoArt(image, art, f));
