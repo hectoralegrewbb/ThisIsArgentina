@@ -1,0 +1,173 @@
+/*
+ * Ficha de unidad: una fila corta que se ve siempre (vida, daño, rango, velocidad, ventajas)
+ * y el detalle que se abre con "Ficha". Va después de hudGrid.css para ganarle a los topes de alto.
+ */
+.quickStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.quickStat {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 2px 7px;
+  background: rgba(6, 6, 14, 0.45);
+  box-shadow: inset 0 -2px 0 0 rgba(255, 255, 255, 0.06);
+  font-size: var(--textSm);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.quickStat .pixelSvg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.quickStat__value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.quickStat--hp {
+  min-width: 82px;
+}
+
+.quickStat--strong {
+  background: rgba(93, 211, 158, 0.18);
+  color: #b6f09c;
+}
+
+.quickStat--weak {
+  background: rgba(255, 107, 107, 0.16);
+  color: #ffb3a7;
+}
+
+.unitPanel__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.unitPanel__row .unitPanel__status {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unitPanel__more {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: var(--touch);
+  min-width: var(--touch);
+  padding: 0 12px;
+  border: 0;
+  background: rgba(116, 172, 223, 0.18);
+  box-shadow: inset 0 -2px 0 0 rgba(0, 0, 0, 0.3);
+  color: var(--text);
+  font-size: var(--textSm);
+  font-weight: 700;
+  cursor: pointer;
+  transition: filter var(--fast, 120ms), transform var(--fast, 120ms);
+}
+
+.unitPanel__more .pixelSvg {
+  width: 14px;
+  height: 14px;
+}
+
+.unitPanel__more[aria-expanded='true'] {
+  background: var(--celeste);
+  color: #10162b;
+}
+
+.unitPanel__more:active {
+  transform: translateY(2px);
+}
+
+body[data-input='pointer'] .unitPanel__more:hover {
+  filter: brightness(1.15);
+}
+
+.unitSheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 10px);
+  z-index: 5;
+  display: grid;
+  gap: 8px;
+  max-height: min(46vh, 340px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px 14px;
+  background: linear-gradient(180deg, var(--panelTop) 0 50%, var(--panelBottom) 50% 100%);
+  box-shadow: var(--pixelFrame), var(--pixelBevel), var(--pixelDrop);
+  transform-origin: bottom center;
+  animation: sheetIn 220ms var(--easeOut, ease-out);
+}
+
+.unitSheet[hidden] {
+  display: none;
+}
+
+.unitSheet__line {
+  margin: 0;
+  font-size: var(--textSm);
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.unitSheet__line strong {
+  color: var(--gold);
+}
+
+/* La fila corta nunca se esconde: es lo mínimo para saber cómo está tu tropa. */
+.unitPanel[data-mode='single'] {
+  max-height: none;
+}
+
+body[data-bp='lg'][data-commanding='true'] .unitPanel[data-mode='single'],
+body[data-bp='xl'][data-commanding='true'] .unitPanel[data-mode='single'] {
+  max-height: none;
+}
+
+/* La ficha flota arriba del panel, sobre el mapa: no empuja al resto del HUD. */
+.unitPanel[data-mode='single'] {
+  overflow: visible;
+}
+
+body[data-bp='xs'] .unitPanel .avatar {
+  width: 44px;
+  height: 44px;
+}
+
+.hud[data-collapsed='true'] .unitPanel[data-mode='single'] {
+  max-height: 0;
+  overflow: hidden;
+}
+
+.hud[data-collapsed='true'] .unitSheet {
+  display: none;
+}
+
+@keyframes sheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unitSheet {
+    animation: none;
+  }
+}
