@@ -98,12 +98,13 @@ export class Army {
     return this.defs[team][kind] ?? troopDef(this.config.factions[team], kind);
   }
 
-  spawn(team: Team, kind: TroopKind, pos: GridPoint, order?: Order, elite = 1): UnitView {
+  /** `custom`: tropa con nombre y números propios (personajes y tropas de misión), con el dibujo de `kind`. */
+  spawn(team: Team, kind: TroopKind, pos: GridPoint, order?: Order, elite = 1, custom?: UnitDef): UnitView {
     const faction = this.config.factions[team];
     this.counter += 1;
     const id = `${team}-${this.counter}`;
     const role = kindRole(kind);
-    const base = this.unitDef(team, kind);
+    const base = custom ?? this.unitDef(team, kind);
     const def = elite === 1 ? base : { ...base, hp: Math.round(base.hp * elite), dmg: Math.round(base.dmg * elite) };
     const sim = this.sim.addUnit({ id, team, def, pos, order });
     const p = gridToWorld(sim.pos.col, sim.pos.row);
@@ -166,6 +167,19 @@ export class Army {
     this.sim.buff(ids, stat, mult, seconds, source);
     const up = stat === 'taken' ? mult < 1 : mult > 1;
     ids.slice(0, 14).forEach((id, i) => this.scene.time.delayedCall(i * 35, () => this.views.get(id)?.showBuff(up, up ? 0x7dff8a : 0xc59bff)));
+  }
+
+  /** Buff o debuff a unidades puntuales; `show` les pone la flechita (para no llenar de flechas cada pulso). */
+  buffUnits(ids: string[], stat: BuffStat, mult: number, seconds: number, source: string, show = false): void {
+    this.sim.buff(ids, stat, mult, seconds, source);
+    if (!show) return;
+    const up = stat === 'taken' ? mult < 1 : mult > 1;
+    ids.slice(0, 8).forEach((id) => this.views.get(id)?.showBuff(up, up ? 0x7dff8a : 0xc59bff));
+  }
+
+  /** Empujón (hidrante): corre a la unidad sin atravesar paredes. */
+  shove(id: string, dc: number, dr: number): void {
+    this.sim.shove(id, dc, dr);
   }
 
   /** Daño en área de un bando (artillería, habilidades). */

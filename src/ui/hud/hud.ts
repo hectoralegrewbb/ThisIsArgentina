@@ -76,6 +76,14 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
     },
   );
   hud.dataset.collapsed = 'false';
+  // Misión del modo historia: sin producción, tienda ni Influencia (lo oculta el CSS).
+  const unsubMode = ctx.store.select(
+    (s) => s.mission !== null,
+    (mission) => {
+      hud.dataset.mode = mission ? 'mission' : 'match';
+    },
+  );
+  hud.dataset.mode = ctx.store.getState().mission ? 'mission' : 'match';
 
   let frame = 0;
   const loop = (): void => {
@@ -91,6 +99,7 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
     cancelAnimationFrame(frame);
     window.removeEventListener('resize', syncEnvironment);
     unsubCollapse();
+    unsubMode();
     components.forEach((component) => component.destroy());
     endScreen.destroy();
     shop.destroy();

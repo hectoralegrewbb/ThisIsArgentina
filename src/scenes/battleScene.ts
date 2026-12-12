@@ -13,7 +13,10 @@ import { getMap } from '../maps';
 import type { GridPoint, MapDef } from '../maps/types';
 import { AttackWatch } from '../match/attackWatch';
 import { IdleWatch, sameIds } from '../match/idleWatch';
+import type { Director } from '../match/director';
 import { MatchDirector } from '../match/matchDirector';
+import { MissionDirector } from '../match/missionDirector';
+import { getChapter } from '../story/chapters';
 import { footprintAt, placementProblem, problemText, validCells } from '../match/placement';
 import type { CombatRole } from '../units/battleSim';
 import type { OrderKind } from '../units/orders';
@@ -89,7 +92,9 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private fx!: WorldFx;
   private army!: Army;
   private life!: MapLife;
-  private director!: MatchDirector;
+  private director!: Director;
+  /** Misión por objetivos del modo historia (null en escaramuza). */
+  private mission: MissionDirector | null = null;
   private layout!: MapLayout;
   private map!: MapDef;
   private points: StrategicPoint[] = [];
@@ -160,8 +165,11 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       this.army.relayout();
       this.life.relayout();
       this.points.forEach((point) => point.relayout());
+      this.mission?.relayout();
     };
-    this.spawnPoints();
+    const script = getChapter(store.getState().chapterId)?.mission?.script;
+    // En las misiones los puntos estratégicos no se disputan: el guion dice a dónde ir.
+    if (!script) this.spawnPoints();
 
     this.army = new Army(this, {
       nav: this.layout.nav,
@@ -187,7 +195,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       onBreak: (x, y, vehicle) => this.playCue(vehicle ? 'vehicleDeath' : 'structureHit', x, y),
     });
     this.fx.onExplosion = (x, y, power) => this.life.blast(x, y, power);
-    this.director = new MatchDirector({
+    const rules = {
       scene: this,
       army: this.army,
       layout: this.layout,
@@ -198,9 +206,10 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       factions,
       teamColors: this.teamColors,
       fx: this.fx,
-      points: this.points,
-      focus: (team) => this.armyFocus(team),
-    });
+      focus: (team: Team) => this.armyFocus(team),
+    };
+    this.mission = script ? new MissionDirector({ ...rules, script, panTo: (x, y) => this.cameraController.panTo(x, y, 700) }) : null;
+    this.director = this.mission ?? new MatchDirector({ ...rules, points: this.points });
     this.services.registerDebug?.({
       finish: (phase) => this.director.forceEnd(phase),
       placeAnywhere: () => {
@@ -222,13 +231,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         return Boolean(base);
       },
     });
-    const rally = this.layout.rally;
-    startingSquad.forEach(([role, dc, dr]) => this.army.spawn('player', role, { col: rally.player.col + dc, row: rally.player.row + dr }));
-    startingSquad.forEach(([role, dc, dr]) => {
-      const spot = { col: rally.enemy.col + dr, row: rally.enemy.row + dc };
-      this.army.spawn('enemy', role, spot, { kind: 'guard', anchor: spot });
-    });
-    store.setState({ population: startingSquad.length });
+    if (!this.mission) this.spawnStartingSquads();
 
     const bounds = mapWorldBounds(map.cols, map.rows);
     this.followCamera = new FollowCamera(this, this.army, {
@@ -245,7 +248,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       this.scale.width < 768 ? 2 / 3 : 1,
       { cols: map.cols, rows: map.rows },
     );
-    const home = gridToWorld(this.layout.rally.player.col + 1, this.layout.rally.player.row - 1);
+    const start = this.mission?.startFocus;
+    const home = start ? gridToWorld(start.col, start.row) : gridToWorld(this.layout.rally.player.col + 1, this.layout.rally.player.row - 1);
     this.cameras.main.centerOn(home.x, home.y);
     this.fx.ambientPapers(bounds);
 
@@ -257,7 +261,18 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       this.director.destroy();
       this.life.destroy();
     });
-    this.time.delayedCall(600, () => this.services.actions.alert(`Tomá los puntos y ${map.objective.name}, o derribá su Centro de Mando`, 'good'));
+    if (!this.mission) this.time.delayedCall(600, () => this.services.actions.alert(`Tomá los puntos y ${map.objective.name}, o derribá su Centro de Mando`, 'good'));
+  }
+
+  /** Arranque parejo de la escaramuza, junto al punto de reunión y en espejo. */
+  private spawnStartingSquads(): void {
+    const rally = this.layout.rally;
+    startingSquad.forEach(([role, dc, dr]) => this.army.spawn('player', role, { col: rally.player.col + dc, row: rally.player.row + dr }));
+    startingSquad.forEach(([role, dc, dr]) => {
+      const spot = { col: rally.enemy.col + dr, row: rally.enemy.row + dc };
+      this.army.spawn('enemy', role, spot, { kind: 'guard', anchor: spot });
+    });
+    this.services.store.setState({ population: startingSquad.length });
   }
 
   update(_time: number, delta: number): void {
@@ -630,7 +645,12 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     const { reason } = this.services.store.getState().match;
     const casa = this.layout.casaRosada;
     const fallen = phase === 'won' ? this.layout.bases.enemy : this.layout.bases.player;
-    const focus = reason === 'objective' ? gridToWorld(casa.col + casa.w / 2, casa.row + casa.d / 2) : gridToWorld(fallen.col + 1, fallen.row + 1);
+    const army = this.armyFocus('player');
+    const focus = this.mission && this.map.objective.art !== 'casaRosada'
+      ? gridToWorld(army.col, army.row)
+      : reason === 'objective'
+        ? gridToWorld(casa.col + casa.w / 2, casa.row + casa.d / 2)
+        : gridToWorld(fallen.col + 1, fallen.row + 1);
     this.cameraController.panTo(focus.x, focus.y, 700);
     this.army.highlight(new Set());
     if (phase === 'won') {

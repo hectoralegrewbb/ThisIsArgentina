@@ -1,0 +1,479 @@
+import type Phaser from 'phaser';
+import type { GameActions } from '../core/actions';
+import type { EventBus, GameEvents } from '../core/events';
+import { emptyStats, isPlaying, type GameState, type MatchStats, type Team } from '../core/gameState';
+import { setBlocked } from '../core/pathfinding';
+import type { Store } from '../core/store';
+import type { FactionDef } from '../factions';
+import { hexToNumber } from '../factions/types';
+import type { MapLayout } from '../maps/layout';
+import type { GridPoint, MapDef } from '../maps/types';
+import { formationSlots, resolveAnchor } from '../story/missionAnchors';
+import { MissionRunner, type LossReason, type MissionOutput, type MissionWorld } from '../story/missionRunner';
+import {
+  defaultHoldRadius,
+  defaultReachRadius,
+  type MissionAnchor,
+  type MissionEvent,
+  type MissionRecruit,
+  type MissionScript,
+  type MissionSquad,
+  type MissionStructure,
+  type SquadUnit,
+  type StoryLine,
+} from '../story/missionScript';
+import { distance } from '../units/battleSim';
+import { registerCustomUnit } from '../units/customUnits';
+import type { Order } from '../units/orders';
+import { troopDef, type TroopKind } from '../units/troops';
+import { makeUnit, type UnitDef } from '../units/types';
+import type { Army, ArmyDeath } from '../world/army';
+import { playHelicopterFinale } from '../world/helicopterFinale';
+import { gridToWorld } from '../world/isoMath';
+import { MissionMarker } from '../world/missionMarker';
+import { textureKeys } from '../world/textureFactory';
+import type { WorldFx } from '../world/worldFx';
+import { AbilityRuntime } from './abilityRuntime';
+import type { Director } from './director';
+import { MissionHazards } from './missionHazards';
+import { MissionRecruits } from './missionRecruits';
+import type { PlacementWorld } from './placement';
+
+export interface MissionDirectorDeps {
+  scene: Phaser.Scene;
+  army: Army;
+  layout: MapLayout;
+  map: MapDef;
+  store: Store<GameState>;
+  actions: GameActions;
+  events: EventBus<GameEvents>;
+  factions: Record<Team, FactionDef>;
+  teamColors: Record<Team, number>;
+  fx: WorldFx;
+  script: MissionScript;
+  focus(team: Team): GridPoint;
+  /** Lleva la cámara a un punto del mundo (cierres y avisos). */
+  panTo(x: number, y: number): void;
+}
+
+const snapshotEvery = 0.15;
+/** Las tropas que entran a mitad de misión no salen todas en el mismo cuadro: llegan de a una. */
+const spawnStaggerMs = 110;
+const lossLines: Record<LossReason, string> = {
+  wiped: 'Cayó toda tu columna',
+  escort: 'No llegaron suficientes caceroleros',
+  time: 'Se acabó el tiempo',
+};
+
+/** Ids de las fichas de tropas con nombre: un personaje por facción y nombre. */
+const customId = (factionId: string, name: string): string =>
+  `mision-${factionId}-${name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[^a-z0-9]+/g, '-')}`;
+
+/**
+ * Reglas de una misión por objetivos (GDD §7): pone en escena las tropas del guion, avanza los
+ * pasos, suma reclutas, maneja gases, colectivos, hidrantes y cacerolas, marca a dónde ir y
+ * cierra con victoria o derrota. No hay bases, producción ni tienda: se juega con lo que hay.
+ */
+export class MissionDirector implements Director {
+  private readonly runner: MissionRunner;
+  private readonly abilities: AbilityRuntime;
+  private readonly hazards: MissionHazards;
+  private readonly recruits: MissionRecruits;
+  private readonly tagOf = new Map<string, string>();
+  private readonly spawnedByTag = new Map<string, number>();
+  private readonly arrivedByTag = new Map<string, number>();
+  private readonly structureCells = new Map<string, GridPoint>();
+  private readonly stats: MatchStats = emptyStats();
+  private readonly fielded: Record<Team, number> = { player: 0, enemy: 0 };
+  private markers: MissionMarker[] = [];
+  private markerAt: GridPoint[] = [];
+  private elapsed = 0;
+  private sinceSnapshot = 0;
+  private finale: (() => void) | null = null;
+  private unsubs: Array<() => void> = [];
+
+  constructor(private readonly deps: MissionDirectorDeps) {
+    const { script, store, factions, army, fx, layout, teamColors, scene } = deps;
+    this.runner = new MissionRunner(script);
+    store.setState({ level: script.level, influence: 0 });
+    this.abilities = new AbilityRuntime({
+      scene,
+      army,
+      fx,
+      layout,
+      teamColors,
+      accents: { player: hexToNumber(factions.player.palette.accent), enemy: hexToNumber(factions.enemy.palette.accent) },
+      now: () => this.elapsed,
+      focus: (team) => deps.focus(team),
+      structures: () => [],
+      grant: () => undefined,
+      take: () => 0,
+      announce: (text, tone) => deps.actions.alert(text, tone),
+    });
+    const reducedMotion = (): boolean => store.getState().preferences.reducedMotion;
+    this.hazards = new MissionHazards({
+      scene,
+      army,
+      nav: layout.nav,
+      fx,
+      reducedMotion,
+      resolve: (at) => this.anchor(at),
+      feel: () => deps.actions.feel('alert'),
+    });
+    this.recruits = new MissionRecruits({
+      scene,
+      factionId: factions.player.id,
+      reducedMotion,
+      resolve: (at) => this.anchor(at),
+      slots: (center, count) => formationSlots(layout.nav, center, count),
+      mine: () => army.simUnits().filter((unit) => unit.team === 'player' && !unit.isStatic && unit.hp > 0),
+      join: (post, at) => this.join(post, at),
+    });
+    script.hazards?.forEach((hazard) => this.hazards.add(hazard));
+    script.structures?.forEach((structure) => this.placeStructure(structure));
+    script.player.forEach((squad) => this.placeSquad('player', squad, false));
+    script.enemy.forEach((squad) => this.placeSquad('enemy', squad, false));
+    script.recruits?.forEach((recruit) => this.recruits.add(recruit));
+    this.unsubs.push(deps.events.on('abilityCast', ({ abilityId }) => this.abilities.cast('player', abilityId)));
+    this.handle(this.runner.start());
+    this.pushSnapshot();
+  }
+
+  destroy(): void {
+    this.unsubs.forEach((unsub) => unsub());
+    this.unsubs = [];
+    this.clearMarkers();
+    this.hazards.destroy();
+    this.recruits.destroy();
+    this.finale?.();
+    this.finale = null;
+  }
+
+  /** Dónde arranca la cámara: la primera escuadra propia. */
+  get startFocus(): GridPoint {
+    const first = this.deps.script.player[0];
+    return first ? this.anchor(first.at) : this.deps.layout.rally.player;
+  }
+
+  update(deltaMs: number): void {
+    if (!isPlaying(this.deps.store.getState())) return;
+    const dt = Math.min(deltaMs / 1000, 0.1);
+    this.elapsed += dt;
+    this.hazards.update(dt);
+    if (this.finale) return;
+    this.recruits.update();
+    this.handle(this.runner.step(dt, this.world()));
+    this.sinceSnapshot += dt;
+    if (this.sinceSnapshot >= snapshotEvery) {
+      this.sinceSnapshot = 0;
+      this.pushSnapshot();
+    }
+  }
+
+  onDeath({ id, team, structure, killerTeam, temporary }: ArmyDeath): void {
+    if (structure) this.abilities.onStructureGone(id);
+    this.freeStructureCell(id);
+    if (!isPlaying(this.deps.store.getState()) || temporary) return;
+    if (structure) {
+      if (team === 'enemy') this.stats.destroyed += 1;
+      return;
+    }
+    if (team === 'player' && killerTeam) this.stats.losses += 1;
+    if (team === 'enemy' && killerTeam === 'player') {
+      this.stats.kills += 1;
+      this.runner.addKill();
+    }
+  }
+
+  placementWorld(team: Team): PlacementWorld {
+    return { nav: this.deps.layout.nav, team, base: this.deps.layout.rally[team], structures: [], left: 0, keepClear: [] };
+  }
+
+  baseIdOf(): string {
+    return '';
+  }
+
+  forceEnd(phase: 'won' | 'lost'): void {
+    this.pushSnapshot();
+    this.deps.actions.endMatch(phase, 'objective');
+  }
+
+  /** La vista giró: marcas, nubes, colectivos y reclutas vuelven a su casilla. */
+  relayout(): void {
+    this.markers.forEach((marker) => marker.relayout());
+    this.hazards.relayout();
+    this.recruits.relayout();
+  }
+
+  // ── Guion ──────────────────────────────────────────────────────────
+
+  private handle(outputs: MissionOutput[]): void {
+    const steps = this.deps.script.steps;
+    for (const output of outputs) {
+      if (output.type === 'stepStarted') {
+        this.run(steps[output.index].onStart);
+        this.placeMarkers();
+      } else if (output.type === 'wave') {
+        this.run(steps[output.index].waves?.[output.wave]?.event);
+      } else if (output.type === 'stepDone') {
+        this.celebrate();
+        this.run(steps[output.index].onDone);
+      } else if (output.type === 'won') {
+        this.win();
+      } else {
+        this.deps.actions.alert(lossLines[output.reason], 'bad');
+        this.forceEnd('lost');
+      }
+    }
+  }
+
+  private run(event: MissionEvent | undefined): void {
+    if (!event) return;
+    if (event.say?.length) this.say(event.say);
+    if (event.alert) this.deps.actions.alert(event.alert, 'good');
+    if (event.clear?.length) this.hazards.clear(event.clear);
+    event.hazards?.forEach((hazard) => this.hazards.add(hazard));
+    event.structures?.forEach((structure) => this.placeStructure(structure));
+    event.squads?.forEach((squad) => this.placeSquad(squad.team, squad, true));
+    event.recruits?.forEach((recruit) => this.recruits.add(recruit));
+  }
+
+  /** Diálogo en la burbuja; lo del arranque espera a que el HUD esté montado. */
+  private say(lines: StoryLine[]): void {
+    if (this.elapsed >= 1) {
+      this.deps.events.emit('storyLines', { lines });
+      return;
+    }
+    this.deps.scene.time.delayedCall(1300, () => this.deps.events.emit('storyLines', { lines }));
+  }
+
+  /** Ganó: con cierre fijo se cuenta la escena; sin cierre, pantalla final directo. */
+  private win(): void {
+    if (this.deps.script.finale !== 'helicopter') {
+      this.forceEnd('won');
+      return;
+    }
+    // La policía se repliega y la plaza queda para la gente.
+    const { army, fx } = this.deps;
+    army.simUnits()
+      .filter((unit) => unit.team === 'enemy' && !unit.isStatic && unit.hp > 0)
+      .forEach((unit, i) => {
+        const p = gridToWorld(unit.pos.col, unit.pos.row);
+        this.deps.scene.time.delayedCall(i * 60, () => {
+          fx.puff(p.x, p.y, 0xc4bdae, 1);
+          army.dismiss(unit.id);
+        });
+      });
+    const casa = this.deps.layout.casaRosada;
+    const roof = gridToWorld(casa.col + casa.w / 2, casa.row + casa.d / 2);
+    this.finale = playHelicopterFinale({
+      scene: this.deps.scene,
+      fx,
+      reducedMotion: this.deps.store.getState().preferences.reducedMotion,
+      roof: { x: roof.x, y: roof.y - 70 },
+      panTo: (x, y) => this.deps.panTo(x, y),
+      beat: (moment) => {
+        const lines = this.deps.script.finaleLines?.[moment];
+        if (lines?.length) this.say(lines);
+        this.deps.actions.feel(moment === 'gone' ? 'levelUp' : 'order');
+      },
+      done: () => this.forceEnd('won'),
+    });
+  }
+
+  private celebrate(): void {
+    const spot = this.markerAt[0];
+    this.clearMarkers();
+    this.deps.actions.feel('capture');
+    if (!spot) return;
+    const at = gridToWorld(spot.col, spot.row);
+    this.deps.fx.shockwave(at.x, at.y, 0xffd23f);
+    this.deps.fx.burst(at.x, at.y - 30, [0xffd23f, 0xffffff, this.deps.teamColors.player], 16);
+    this.deps.fx.sparkle(at.x, at.y - 40, 0xffe7a3, 1.4);
+  }
+
+  /** Los pasos que piden ir a un lugar lo marcan en el mapa (uno o varios). */
+  private placeMarkers(): void {
+    const objective = this.runner.current?.objective;
+    if (!objective || !('at' in objective)) return;
+    const places = Array.isArray(objective.at) ? objective.at : [objective.at];
+    const radius = objective.radius ?? (objective.kind === 'hold' || objective.kind === 'holdAll' ? defaultHoldRadius : defaultReachRadius);
+    const reducedMotion = this.deps.store.getState().preferences.reducedMotion;
+    this.markerAt = places.map((at) => this.anchor(at));
+    this.markers = this.markerAt.map((at) => new MissionMarker(this.deps.scene, at, radius, reducedMotion));
+  }
+
+  private clearMarkers(): void {
+    this.markers.forEach((marker) => marker.destroy());
+    this.markers = [];
+    this.markerAt = [];
+  }
+
+  // ── Puesta en escena ───────────────────────────────────────────────
+
+  private anchor(at: MissionAnchor): GridPoint {
+    return resolveAnchor(at, this.deps.map, this.deps.layout);
+  }
+
+  private count(tag: string | undefined, ids: string[]): void {
+    if (!tag) return;
+    ids.forEach((id) => this.tagOf.set(id, tag));
+    this.spawnedByTag.set(tag, (this.spawnedByTag.get(tag) ?? 0) + ids.length);
+  }
+
+  private orderFor(stance: MissionSquad['stance'], at: GridPoint): Order {
+    if (stance === 'hold') return { kind: 'defend', anchor: at };
+    if (stance === 'guard') return { kind: 'guard', anchor: at };
+    return { kind: 'idle', anchor: at };
+  }
+
+  /** Ficha de una tropa con nombre: arranca de la tropa de la facción y cambia lo que el guion pide. */
+  private customDef(team: Team, kind: TroopKind, unit: SquadUnit): UnitDef {
+    const faction = this.deps.factions[team];
+    const base = troopDef(faction, kind);
+    const def: UnitDef = {
+      ...base,
+      id: customId(faction.id, unit.name),
+      name: unit.name,
+      passive: unit.support ? 'No pelea: da velocidad y ganas a los de al lado' : base.passive,
+      hp: unit.hp ?? base.hp,
+      dmg: unit.support ? 0 : unit.dmg ?? base.dmg,
+      speed: unit.speed ?? base.speed,
+    };
+    registerCustomUnit({ unit: def, factionId: faction.id, kind });
+    return def;
+  }
+
+  /** Pone una escuadra; las que entran a mitad de misión aparecen de a una con su efecto. */
+  private placeSquad(team: Team, squad: MissionSquad, entrance: boolean): string[] {
+    const { army, fx, teamColors, layout, scene } = this.deps;
+    const center = this.anchor(squad.at);
+    const kinds = squad.troops.flatMap((troop) => Array.from({ length: troop.count }, () => troop.kind));
+    const slots = formationSlots(layout.nav, center, kinds.length);
+    const ids: string[] = [];
+    kinds.forEach((kind, i) => {
+      const custom = squad.unit ? this.customDef(team, kind, squad.unit) : undefined;
+      const view = army.spawn(team, kind, slots[i], this.orderFor(squad.stance, slots[i]), squad.elite ?? 1, custom);
+      ids.push(view.unitId);
+      if (squad.unit?.support) this.hazards.addSupporter(view.unitId);
+      if (squad.gear === 'hydrant') this.hazards.addHydrant(view.unitId);
+      if (squad.elite && squad.elite > 1 && !entrance) view.markElite();
+      if (!entrance) return;
+      view.setVisible(false);
+      scene.time.delayedCall(i * spawnStaggerMs, () => {
+        if (!view.active) return;
+        view.setVisible(true);
+        view.popIn();
+        fx.puff(view.x, view.y, 0xe8e2d4, 0.7);
+        if (i === 0) fx.sparkle(view.x, view.y - 24, teamColors[team], 1);
+      });
+    });
+    this.fielded[team] += ids.length;
+    this.count(squad.tag, ids);
+    const to = squad.to ? this.anchor(squad.to) : null;
+    if (to && squad.stance === 'advance') army.issue(ids, 'attack', to, null, team);
+    else if (to && squad.stance === 'patrol') army.issue(ids, 'patrol', to, null, team);
+    else if (to && team === 'player') army.issue(ids, 'move', to, null, team);
+    if (entrance && team === 'enemy' && squad.stance === 'advance') this.deps.actions.alert('¡Viene la policía!', 'bad');
+    return ids;
+  }
+
+  /** Se sumó gente: entran como tropa propia donde estaban, con su saludo. */
+  private join(post: MissionRecruit, at: GridPoint): void {
+    const ids = this.placeSquad('player', { at: { u: at.col / this.deps.map.cols, v: at.row / this.deps.map.rows }, troops: post.troops, tag: post.tag, unit: post.unit }, true);
+    if (post.say?.length) this.say(post.say);
+    const p = gridToWorld(at.col, at.row);
+    this.deps.fx.floatingText(p.x, p.y - 60, `+${ids.length}`, '#b6ffbf');
+    this.deps.fx.shockwave(p.x, p.y, 0x7dff8a);
+    this.deps.actions.feel('select');
+  }
+
+  private placeStructure(spec: MissionStructure): void {
+    const { army, layout, fx, factions } = this.deps;
+    const cell = this.anchor(spec.at);
+    const footprint = { col: Math.floor(cell.col), row: Math.floor(cell.row), w: 1, d: 1 };
+    const art = spec.art ?? 'barricade';
+    const textureKey = art === 'barricade' ? textureKeys.barricade : textureKeys.building(factions[spec.team].buildings[art].id);
+    const def = makeUnit('structure', `mision-${spec.tag ?? 'obra'}`, spec.name, 'Corta el paso', { hp: spec.hp, dmg: 0, range: 0 });
+    registerCustomUnit({ unit: def, factionId: factions[spec.team].id, kind: 'melee' });
+    const view = army.addStructure({ team: spec.team, def, footprint, textureKey, progress: 1, tag: spec.tag ?? 'mision' });
+    setBlocked(layout.nav, footprint.col, footprint.row, true);
+    this.structureCells.set(view.unitId, { col: footprint.col, row: footprint.row });
+    fx.puff(view.x, view.y, 0xd8c8a8, 1.2);
+    this.count(spec.tag, [view.unitId]);
+  }
+
+  private freeStructureCell(id: string): void {
+    const cell = this.structureCells.get(id);
+    if (!cell) return;
+    this.structureCells.delete(id);
+    setBlocked(this.deps.layout.nav, cell.col, cell.row, false);
+  }
+
+  // ── Lectura del mundo ──────────────────────────────────────────────
+
+  private alive(team: Team): number {
+    return this.deps.army.simUnits().filter((unit) => unit.team === team && !unit.isStatic && unit.hp > 0 && !this.deps.army.isTemporary(unit.id)).length;
+  }
+
+  /** Los de la escolta que llegan quedan contados y se suman al festejo (salen del mapa). */
+  private arrive(tag: string, at: MissionAnchor, radius: number): number {
+    const center = this.anchor(at);
+    const { army, fx } = this.deps;
+    for (const unit of army.simUnits()) {
+      if (unit.hp <= 0 || this.tagOf.get(unit.id) !== tag || distance(unit.pos, center) > radius) continue;
+      this.tagOf.delete(unit.id);
+      this.arrivedByTag.set(tag, (this.arrivedByTag.get(tag) ?? 0) + 1);
+      const p = gridToWorld(unit.pos.col, unit.pos.row);
+      fx.sparkle(p.x, p.y - 30, 0xffd23f, 1);
+      fx.floatingText(p.x, p.y - 50, '¡Llegó!', '#ffd23f');
+      army.dismiss(unit.id);
+      this.deps.actions.feel('confirm');
+    }
+    return this.arrivedByTag.get(tag) ?? 0;
+  }
+
+  private world(): MissionWorld {
+    const units = this.deps.army.simUnits().filter((unit) => unit.hp > 0);
+    const tagged = (tag: string): number => units.filter((unit) => this.tagOf.get(unit.id) === tag).length;
+    return {
+      playerAlive: this.alive('player'),
+      presence: (at, radius) => {
+        const center = this.anchor(at);
+        const presence = { player: 0, enemy: 0 };
+        for (const unit of units) if (!unit.isStatic && distance(unit.pos, center) <= radius) presence[unit.team] += 1;
+        return presence;
+      },
+      tagAlive: tagged,
+      tagSpawned: (tag) => this.spawnedByTag.get(tag) ?? 0,
+      tagArrived: (tag, at, radius) => this.arrive(tag, at, radius),
+      joined: (tag) => this.recruits.joined(tag),
+    };
+  }
+
+  private pushSnapshot(): void {
+    const { store } = this.deps;
+    const state = store.getState();
+    const world = this.world();
+    const mission = this.runner.snapshot(world);
+    const objective = this.runner.current?.objective;
+    const holding = objective?.kind === 'hold' || objective?.kind === 'holdAll';
+    const progress = holding ? mission?.progress ?? 0 : 0;
+    const force = (team: Team): number => (this.fielded[team] ? this.alive(team) / this.fielded[team] : 0);
+    this.markers.forEach((marker) => marker.setProgress(progress));
+    store.setState({
+      mission,
+      population: world.playerAlive,
+      match: {
+        ...state.match,
+        elapsed: this.elapsed,
+        objective: { holder: progress > 0 ? 'player' : null, ratio: progress },
+        bases: { player: Math.min(1, force('player')), enemy: Math.min(1, force('enemy')) },
+        stats: { ...this.stats, produced: this.recruits.joined() },
+      },
+    });
+  }
+}

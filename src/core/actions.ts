@@ -23,7 +23,7 @@ import {
   type SelectedUnit,
   type Team,
 } from './gameState';
-import type { Haptics } from './haptics';
+import type { HapticKind, Haptics } from './haptics';
 import { loadProgress, safeStorage, saveLastSetup, savePreferences, saveProgress, type VolumeChannel } from './preferences';
 import type { Store } from './store';
 
@@ -95,7 +95,7 @@ export class GameActions {
   /** Paga y encola una unidad en el Centro de Mando (la población se reserva ya). */
   produce(kind: TroopKind): boolean {
     const state = this.store.getState();
-    if (!isPlaying(state)) return false;
+    if (!isPlaying(state) || this.inMission(state)) return false;
     const unit = troopDef(getFaction(state.factionId), kind);
     if (!isUnlocked(kind, state.level)) {
       this.deny(`${unit.name}: se abre en el nivel ${unlockLevel[kind]}`);
@@ -127,7 +127,7 @@ export class GameActions {
    */
   buildStructure(slot = 0): boolean {
     const state = this.store.getState();
-    if (!isPlaying(state)) return false;
+    if (!isPlaying(state) || this.inMission(state)) return false;
     const building = getFaction(state.factionId).buildings[slot];
     if (!building) return false;
     if (state.placing?.buildingId === building.id) {
@@ -468,9 +468,24 @@ export class GameActions {
     this.haptics.play('tap');
   }
 
+  /**
+   * En las misiones del modo historia no se produce, no se construye y no hay tienda:
+   * la tropa crece sumando gente en el camino. Lo avisa una vez por intento.
+   */
+  private inMission(state: GameState): boolean {
+    if (!state.mission) return false;
+    this.deny('En esta misión no se produce: sumá gente en el camino');
+    return true;
+  }
+
+  /** Vibración (y su sonido) de un momento del juego que no pasa por un botón. */
+  feel(kind: HapticKind): void {
+    this.haptics.play(kind);
+  }
+
   /** Abre la bandeja de producción (desde la ficha del Centro de Mando). */
   openProduction(): void {
-    if (!isPlaying(this.store.getState())) return;
+    if (!isPlaying(this.store.getState()) || this.inMission(this.store.getState())) return;
     this.haptics.play('tap');
     this.events.emit('productionMenuRequested');
   }
@@ -479,7 +494,7 @@ export class GameActions {
   toggleShop(open?: boolean): void {
     const state = this.store.getState();
     const next = open ?? !state.shopOpen;
-    if (next === state.shopOpen || (next && !isPlaying(state))) return;
+    if (next === state.shopOpen || (next && (!isPlaying(state) || this.inMission(state)))) return;
     this.haptics.play('tap');
     this.store.setState({ shopOpen: next });
   }

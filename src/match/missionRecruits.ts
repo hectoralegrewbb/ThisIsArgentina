@@ -1,0 +1,132 @@
+import Phaser from 'phaser';
+import type { FactionId } from '../factions/types';
+import type { GridPoint } from '../maps/types';
+import { defaultRecruitRadius, type MissionRecruit } from '../story/missionScript';
+import type { SimUnit } from '../units/battleSim';
+import { kindRole } from '../units/troops';
+import { bodyTypes } from '../world/pixel/personArt';
+import { gridToWorld } from '../world/isoMath';
+import { pixelScale, textureKeys, unitAnimKey } from '../world/textureFactory';
+
+export interface RecruitDeps {
+  scene: Phaser.Scene;
+  factionId: FactionId;
+  reducedMotion: () => boolean;
+  resolve(at: MissionRecruit['at']): GridPoint;
+  slots(center: GridPoint, count: number): GridPoint[];
+  /** Tropas propias vivas, para ver quién pasa cerca. */
+  mine(): SimUnit[];
+  /** Se sumaron: la escena los pone como tropa propia. */
+  join(post: MissionRecruit, at: GridPoint): void;
+}
+
+interface Post {
+  spec: MissionRecruit;
+  center: GridPoint;
+  figures: Phaser.GameObjects.Sprite[];
+  ring: Phaser.GameObjects.Image;
+  label: Phaser.GameObjects.Text;
+  cells: GridPoint[];
+  tweens: Phaser.Tweens.Tween[];
+}
+
+const recruitColor = 0x7dff8a;
+
+/**
+ * Gente suelta esperando en el camino: se ven parados, saludan y tienen un anillo verde.
+ * Cuando una tropa propia se acerca se suman a la columna. Así la tropa crece avanzando.
+ */
+export class MissionRecruits {
+  private readonly posts: Post[] = [];
+  private readonly joinedByTag = new Map<string, number>();
+  private joinedTotal = 0;
+
+  constructor(private readonly deps: RecruitDeps) {}
+
+  add(spec: MissionRecruit): void {
+    const { scene } = this.deps;
+    const center = this.deps.resolve(spec.at);
+    const kinds = spec.troops.flatMap((troop) => Array.from({ length: troop.count }, () => troop.kind));
+    const cells = this.deps.slots(center, Math.min(kinds.length, 5));
+    const figures = cells.map((_cell, i) => {
+      const key = textureKeys.unit(this.deps.factionId, kinds[i], kindRole(kinds[i]) === 'tank' ? 0 : (i * 2 + 1) % bodyTypes.length);
+      const sprite = scene.add.sprite(0, 0, key, 'idle0').setOrigin(0.5, 0.92).setScale(pixelScale).setAlpha(0.92);
+      if (scene.anims.exists(unitAnimKey(key, 'idle'))) sprite.play({ key: unitAnimKey(key, 'idle'), startFrame: i % 2 });
+      return sprite;
+    });
+    const ring = scene.add.image(0, 0, 'markerRing').setTint(recruitColor).setAlpha(0.5).setScale(pixelScale * 1.4);
+    const label = scene.add
+      .text(0, 0, '¡Sumate!', { fontFamily: '"Pixelify Sans Variable", monospace', fontSize: '18px', fontStyle: '700', color: '#b6ffbf', stroke: '#1a1c2c', strokeThickness: 5 })
+      .setOrigin(0.5)
+      .setDepth(99980);
+    const post: Post = { spec, center, figures, ring, label, cells, tweens: [] };
+    this.place(post);
+    if (!this.deps.reducedMotion()) {
+      // Saludan de a uno: un saltito cada tanto, para que se note que esperan a alguien.
+      figures.forEach((figure, i) =>
+        post.tweens.push(scene.tweens.add({ targets: figure, y: `-=${3 * pixelScale}`, duration: 260, yoyo: true, repeat: -1, repeatDelay: 1100 + i * 230, delay: i * 180, ease: 'Sine.easeOut' })),
+      );
+      post.tweens.push(scene.tweens.add({ targets: label, y: `-=${4 * pixelScale}`, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
+      post.tweens.push(scene.tweens.add({ targets: ring, alpha: { from: 0.25, to: 0.65 }, duration: 900, yoyo: true, repeat: -1 }));
+    }
+    this.posts.push(post);
+  }
+
+  /** Grupos que ya se sumaron (con esa etiqueta, o todos). */
+  joined(tag?: string): number {
+    return tag ? this.joinedByTag.get(tag) ?? 0 : this.joinedTotal;
+  }
+
+  /** Lugares donde todavía espera gente (para el minimapa y la cámara). */
+  waiting(): GridPoint[] {
+    return this.posts.map((post) => post.center);
+  }
+
+  update(): void {
+    if (!this.posts.length) return;
+    const mine = this.deps.mine();
+    for (const post of [...this.posts]) {
+      const reach = post.spec.radius ?? defaultRecruitRadius;
+      if (!mine.some((unit) => Math.hypot(unit.pos.col - post.center.col, unit.pos.row - post.center.row) <= reach)) continue;
+      this.posts.splice(this.posts.indexOf(post), 1);
+      this.joinedTotal += 1;
+      if (post.spec.tag) this.joinedByTag.set(post.spec.tag, (this.joinedByTag.get(post.spec.tag) ?? 0) + 1);
+      this.dissolve(post);
+      this.deps.join(post.spec, post.center);
+    }
+  }
+
+  relayout(): void {
+    this.posts.forEach((post) => this.place(post));
+  }
+
+  destroy(): void {
+    this.posts.forEach((post) => this.remove(post));
+    this.posts.length = 0;
+  }
+
+  private place(post: Post): void {
+    post.figures.forEach((figure, i) => {
+      const p = gridToWorld(post.cells[i].col, post.cells[i].row);
+      figure.setPosition(p.x, p.y).setDepth(p.y);
+    });
+    const c = gridToWorld(post.center.col, post.center.row);
+    post.ring.setPosition(c.x, c.y).setDepth(c.y - 3);
+    post.label.setPosition(c.x, c.y - 30 * pixelScale);
+  }
+
+  private dissolve(post: Post): void {
+    post.tweens.forEach((tween) => tween.remove());
+    post.tweens.length = 0;
+    const { scene } = this.deps;
+    scene.tweens.add({ targets: [...post.figures, post.label], alpha: 0, duration: 220, onComplete: () => this.remove(post) });
+    scene.tweens.add({ targets: post.ring, scale: pixelScale * 3, alpha: 0, duration: 420, ease: 'Sine.easeOut' });
+  }
+
+  private remove(post: Post): void {
+    post.tweens.forEach((tween) => tween.remove());
+    post.figures.forEach((figure) => figure.destroy());
+    post.ring.destroy();
+    post.label.destroy();
+  }
+}

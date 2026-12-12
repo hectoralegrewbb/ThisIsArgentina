@@ -68,6 +68,11 @@ export function createStoryBubble(ctx: HudContext): HudComponent {
     ctx.events.on('rematch', reset),
     ctx.events.on('pointChanged', ({ team }) => team === 'player' && say('firstCapture')),
     ctx.events.on('levelUp', () => say('levelUp')),
+    // Misiones: el guion habla en cada paso, en los refuerzos y en el cierre.
+    ctx.events.on('storyLines', ({ lines }) => {
+      queue.push(...lines);
+      if (el.hidden || !el.classList.contains('is-open')) showNext();
+    }),
     ctx.events.on('buildRequested', () => say('firstBuild')),
     ctx.events.on('matchEnded', () => {
       queue.length = 0;

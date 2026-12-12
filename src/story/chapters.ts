@@ -1,12 +1,8 @@
 import type { FactionId } from '../factions/types';
 import type { Difficulty } from '../match/rules';
+import type { MissionScript, StoryLine } from './missionScript';
 
-/** Una línea de diálogo: quién habla (personaje parodia, nunca un nombre real) y qué dice. */
-export interface StoryLine {
-  speaker: string;
-  icon: string;
-  text: string;
-}
+export type { StoryLine } from './missionScript';
 
 /** Momentos de la partida en los que el capítulo comenta lo que pasa. */
 export type StoryTrigger = 'start' | 'firstCapture' | 'levelUp' | 'firstBuild';
@@ -22,6 +18,11 @@ export interface StoryMission {
   beats: Partial<Record<StoryTrigger, StoryLine>>;
   victory: StoryLine[];
   defeat: StoryLine[];
+  /**
+   * Misión por objetivos (GDD §7): tropas fijas, pasos y eventos en vez de bases y producción.
+   * Sin guion, el capítulo se juega como escaramuza contra la IA.
+   */
+  script?: MissionScript;
 }
 
 export interface ChapterDef {
@@ -236,7 +237,13 @@ export const chapters: ChapterDef[] = [
 
 export type ChapterStatus = 'cleared' | 'open' | 'locked' | 'soon';
 
-export const getChapter = (id: string | null | undefined): ChapterDef | undefined => chapters.find((chapter) => chapter.id === id);
+/** Capítulos y misiones sueltas (la práctica), para buscar por id. */
+const allChapters = (): ChapterDef[] => [...chapters];
+
+export const getChapter = (id: string | null | undefined): ChapterDef | undefined => allChapters().find((chapter) => chapter.id === id);
+
+/** ¿El capítulo se juega como misión por objetivos? */
+export const isScripted = (id: string | null | undefined): boolean => Boolean(getChapter(id)?.mission?.script);
 
 /** Jugado, abierto, bloqueado por el anterior o todavía sin escribir. */
 export function chapterStatus(chapter: ChapterDef, cleared: readonly string[]): ChapterStatus {
@@ -248,6 +255,6 @@ export function chapterStatus(chapter: ChapterDef, cleared: readonly string[]): 
 
 /** El capítulo que sigue a uno jugado, si ya está escrito. */
 export const nextChapter = (id: string): ChapterDef | undefined => {
-  const current = getChapter(id);
+  const current = chapters.find((chapter) => chapter.id === id);
   return current ? chapters.find((chapter) => chapter.number === current.number + 1 && chapter.mission) : undefined;
 };

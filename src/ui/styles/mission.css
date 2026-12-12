@@ -1,0 +1,9 @@
+/* Misiones del modo historia: no se produce, no hay tienda ni Influencia ni puntos para tomar. */
+.hud[data-mode='mission'] .resource--influence,
+.hud[data-mode='mission'] .resource--points,
+.hud[data-mode='mission'] .levelHint,
+.hud[data-mode='mission'] .actionPad .action--primary,
+.hud[data-mode='mission'] .actionPad .action--shop,
+.hud[data-mode='mission'] .productionTray {
+  display: none !important;
+}
