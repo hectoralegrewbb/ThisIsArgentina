@@ -1,0 +1,126 @@
+/*
+ * Grilla del HUD: única fuente de columnas, filas y áreas por breakpoint.
+ * La botonera de órdenes vive siempre abajo, pegada al panel de selección,
+ * para no tapar el centro del campo de batalla.
+ */
+
+/* ---------- xs (360–767): todo abajo, en columna ---------- */
+.hud {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto 1fr auto auto auto auto auto;
+  grid-template-areas:
+    'top top'
+    'match minimap'
+    'goal goal'
+    '. .'
+    'collapse collapse'
+    'unit unit'
+    'orders orders'
+    'joy actions'
+    'joy abilities';
+}
+
+/* ---------- md (768–1023): tablet y celular apaisado ---------- */
+body[data-bp='md'] .hud {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto auto 1fr auto auto auto;
+  grid-template-areas:
+    'top top top top'
+    'match match . minimap'
+    'goal goal . minimap'
+    '. . . .'
+    'collapse collapse collapse collapse'
+    'joy unit actions abilities'
+    'joy orders actions abilities';
+  align-items: end;
+}
+
+body[data-bp='md'] .hud__unit,
+body[data-bp='md'] .hud__orders {
+  justify-self: stretch;
+  width: auto;
+  max-width: 460px;
+}
+
+body[data-bp='md'] .hud__match {
+  justify-self: start;
+}
+
+body[data-bp='md'] .hud__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  align-self: end;
+}
+
+body[data-bp='md'] .action {
+  min-height: 48px;
+  padding: 0 10px;
+}
+
+body[data-bp='md'] .hud__abilities {
+  align-self: end;
+}
+
+/* Celular apaisado: poca altura, así que con tropas elegidas mandan las órdenes. */
+@media (max-height: 540px) {
+  body[data-bp='md'][data-commanding='true'] .hud__unit {
+    display: none;
+  }
+
+  body[data-bp='md'] .goal {
+    display: none;
+  }
+}
+
+/* ---------- lg / xl (1024+): dock inferior, órdenes debajo de la selección ---------- */
+body[data-bp='lg'] .hud,
+body[data-bp='xl'] .hud {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto 1fr auto auto auto;
+  grid-template-areas:
+    'top top top top'
+    'joy match match goal'
+    '. . . .'
+    'collapse collapse collapse collapse'
+    'minimap unit actions abilities'
+    'minimap orders actions abilities';
+  align-items: end;
+}
+
+body[data-bp='lg'] .hud__dock,
+body[data-bp='xl'] .hud__dock {
+  grid-row: 5 / 7;
+}
+
+body[data-bp='lg'] .hud__orders,
+body[data-bp='xl'] .hud__orders {
+  justify-self: stretch;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+body[data-bp='lg'] .order,
+body[data-bp='xl'] .order {
+  min-height: 46px;
+  box-shadow: none;
+}
+
+body[data-bp='xl'] .order {
+  min-height: 50px;
+}
+
+body[data-bp='lg'] .order__label,
+body[data-bp='xl'] .order__label {
+  font-size: 0.7rem;
+}
+
+/* Con órdenes a la vista el panel de selección se achica para dejarles lugar. */
+body[data-bp='lg'][data-commanding='true'] .unitPanel,
+body[data-bp='xl'][data-commanding='true'] .unitPanel {
+  min-height: 0;
+  max-height: 150px;
+}

@@ -10,6 +10,7 @@ import './ui/styles/picker.css';
 import './ui/styles/shop.css';
 import './ui/styles/hudPlus.css';
 import './ui/styles/story.css';
+import './ui/styles/hudGrid.css';
 import Phaser from 'phaser';
 import { GameActions } from './core/actions';
 import { createGameEvents } from './core/events';

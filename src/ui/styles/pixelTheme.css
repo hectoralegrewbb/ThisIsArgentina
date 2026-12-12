@@ -305,7 +305,7 @@ body[data-bp='xl'] .ability {
 
 .commandCard__grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 
@@ -440,54 +440,6 @@ body[data-bp='xs'] .commandCard__grid {
   gap: 3px;
 }
 
-body[data-bp='md'] .hud {
-  grid-template-rows: auto auto 1fr auto auto auto;
-  grid-template-areas:
-    'top top top'
-    '. . minimap'
-    '. . .'
-    '. collapse .'
-    'joy unit actions'
-    'joy orders abilities';
-}
-
-body[data-bp='md'] .hud__orders {
-  justify-self: center;
-  width: min(100%, 440px);
-}
-
-body[data-bp='lg'] .hud,
-body[data-bp='xl'] .hud {
-  grid-template-rows: auto 1fr auto auto auto;
-  grid-template-areas:
-    'top top top top'
-    'joy . . .'
-    'orders orders orders orders'
-    'collapse collapse collapse collapse'
-    'minimap unit actions abilities';
-}
-
-body[data-bp='lg'] .hud__dock,
-body[data-bp='xl'] .hud__dock {
-  grid-row: 5;
-}
-
-body[data-bp='lg'] .hud__orders,
-body[data-bp='xl'] .hud__orders {
-  justify-self: center;
-  width: min(100%, 560px);
-  margin-bottom: 6px;
-}
-
-body[data-bp='lg'] .order,
-body[data-bp='xl'] .order {
-  min-height: 58px;
-}
-
-body[data-bp='lg'] .order__label,
-body[data-bp='xl'] .order__label {
-  font-size: 0.74rem;
-}
 
 body[data-input='pointer'] .order:hover,
 body[data-input='pointer'] .squad__tile:hover {

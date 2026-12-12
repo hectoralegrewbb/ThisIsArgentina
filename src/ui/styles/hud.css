@@ -10,17 +10,7 @@
   padding:
     max(var(--edge), env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right))
     max(var(--edge), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
-  /* xs (360–767): móvil */
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto 1fr auto auto auto auto;
-  grid-template-areas:
-    'top top'
-    '. minimap'
-    '. .'
-    'collapse collapse'
-    'unit unit'
-    'joy actions'
-    'joy abilities';
+  /* Columnas, filas y áreas: hudGrid.css */
   opacity: 0;
   transform: translateY(8px);
   transition: opacity 500ms var(--easeOut), transform 500ms var(--easeOut);
