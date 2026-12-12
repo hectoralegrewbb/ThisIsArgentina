@@ -374,8 +374,9 @@ export class Army {
       this.cue('shot', attacker.x, attacker.y);
       return;
     }
-    if (ranged) this.cue('shot', attacker.x, attacker.y);
-    if (ranged) this.weapons.fire(structureShot, { x: attacker.x, y: attacker.bodyCenter.y }, aim, tint, () => undefined);
+    if (!ranged) return;
+    this.weapons.fire(structureShot, { x: attacker.x, y: attacker.bodyCenter.y }, aim, tint, () => undefined);
+    this.cue('shot', attacker.x, attacker.y);
   }
 
   /** Caída según el cuerpo: knockout con estrellitas o chatarra que explota y humea. */
