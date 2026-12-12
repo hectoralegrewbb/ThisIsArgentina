@@ -48,6 +48,8 @@ export interface BattleDebug {
   boom(): boolean;
   /** Vecinos, autos y cosas rotas del mapa. */
   life(): { civilians: number; cars: number; broken: number };
+  /** Zoom actual de la cámara. */
+  zoom(): number;
 }
 
 const syncEveryMs = 150;
@@ -180,6 +182,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         return Boolean(at);
       },
       life: () => this.life.stats(),
+      zoom: () => this.cameras.main.zoom,
     });
     const rally = this.layout.rally;
     startingSquad.forEach(([role, dc, dr]) => this.army.spawn('player', role, { col: rally.player.col + dc, row: rally.player.row + dr }));

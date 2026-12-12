@@ -620,3 +620,47 @@ test.describe('HUD responsive', () => {
     expect(errors).toEqual([]);
   });
 });
+
+/** Pinch con dos dedos por CDP: acerca, aleja y no selecciona ni manda órdenes. */
+test.describe('zoom con dos dedos', () => {
+  async function pinch(page: Page, from: number, to: number): Promise<void> {
+    const client = await page.context().newCDPSession(page);
+    const size = page.viewportSize()!;
+    const cx = size.width / 2;
+    const cy = size.height * 0.4;
+    const points = (gap: number) => [
+      { x: cx - gap / 2, y: cy, id: 1 },
+      { x: cx + gap / 2, y: cy, id: 2 },
+    ];
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [points(from)[0]] });
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(from) });
+    const steps = 10;
+    for (let i = 1; i <= steps; i += 1) {
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(from + ((to - from) * i) / steps) });
+      await page.waitForTimeout(16);
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [points(to)[0]] });
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await client.detach();
+  }
+
+  test('acerca y aleja el mapa sin tocar la selección', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'gesto táctil');
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    type Tia = { zoom(): number; getState(): { selection: unknown[] } };
+    const zoom = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.zoom());
+    const selected = () => page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState().selection.length);
+    const start = await zoom();
+    const before = await selected();
+
+    await pinch(page, 80, 200);
+    await expect.poll(zoom).toBeGreaterThan(start + 0.2);
+    const closer = await zoom();
+
+    await pinch(page, 200, 90);
+    await expect.poll(zoom).toBeLessThan(closer - 0.2);
+    expect(await selected()).toBe(before);
+  });
+});
