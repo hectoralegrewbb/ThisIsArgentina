@@ -117,8 +117,7 @@ body[data-input='pointer'] .ability:hover {
   .unitPanel {
     max-height: 96px;
   }
-  .unitPanel__hint,
-  .stats {
+  .unitPanel__hint {
     display: none;
   }
   .minimap {

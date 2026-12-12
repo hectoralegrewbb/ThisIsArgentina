@@ -4,7 +4,7 @@ import { attachRipple, h, replayClass } from '../dom';
 import { pixelIcon } from '../pixelIcons';
 import { unitPortrait } from '../portraits';
 import { findUnitDef, type HudComponent, type HudContext } from './context';
-import { counterChips } from './counterInfo';
+import { quickStats, sheetDetails } from './unitSheet';
 
 const maxTiles = 12;
 const hpSegments = 10;
@@ -40,9 +40,6 @@ export function createSelectionPanel(ctx: HudContext): HudComponent {
     return button;
   };
 
-  const stat = (label: string, value: string | number): HTMLElement =>
-    h('div', { class: 'stat' }, [h('span', { class: 'stat__label', text: label }), h('span', { class: 'stat__value', text: String(value) })]);
-
   const renderFaction = (): void => {
     const touch = document.body.dataset.input === 'touch';
     const hint = touch
@@ -59,13 +56,32 @@ export function createSelectionPanel(ctx: HudContext): HudComponent {
     refreshers = [];
   };
 
+  const sheetButton = (sheet: HTMLElement): HTMLButtonElement => {
+    const button = h('button', { class: 'unitPanel__more', type: 'button', 'aria-expanded': 'false', 'aria-controls': sheet.id }, [
+      pixelIcon('info'),
+      h('span', { text: 'Ficha' }),
+    ]);
+    attachRipple(button);
+    button.addEventListener('click', () => {
+      const open = el.dataset.sheet !== 'open';
+      el.dataset.sheet = open ? 'open' : 'closed';
+      button.setAttribute('aria-expanded', String(open));
+      sheet.hidden = !open;
+      ctx.actions.tapFeedback();
+    });
+    return button;
+  };
+
   const renderSingle = (unit: SelectedUnit): void => {
     const found = findUnitDef(unit.defId);
     if (!found) return renderFaction();
     const { unit: def, faction } = found;
     const bar = hpBar(unit.hpRatio);
-    const hpValue = h('span', { class: 'stat__value', text: '' });
+    const quick = quickStats(def);
     const status = h('p', { class: 'unitPanel__status', text: unit.status });
+    const sheet = sheetDetails(def);
+    sheet.hidden = true;
+    el.dataset.sheet = 'closed';
     const avatar = h('div', { class: 'avatar avatar--portrait', 'aria-hidden': 'true' }, [unitPortrait(faction.id, def.role)]);
     avatar.style.setProperty('--avatarColor', faction.palette.primary);
     body.replaceChildren(
@@ -74,15 +90,9 @@ export function createSelectionPanel(ctx: HudContext): HudComponent {
         h('p', { class: 'unitPanel__eyebrow', text: `${faction.name} · ${roleLabels[def.role]}${unit.team === 'enemy' ? ' · Rival' : ''}` }),
         h('h2', { class: 'unitPanel__title', text: def.name }),
         bar,
-        status,
-        h('div', { class: 'stats' }, [
-          h('div', { class: 'stat' }, [h('span', { class: 'stat__label', text: 'HP' }), hpValue]),
-          stat('Daño', def.dmg),
-          stat('Rango', def.range),
-          stat('Vel.', def.speed),
-          ...counterChips(def.role),
-        ]),
-        h('p', { class: 'unitPanel__hint', text: def.passive }),
+        quick.el,
+        h('div', { class: 'unitPanel__row' }, [status, sheetButton(sheet)]),
+        sheet,
       ]),
       deselectButton(),
     );
@@ -90,7 +100,7 @@ export function createSelectionPanel(ctx: HudContext): HudComponent {
       (selection) => {
         const current = selection[0];
         setHp(bar, current.hpRatio);
-        hpValue.textContent = `${Math.round(def.hp * current.hpRatio)}/${def.hp}`;
+        quick.hp.textContent = `${Math.max(current.hpRatio > 0 ? 1 : 0, Math.round(def.hp * current.hpRatio))}/${def.hp}`;
         status.textContent = current.status;
       },
     ];
@@ -145,6 +155,7 @@ export function createSelectionPanel(ctx: HudContext): HudComponent {
     if (!selection.length) renderFaction();
     else if (selection.length === 1) renderSingle(selection[0]);
     else renderGroup(selection);
+    if (selection.length !== 1) delete el.dataset.sheet;
     el.dataset.mode = !selection.length ? 'faction' : selection.length === 1 ? 'single' : 'group';
     replayClass(el, 'is-swapped');
   };

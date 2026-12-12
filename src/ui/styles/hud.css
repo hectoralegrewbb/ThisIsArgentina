@@ -280,31 +280,6 @@ body.is-playing .hud {
   animation: fillIn 500ms var(--easeOut);
 }
 
-.stats {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.stat {
-  display: flex;
-  gap: 4px;
-  align-items: baseline;
-  padding: 2px 8px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.06);
-  font-size: var(--textXs);
-}
-
-.stat__label {
-  color: var(--textDim);
-}
-
-.stat__value {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 /* ---------- Botón colapsar ---------- */
 .hud__collapse {
   grid-area: collapse;
@@ -783,23 +758,4 @@ body[data-input='touch'] .hud__joystick {
   .minimap.is-alarmed {
     animation: none;
   }
-}
-
-/* ---------- Ventajas entre roles (ficha de unidad) ---------- */
-.counterChip {
-  align-items: center;
-}
-
-.counterChip__mark {
-  font-size: 0.7em;
-}
-
-.counterChip--strong {
-  background: rgba(93, 211, 158, 0.16);
-  color: #b6f09c;
-}
-
-.counterChip--weak {
-  background: rgba(255, 107, 107, 0.14);
-  color: #ffb3a7;
 }

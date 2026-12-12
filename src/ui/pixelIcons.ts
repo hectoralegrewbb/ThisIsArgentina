@@ -32,6 +32,9 @@ const grids = {
   play: ['.oo......', '.o#oo....', '.o###oo..', '.o#####o.', '.o######o', '.o#####o.', '.o###oo..', '.o#oo....', '.oo......'],
   lock: ['..ooooo..', '.o#...#o.', '.o#...#o.', 'ooooooooo', 'o*******o', 'o***o***o', 'o***o***o', 'o*******o', 'ooooooooo'],
   check: ['.........', '.......oo', '......ogo', '.oo..ogo.', 'ogo.ogo..', '.ogogo...', '..ogo....', '...o.....', '.........'],
+  heart: ['.........', '.oo...oo.', 'o+ro.orro', 'o+rrorrro', 'orrrrrrro', '.orrrrro.', '..orrro..', '...oro...', '....o....'],
+  info: ['..ooooo..', '.o#####o.', 'o###o###o', 'o#######o', 'o###o###o', 'o###o###o', 'o###o###o', '.o#####o.', '..ooooo..'],
+  speed: ['.........', 'oo..oo...', 'o#o.o#o..', '.o#o.o#o.', '..o#o.o#o', '.o#o.o#o.', 'o#o.o#o..', 'oo..oo...', '.........'],
   star: ['....o....', '...o*o...', 'oooo**ooo', 'o*******o', '.o*****o.', '..o***o..', '.o**o**o.', '.o*o.o*o.', '.oo...oo.'],
 } as const;
 

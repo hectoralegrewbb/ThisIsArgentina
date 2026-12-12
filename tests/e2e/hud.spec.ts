@@ -119,6 +119,45 @@ test.describe('HUD responsive', () => {
     expect(errors).toEqual([]);
   });
 
+  test('ficha de una tropa: se lee entera y se abre el detalle', async ({ page }, testInfo) => {
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await play(page);
+    const hud = page.locator('#hud');
+    await hud.locator('.action--all').click();
+    await hud.locator('.squad__tile').first().click();
+    const panel = hud.locator('.unitPanel');
+    await expect(panel).toHaveAttribute('data-mode', 'single');
+    const quick = panel.locator('.quickStats');
+    await expect(quick).toBeVisible();
+    await expect(quick.locator('.quickStat--hp')).toContainText('/');
+
+    // Nada de la ficha queda cortado por el panel ni por la pantalla.
+    const clipped = () =>
+      page.evaluate(() => {
+        const box = document.querySelector('.unitPanel')!.getBoundingClientRect();
+        const sheet = document.querySelector('.unitSheet:not([hidden])')?.getBoundingClientRect();
+        const outsidePanel = Array.from(document.querySelectorAll<HTMLElement>('.unitPanel .quickStat, .unitPanel__title, .unitPanel__more'))
+          .filter((el) => el.offsetParent !== null)
+          .map((el) => ({ text: el.textContent, rect: el.getBoundingClientRect() }))
+          .filter(({ rect }) => rect.top < box.top - 1 || rect.bottom > box.bottom + 1 || rect.right > window.innerWidth + 1 || rect.bottom > window.innerHeight + 1)
+          .map(({ text }) => text);
+        const sheetOff = sheet && (sheet.top < 0 || sheet.left < -1 || sheet.right > window.innerWidth + 1 || sheet.bottom > box.top) ? ['ficha fuera de pantalla'] : [];
+        return [...outsidePanel, ...sheetOff];
+      });
+    expect(await clipped()).toEqual([]);
+
+    const more = panel.locator('.unitPanel__more');
+    await more.click();
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel.locator('.unitSheet')).toBeVisible();
+    await expect(panel.locator('.unitSheet__line').first()).toBeVisible();
+    expect(await clipped()).toEqual([]);
+    await testInfo.attach(`ficha-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    await more.click();
+    await expect(panel.locator('.unitSheet')).toBeHidden();
+  });
+
   test('la botonera queda abajo en tablet y celular apaisado', async ({ page, isMobile }) => {
     test.skip(isMobile, 'se prueba cambiando el tamaño desde escritorio');
     await page.goto('./');

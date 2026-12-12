@@ -71,7 +71,6 @@ body[data-bp='xl'] .ability {
 }
 
 .resource,
-.stat,
 .factionChip,
 .action__cost,
 .action__key,
@@ -423,8 +422,7 @@ body[data-input='pointer'] .order__key {
     'joy abilities';
 }
 
-body[data-bp='xs'][data-commanding='true'] .unitPanel__hint,
-body[data-bp='xs'][data-commanding='true'] .stats {
+body[data-bp='xs'][data-commanding='true'] .unitPanel__hint {
   display: none;
 }
 
