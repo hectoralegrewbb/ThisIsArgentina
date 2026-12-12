@@ -33,15 +33,16 @@ const cacerolaMorale = 1.15;
 const hydrantEvery = 3.4;
 const hydrantReach = 3.6;
 const hydrantPush = 2.2;
-const labelEvery = 5;
-const labelReach = 4.5;
-const labelTargets = 3;
-const labelLife = 5;
+const mudSlow = 0.5;
+const mudTint = 0x6b4a2b;
+const mudSplash = [0x6b4a2b, 0x8a6440, 0x4f3520];
+const tractorReach = 2.2;
+const tractorTaken = 0.75;
+const exhaustEvery = 1.3;
 const tiaReach = 3;
 /** Fracción de la vida por segundo que cura la Tía Pocha a los de al lado. */
 const tiaHeal = 0.035;
 const gasTint = 0xd5e4b8;
-const labelTints = [0xff7eb6, 0xffd23f, 0xffffff];
 const waterTints = [0x7ec8ff, 0xffffff, 0x4aa3e0];
 
 interface Gas {
@@ -69,7 +70,56 @@ interface Pot extends Cover {
   steamIn: number;
 }
 
+/** Barro: charco permanente que frena a todos menos a los tractores. */
+interface Mud {
+  center: GridPoint;
+  radius: number;
+  tag?: string;
+  puddle: Phaser.GameObjects.Ellipse;
+  shine: Phaser.GameObjects.Ellipse;
+}
+
 export type SupportKind = 'cheer' | 'heal';
+
+/**
+ * Jefes que le cambian los números a las tropas rivales de cerca, cada tanto y de a pocos:
+ * la remarcadora (etiquetas al azar: velocidad o daño) y la retención (se queda con el 35% del daño).
+ */
+export type ZapKind = 'labeler' | 'retainer';
+
+interface ZapProfile {
+  every: number;
+  reach: number;
+  targets: number;
+  life: number;
+  shout: string;
+  color: string;
+  tints: number[];
+  hit(): { stat: 'speed' | 'dmg'; mult: number; label: string };
+}
+
+const zapProfiles: Record<ZapKind, ZapProfile> = {
+  labeler: {
+    every: 5,
+    reach: 4.5,
+    targets: 3,
+    life: 5,
+    shout: '¡Remarcado!',
+    color: '#ff9ccb',
+    tints: [0xff7eb6, 0xffd23f, 0xffffff],
+    hit: () => (Math.random() < 0.5 ? { stat: 'speed', mult: 0.7, label: '-velocidad' } : { stat: 'dmg', mult: 0.7, label: '-daño' }),
+  },
+  retainer: {
+    every: 5.5,
+    reach: 4.5,
+    targets: 3,
+    life: 6,
+    shout: '¡Retención!',
+    color: '#9fd8ff',
+    tints: [0x74acdf, 0xffffff, 0xf6c445],
+    hit: () => ({ stat: 'dmg', mult: 0.65, label: '-35%' }),
+  },
+};
 
 const near = (unit: SimUnit, at: GridPoint, radius: number): boolean => Math.hypot(unit.pos.col - at.col, unit.pos.row - at.row) <= radius;
 
@@ -83,7 +133,9 @@ export class MissionHazards {
   private readonly covers: Cover[] = [];
   private readonly pots: Pot[] = [];
   private readonly hydrants = new Map<string, number>();
-  private readonly labelers = new Map<string, number>();
+  private readonly muds: Mud[] = [];
+  private readonly zappers: Record<ZapKind, Map<string, number>> = { labeler: new Map(), retainer: new Map() };
+  private readonly tractors = new Map<string, number>();
   private readonly supporters = new Map<string, SupportKind>();
   /** Quiénes ya vieron la flechita de cada efecto (se muestra al entrar, no en cada pulso). */
   private readonly shown = new Map<string, Set<string>>();
@@ -97,6 +149,7 @@ export class MissionHazards {
     const at = this.deps.resolve(hazard.at);
     if (hazard.kind === 'gas') this.addGas(at, hazard);
     else if (hazard.kind === 'heal') this.addPot(at, hazard);
+    else if (hazard.kind === 'mud') this.addMud(at, hazard);
     else this.addCover(at, hazard.tag);
   }
 
@@ -114,6 +167,10 @@ export class MissionHazards {
       this.deps.scene.tweens.add({ targets: image, alpha: 0, x: image.x + 60, duration: 700, ease: 'Cubic.easeIn', onComplete: () => image.destroy() });
       this.covers.splice(this.covers.indexOf(cover), 1);
     }
+    for (const mud of this.muds.filter(gone)) {
+      this.deps.scene.tweens.add({ targets: [mud.puddle, mud.shine], alpha: 0, duration: 1200, onComplete: () => [mud.puddle, mud.shine].forEach((item) => item.destroy()) });
+      this.muds.splice(this.muds.indexOf(mud), 1);
+    }
     for (const pot of this.pots.filter(gone)) {
       setBlocked(this.deps.nav, pot.cell.col, pot.cell.row, false);
       const { image } = pot;
@@ -130,9 +187,14 @@ export class MissionHazards {
     this.supporters.set(id, kind);
   }
 
-  /** El Remarcador: cada tanto le pega etiquetas a las tropas propias que tiene cerca. */
-  addLabeler(id: string): void {
-    this.labelers.set(id, labelEvery * 0.5);
+  /** El Remarcador o el Ministro de la Retención: cada tanto les cambia los números a los rivales de cerca. */
+  addZapper(id: string, kind: ZapKind): void {
+    this.zappers[kind].set(id, zapProfiles[kind].every * 0.5);
+  }
+
+  /** Tractor: cubre a los suyos de al lado y pasa por el barro como si nada. */
+  addTractor(id: string): void {
+    this.tractors.set(id, Math.random() * exhaustEvery);
   }
 
   isSupporter(id: string): boolean {
@@ -150,7 +212,8 @@ export class MissionHazards {
     this.sinceGlow += dt;
     this.pots.forEach((pot) => this.steam(pot, dt));
     this.tick(this.hydrants, dt, hydrantEvery, (id) => this.spray(id));
-    this.tick(this.labelers, dt, labelEvery, (id) => this.relabel(id));
+    (Object.keys(this.zappers) as ZapKind[]).forEach((kind) => this.tick(this.zappers[kind], dt, zapProfiles[kind].every, (id) => this.zap(id, kind)));
+    this.tick(this.tractors, dt, exhaustEvery, (id) => this.exhaust(id));
   }
 
   /** Cuenta regresiva de cada equipo; al llegar a cero actúa y vuelve a empezar. */
@@ -168,6 +231,7 @@ export class MissionHazards {
 
   relayout(): void {
     this.gases.forEach((gas) => this.placeCloud(gas));
+    this.muds.forEach((mud) => this.placeMud(mud));
     [...this.covers, ...this.pots].forEach((cover) => layoutPointArt(cover.image, anchoredSize(this.deps.scene, cover.image.texture.key), cover.cell.col, cover.cell.row));
   }
 
@@ -175,6 +239,8 @@ export class MissionHazards {
     this.gases.forEach((gas) => gas.cloud.destroy());
     this.covers.forEach((cover) => cover.image.destroy());
     this.pots.forEach((pot) => pot.image.destroy());
+    this.muds.forEach((mud) => [mud.puddle, mud.shine].forEach((item) => item.destroy()));
+    this.muds.length = 0;
     this.gases.length = 0;
     this.covers.length = 0;
     this.pots.length = 0;
@@ -218,6 +284,53 @@ export class MissionHazards {
     const reach = Math.random() * gas.radius * 0.8;
     const p = gridToWorld(gas.center.col + Math.cos(angle) * reach, gas.center.row + Math.sin(angle) * reach);
     this.deps.fx.puff(p.x, p.y - 6, gasTint, 1 + Math.random() * 0.6, Math.random() < 0.5);
+  }
+
+  // ── Barro ──────────────────────────────────────────────────────────
+
+  private addMud(center: GridPoint, spec: Extract<MissionHazard, { kind: 'mud' }>): void {
+    const puddle = this.deps.scene.add.ellipse(0, 0, 10, 10, mudTint, 0.55).setDepth(-60);
+    const shine = this.deps.scene.add.ellipse(0, 0, 10, 10, 0xb08a5c, 0.22).setDepth(-59);
+    const mud: Mud = { center, radius: spec.radius, tag: spec.tag, puddle, shine };
+    this.placeMud(mud);
+    [puddle, shine].forEach((item) => item.setScale(0.3));
+    this.deps.scene.tweens.add({ targets: [puddle, shine], scale: 1, duration: 600, ease: 'Back.easeOut' });
+    // El brillo del charco respira despacito: se ve húmedo aunque nadie lo pise.
+    if (!this.deps.reducedMotion()) this.deps.scene.tweens.add({ targets: shine, fillAlpha: 0.08, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: 600 });
+    this.muds.push(mud);
+  }
+
+  private placeMud(mud: Mud): void {
+    const p = gridToWorld(mud.center.col, mud.center.row);
+    const w = mud.radius * tileWidth * Math.SQRT2;
+    const h = mud.radius * tileHeight * Math.SQRT2;
+    mud.puddle.setPosition(p.x, p.y).setSize(w, h).setDisplaySize(w, h);
+    mud.shine.setPosition(p.x - w * 0.12, p.y - h * 0.1).setSize(w * 0.45, h * 0.35).setDisplaySize(w * 0.45, h * 0.35);
+  }
+
+  /** Salpica a algunos de los que van por el barro: se entiende por qué van lento. */
+  private splash(units: SimUnit[]): void {
+    units
+      .filter((unit) => unit.path.length > 0)
+      .slice(0, 3)
+      .forEach((unit, i) => {
+        if (Math.random() > 0.45) return;
+        const p = gridToWorld(unit.pos.col, unit.pos.row);
+        this.deps.scene.time.delayedCall(i * 80, () => this.deps.fx.burst(p.x, p.y - 4, mudSplash, 6, 'softDot'));
+      });
+  }
+
+  // ── Tractores ──────────────────────────────────────────────────────
+
+  /** Humo del caño de escape: se ve de lejos dónde están los tractores. */
+  private exhaust(id: string): void {
+    const tractor = this.deps.army.simUnit(id);
+    if (!tractor || tractor.hp <= 0) {
+      this.tractors.delete(id);
+      return;
+    }
+    const p = gridToWorld(tractor.pos.col, tractor.pos.row);
+    this.deps.fx.puff(p.x + 6, p.y - 30 * pixelScale * 0.5, 0x9a948a, 0.8 + Math.random() * 0.4, true);
   }
 
   // ── Colectivos ─────────────────────────────────────────────────────
@@ -268,6 +381,14 @@ export class MissionHazards {
 
     const covered = fighters.filter((unit) => this.covers.some((cover) => near(unit, { col: cover.cell.col + 0.5, row: cover.cell.row + 0.5 }, coverReach)));
     this.apply(covered, 'taken', coverTaken, 'cover');
+
+    const muddy = units.filter((unit) => !this.tractors.has(unit.id) && this.muds.some((mud) => near(unit, mud.center, mud.radius)));
+    this.apply(muddy, 'speed', mudSlow, 'barro');
+    this.splash(muddy);
+
+    const tractors = units.filter((unit) => this.tractors.has(unit.id));
+    const sheltered = units.filter((unit) => !this.tractors.has(unit.id) && !this.supporters.has(unit.id) && tractors.some((tractor) => tractor.team === unit.team && near(unit, tractor.pos, tractorReach)));
+    this.apply(sheltered, 'taken', tractorTaken, 'tractor');
 
     this.healAround(fighters);
 
@@ -340,32 +461,33 @@ export class MissionHazards {
     if (targets.some((unit) => unit.team === 'player')) this.deps.feel();
   }
 
-  // ── Remarcadora ────────────────────────────────────────────────────
+  // ── Remarcadora y retención ────────────────────────────────────────
 
-  /** Etiqueta nueva: a cada uno le toca al azar caminar o pegar peor un rato. */
-  private relabel(id: string): void {
+  /** Le cambia los números a los rivales más cercanos un rato, con su cartelito. */
+  private zap(id: string, kind: ZapKind): void {
     const boss = this.deps.army.simUnit(id);
     if (!boss || boss.hp <= 0) {
-      this.labelers.delete(id);
+      this.zappers[kind].delete(id);
       return;
     }
+    const profile = zapProfiles[kind];
     const targets = this.deps.army
       .simUnits()
-      .filter((unit) => unit.team !== boss.team && !unit.isStatic && unit.hp > 0 && near(unit, boss.pos, labelReach))
+      .filter((unit) => unit.team !== boss.team && !unit.isStatic && unit.hp > 0 && near(unit, boss.pos, profile.reach))
       .sort((a, b) => Math.hypot(a.pos.col - boss.pos.col, a.pos.row - boss.pos.row) - Math.hypot(b.pos.col - boss.pos.col, b.pos.row - boss.pos.row))
-      .slice(0, labelTargets);
+      .slice(0, profile.targets);
     if (!targets.length) return;
     const from = gridToWorld(boss.pos.col, boss.pos.row);
-    this.deps.fx.floatingText(from.x, from.y - 80, '¡Remarcado!', '#ff9ccb');
+    this.deps.fx.floatingText(from.x, from.y - 80, profile.shout, profile.color);
     targets.forEach((unit, i) => {
-      const slow = Math.random() < 0.5;
-      this.deps.army.buffUnits([unit.id], slow ? 'speed' : 'dmg', 0.7, labelLife, 'mision:etiqueta', true);
+      const hit = profile.hit();
+      this.deps.army.buffUnits([unit.id], hit.stat, hit.mult, profile.life, `mision:${kind}`, true);
       const to = gridToWorld(unit.pos.col, unit.pos.row);
       this.deps.scene.time.delayedCall(i * 90, () => {
-        this.deps.fx.burst(to.x, to.y - 30, labelTints, 8, 'softDot');
-        this.deps.fx.floatingText(to.x, to.y - 56, slow ? '-velocidad' : '-daño', '#ff9ccb');
+        this.deps.fx.burst(to.x, to.y - 30, profile.tints, 8, 'softDot');
+        this.deps.fx.floatingText(to.x, to.y - 56, hit.label, profile.color);
       });
     });
-    this.deps.feel();
+    if (targets.some((unit) => unit.team === 'player')) this.deps.feel();
   }
 }

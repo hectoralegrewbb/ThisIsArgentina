@@ -44,6 +44,7 @@ describe('campaña Historia argentina', () => {
     expect(campaign).toHaveLength(7);
     expect(campaign[0].missions).toHaveLength(4);
     expect(campaign[1].missions.map((m) => m.id)).toEqual(['hip1', 'hip2', 'hip3']);
+    expect(campaign[2].missions.map((m) => m.id)).toEqual(['cam1', 'cam2', 'cam3']);
   });
 
   it('hiperinflación: cada misión tiene cartel de precios con margen para ganar', () => {

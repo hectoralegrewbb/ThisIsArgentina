@@ -9,3 +9,7 @@ export const comisario = { speaker: 'El Comisario', icon: '🔦' };
 export const rulito = { speaker: 'Rulito', icon: '🥁' };
 export const tiaPocha = { speaker: 'La Tía Pocha', icon: '🥘' };
 export const remarcador = { speaker: 'El Remarcador', icon: '🏷' };
+export const donCosecha = { speaker: 'Don Cosecha', icon: '🚜' };
+export const patronaSilo = { speaker: 'La Patrona del Silo', icon: '🌾' };
+export const ministroRetencion = { speaker: 'El Ministro de la Retención', icon: '📉' };
+export const desempatador = { speaker: 'El Desempatador', icon: '🔔' };

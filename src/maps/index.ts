@@ -6,6 +6,7 @@ import { nueveDeJulio } from './nueveDeJulio';
 import { plazaDeMayo } from './plazaDeMayo';
 import { enlargeMap } from './enlarge';
 import { puentePueyrredon } from './story/puentePueyrredon';
+import { rutaPampa } from './story/rutaPampa';
 import type { MapDef } from './types';
 
 /**
@@ -21,7 +22,7 @@ export const defaultMapId = allMaps[0].id;
 export const objectiveTitle = (map: MapDef): string => map.objective.name.charAt(0).toUpperCase() + map.objective.name.slice(1);
 
 /** Mapas que solo usa el modo historia: no aparecen en el selector. */
-export const storyMaps: MapDef[] = [puentePueyrredon].map((map) => enlargeMap(map));
+export const storyMaps: MapDef[] = [puentePueyrredon, rutaPampa].map((map) => enlargeMap(map));
 
 export const getMap = (id: string | null | undefined): MapDef =>
   allMaps.find((map) => map.id === id) ?? storyMaps.find((map) => map.id === id) ?? allMaps[0];

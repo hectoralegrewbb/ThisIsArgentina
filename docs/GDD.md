@@ -222,7 +222,10 @@ Rosada" (escaramuzas contra la IA) sigue disponible como "Más historias".
 - **Piezas reutilizables**: gas que frena (con ciclo de aparecer y disiparse), colectivos cruzados
   que cortan el paso y protegen, hidrante que moja y empuja, caceroleras que no pelean pero dan
   velocidad y daño a los de al lado, vallas que cortan el paso, cierre en helicóptero, olla que
-  cura a los de alrededor, apoyo que cura (la Tía Pocha) y jefe con pistola de etiquetas.
+  cura a los de alrededor, apoyo que cura (la Tía Pocha), jefe con pistola de etiquetas, barro que
+  frena a los dos bandos, tractores (barricada que se maneja: los suyos de al lado reciben 25% menos
+  de daño y el barro no los frena) y jefe con retención (se queda con el 35% del daño de hasta 3
+  rivales cercanos un rato). Las tropas de misión pueden tener dibujo propio (el tractor).
 - **Precios en vivo** (`src/story/priceMeter.ts`, opcional por misión): un cartel que remarca solo;
   cada suba da +7% de daño al rival y −3,5% de velocidad a tu columna (piso 78%). Pasar por un
   lugar de un `collect` lo congela unos segundos; cada súper tomado (`stores`) lo frena en
@@ -264,16 +267,25 @@ etiquetas baja la velocidad o el daño de hasta 3 tropas tuyas por 5 s) y la Seg
 3. **El Remarcador** (Banco Central): romper el camión de etiquetas (congela 15 s) y ganarle al
    jefe con la olla atrás para curarse.
 
-### 7.5 Capítulos siguientes (diseño)
+### 7.5 Capítulo 3 · El campo (2008) · implementado
 
-**Capítulo 3 · El campo (2008).** Rulo es camionero y queda varado en el corte: le toca ver la otra cara.
-Mecánica: **tractorazo**. Los tractores son barricadas que se manejan: se mueven lento, cortan rutas
-y protegen. Personajes: **Don Cosecha** 🚜 (chacarero de pocas palabras), **La Patrona del Silo**
-🌾, **El Ministro de la Retención** 📉.
-1. *La ruta*: cortar la ruta en tres puntos a la vez con tractores y gente.
-2. *Caravana*: llevar la caravana de tractores hasta la ciudad por caminos de tierra que se embarran.
-3. *El desempate*: aguantar la plaza mientras un contador de votos va y viene; cierre fijo con
-   **El Desempatador** 🔔 (vicepresidente parodia) votando de madrugada.
+Rulo maneja un camión de fideos y queda varado en un corte de ruta: le toca ver la otra cara.
+Mecánica propia: **tractorazo**. Los tractores tienen dibujo propio (capó largo, rueda grande atrás
+y humo del caño) y son barricadas que se manejan; el **barro** del camino de tierra frena a todos,
+de los dos bandos, salvo a ellos. Mapa nuevo solo de historia: **Ruta en la pampa** (ruta nacional
+de norte a sur con puente sobre el arroyo, camino de tierra de la chacra al pueblo, silos y
+fardos). Personajes: **Don Cosecha** 🚜 (habla con una palabra), **La Patrona del Silo** 🌾,
+**El Ministro de la Retención** 📉 (jefe que retiene el 35% del daño) y **El Desempatador** 🔔.
+
+1. **La ruta** (Ruta en la pampa, fácil): sumar a Rulo en su camión varado del cruce y cortar la
+   ruta en el puente, el cruce y la ruta sur a la vez 70 s, con contrapiquetes del norte y del sur.
+2. **Caravana** (Ruta en la pampa): llevar la caravana de tractores por el camino embarrado hasta el
+   cruce y después a la plaza del pueblo (alcanza con dos de tres); a mitad aparece el Ministro.
+3. **El desempate** (Monumento a la Bandera): llegar al Monumento y aguantar Pasaje Juramento,
+   Parque a la Bandera y el Monumento 90 s mientras el Senado vota (avisos con el conteo que va y
+   viene); cierre con El Desempatador votando de madrugada.
+
+### 7.6 Capítulos siguientes (diseño)
 
 **Capítulo 4 · Las 14 toneladas (2017).** Plaza del Congreso, Rulo con canas.
 Mecánica: **el suelo cambia**. Los adoquines se levantan y dejan escombros que frenan y dan
@@ -307,7 +319,7 @@ Personajes: **La Nieta** 🧒, **La Hinchada** 🥳, todos los personajes de la 
 2. *Al Obelisco*: abrir paso en una 9 de Julio llena con gente de todas las facciones.
 3. *La vuelta*: tomar los puntos del festejo a la vez; créditos con todos los personajes saludando.
 
-### 7.6 Retención y sensaciones
+### 7.7 Retención y sensaciones
 
 - Avance por capítulo en la portada ("2 de 4 misiones") con barra, y el año grande como arte.
 - Cada misión cierra con una línea de Rulo que adelanta la siguiente y el botón "Seguir la historia".

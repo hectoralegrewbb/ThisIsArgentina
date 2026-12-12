@@ -1,5 +1,6 @@
 import type { Team } from '../core/gameState';
 import type { PropKind } from '../maps/types';
+import type { MissionVehicle } from '../units/customUnits';
 import type { TroopKind } from '../units/troops';
 import type { PriceRules } from './priceMeter';
 
@@ -53,13 +54,17 @@ export interface SquadUnit {
   support?: boolean | 'heal';
   /** Lo que se lee en su ficha (su personalidad en una línea). */
   passive?: string;
+  /** Dibujo propio de misión en lugar del de la tropa (el tractor). */
+  art?: MissionVehicle;
 }
 
 /**
  * Equipo especial de una escuadra: el hidrante moja y empuja a los que tiene adelante; la
- * remarcadora le pega etiquetas a tus tropas y les cambia los números un rato.
+ * remarcadora le pega etiquetas a tus tropas y les cambia los números un rato; el tractor es una
+ * barricada que se maneja (los suyos de al lado reciben menos daño y el barro no lo frena); la
+ * retención se queda con una parte del daño de los rivales que tiene cerca.
  */
-export type SquadGear = 'hydrant' | 'labeler';
+export type SquadGear = 'hydrant' | 'labeler' | 'tractor' | 'retainer';
 
 export interface MissionSquad {
   at: MissionAnchor;
@@ -94,11 +99,13 @@ export interface MissionRecruit {
  * - gas: nube que frena a la tropa propia; con `on`/`off` aparece y se va (segundos), así se cruza a tiempo.
  * - cover: colectivo cruzado que corta el paso y protege a los que se arriman (reciben menos daño).
  * - heal: olla popular: cura de a poco a la tropa propia de alrededor (`perSecond`, fracción de la vida).
+ * - mud: barro del camino de tierra: frena a todos, de los dos bandos, salvo a los tractores.
  */
 export type MissionHazard =
   | { kind: 'gas'; at: MissionAnchor; radius: number; on?: number; off?: number; tag?: string }
   | { kind: 'cover'; at: MissionAnchor; tag?: string }
-  | { kind: 'heal'; at: MissionAnchor; radius: number; perSecond: number; tag?: string };
+  | { kind: 'heal'; at: MissionAnchor; radius: number; perSecond: number; tag?: string }
+  | { kind: 'mud'; at: MissionAnchor; radius: number; tag?: string };
 
 /** Estructura fija del guion (vallado, puesto, camión): no dispara y corta el paso. */
 export interface MissionStructure {

@@ -14,6 +14,7 @@ import { preloadFxSprites, registerFxAnims } from '../world/fxSprites';
 import { bodyTypes, drawTroopStrip } from '../world/pixel/personArt';
 import { resolveLook } from '../world/pixel/troopLooks';
 import { kindRole, troopKinds } from '../units/troops';
+import { missionVehicles } from '../units/customUnits';
 import { drawVehicleStrip, personFrame, unitFrameNames, vehicleFrame, type UnitPalette } from '../world/pixel/unitArt';
 import { registerCanvas, registerStrip, registerUnitAnims, textureKeys } from '../world/textureFactory';
 import { registerAmbientTextures } from '../world/ambient/ambientTextures';
@@ -86,6 +87,13 @@ export class BootScene extends Phaser.Scene {
         registerStrip(this, key, drawTroopStrip(look, prop, shirt, body), personFrame.width, unitFrameNames);
         registerUnitAnims(this, key);
       });
+    });
+
+    // Vehículos que solo usan las misiones (los tractores del campo), uno por facción.
+    missionVehicles.forEach((vehicle) => {
+      const key = textureKeys.unit(faction.id, vehicle);
+      registerStrip(this, key, drawVehicleStrip(faction.id, palette, vehicle), vehicleFrame.width, unitFrameNames);
+      registerUnitAnims(this, key);
     });
 
     const base = drawBaseArt(palette.primary, palette.accent);

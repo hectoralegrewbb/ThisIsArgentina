@@ -161,6 +161,24 @@ const painters: Record<PropKind, Painter> = {
       pc.ellipse(w.x, w.y, 2, 2, 0x2c2c34);
     });
   },
+  // Fardo redondo de pasto, acostado, con las vueltas del rollo a la vista (capítulo del campo).
+  fardo: (pc, base) => {
+    pc.ellipse(base.x, base.y - 7, 10, 7, 0xd8b45a).rect(base.x - 10, base.y - 9, 13, 6, 0xd8b45a);
+    pc.ellipse(base.x + 3, base.y - 7, 6, 7, 0xe9cd7a).ellipse(base.x + 3, base.y - 7, 4, 5, 0xd2a84b).ellipse(base.x + 3, base.y - 7, 2, 2, 0xb8893a);
+    [[-8, -11], [-5, -4], [-2, -12], [-7, -7]].forEach(([dx, dy]) => pc.set(base.x + dx, base.y + dy, 0xf3dc94));
+    pc.line(base.x - 9, base.y - 13, base.x - 1, base.y - 13, 0xb8893a);
+  },
+  // Silo de chapa con su techo de cono y la escalerita al costado.
+  silo: (pc, base) => {
+    pc.ellipse(base.x, base.y - 2, 9, 4, 0x8e93a3).rect(base.x - 9, base.y - 34, 18, 32, 0xc9ced9);
+    pc.rect(base.x + 3, base.y - 34, 6, 32, 0xa8aebb).rect(base.x - 9, base.y - 34, 3, 32, 0xe4e8ef);
+    [-28, -20, -12].forEach((dy) => pc.line(base.x - 9, base.y + dy, base.x + 8, base.y + dy, 0x9aa1b0));
+    pc.polygon([{ x: base.x - 10, y: base.y - 34 }, { x: base.x + 10, y: base.y - 34 }, { x: base.x, y: base.y - 44 }], 0xaab0bf);
+    pc.line(base.x, base.y - 44, base.x - 10, base.y - 34, 0xe4e8ef);
+    pc.line(base.x - 12, base.y - 30, base.x - 12, base.y - 2, 0x6b6b75);
+    for (let dy = -28; dy < -2; dy += 4) pc.set(base.x - 11, base.y + dy, 0x6b6b75);
+    pc.rect(base.x - 3, base.y - 26, 5, 4, 0x79bd62).set(base.x - 1, base.y - 25, 0xf4f1ea);
+  },
 };
 
 /** Props sueltos con su sombra; el ancla es el centro de la casilla. */

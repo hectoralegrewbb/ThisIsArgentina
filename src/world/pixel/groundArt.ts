@@ -29,6 +29,7 @@ const palette: Record<GroundKind, { fill: Rgb[]; detail: Rgb }> = {
   marble: { fill: [0xeceae4, 0xe4e1d9, 0xf3f1ec], detail: 0xc9c5ba },
   carpet: { fill: [0xb8323a, 0xb02e36, 0xbd3840], detail: 0xf6c445 },
   brick: { fill: [0xc47456, 0xbc6c4f, 0xca7b5c], detail: 0x9c5440 },
+  dirt: { fill: [0xa88159, 0xa07a53, 0xb08a62], detail: 0x7d5c3c },
 };
 
 /** Color base de un suelo, para vistas chicas como la miniatura del mapa. */
@@ -172,6 +173,10 @@ function paintTile(pc: PixelCanvas, kind: GroundKind, top: Vec, rng: () => numbe
         const b = inTile(top, 1, t);
         pc.line(a.x, a.y, b.x, b.y, colors.detail);
       }
+      break;
+    case 'dirt':
+      // Camino de tierra: huellas de rueda y alguna piedrita.
+      for (let i = 0; i < 3; i += 1) dot(0.1 + rng() * 0.8, 0.1 + rng() * 0.8, rng() > 0.7 ? shade(colors.fill[0], 0.2) : colors.detail);
       break;
     default:
       break;

@@ -260,7 +260,8 @@ export class MissionDirector implements Director {
     if (event.clear?.length) this.hazards.clear(event.clear);
     event.hazards?.forEach((hazard) => this.hazards.add(hazard));
     event.structures?.forEach((structure) => this.placeStructure(structure));
-    event.squads?.forEach((squad) => this.placeSquad(squad.team, squad, true));
+    // Si el guion ya avisa con su propio cartel, no se pisa con el aviso genérico.
+    event.squads?.forEach((squad) => this.placeSquad(squad.team, squad, true, !event.alert));
     event.recruits?.forEach((recruit) => this.recruits.add(recruit));
   }
 
@@ -389,12 +390,12 @@ export class MissionDirector implements Director {
       dmg: unit.support ? 0 : unit.dmg ?? base.dmg,
       speed: unit.speed ?? base.speed,
     };
-    registerCustomUnit({ unit: def, factionId: faction.id, kind });
+    registerCustomUnit({ unit: def, factionId: faction.id, kind, art: unit.art });
     return def;
   }
 
   /** Pone una escuadra; las que entran a mitad de misión aparecen de a una con su efecto. */
-  private placeSquad(team: Team, squad: MissionSquad, entrance: boolean): string[] {
+  private placeSquad(team: Team, squad: MissionSquad, entrance: boolean, announce = true): string[] {
     const { army, fx, teamColors, layout, scene } = this.deps;
     const center = this.anchor(squad.at);
     const kinds = squad.troops.flatMap((troop) => Array.from({ length: troop.count }, () => troop.kind));
@@ -406,7 +407,8 @@ export class MissionDirector implements Director {
       ids.push(view.unitId);
       if (squad.unit?.support) this.hazards.addSupporter(view.unitId, squad.unit.support === 'heal' ? 'heal' : 'cheer');
       if (squad.gear === 'hydrant') this.hazards.addHydrant(view.unitId);
-      if (squad.gear === 'labeler') this.hazards.addLabeler(view.unitId);
+      if (squad.gear === 'labeler' || squad.gear === 'retainer') this.hazards.addZapper(view.unitId, squad.gear);
+      if (squad.gear === 'tractor') this.hazards.addTractor(view.unitId);
       if (squad.elite && squad.elite > 1 && !entrance) view.markElite();
       if (!entrance) return;
       view.setVisible(false);
@@ -424,7 +426,7 @@ export class MissionDirector implements Director {
     if (to && squad.stance === 'advance') army.issue(ids, 'attack', to, null, team);
     else if (to && squad.stance === 'patrol') army.issue(ids, 'patrol', to, null, team);
     else if (to && team === 'player') army.issue(ids, 'move', to, null, team);
-    if (entrance && team === 'enemy' && squad.stance === 'advance') this.deps.actions.alert('¡Viene la policía!', 'bad');
+    if (announce && entrance && team === 'enemy' && squad.stance === 'advance') this.deps.actions.alert('¡Viene la policía!', 'bad');
     return ids;
   }
 

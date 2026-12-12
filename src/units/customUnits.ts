@@ -1,4 +1,5 @@
 import type { FactionId } from '../factions/types';
+import type { Vehicle } from '../world/pixel/factionLooks';
 import type { TroopKind } from './troops';
 import type { UnitDef } from './types';
 
@@ -10,7 +11,13 @@ export interface CustomUnit {
   unit: UnitDef;
   factionId: FactionId;
   kind: TroopKind;
+  /** Dibujo propio de la misión en lugar del de la tropa (el tractor). */
+  art?: MissionVehicle;
 }
+
+/** Vehículos que existen solo en las misiones: se dibujan para todas las facciones al cargar. */
+export type MissionVehicle = Extract<Vehicle, 'tractor'>;
+export const missionVehicles: MissionVehicle[] = ['tractor'];
 
 const registry = new Map<string, CustomUnit>();
 
