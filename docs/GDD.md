@@ -266,9 +266,12 @@ Mecánica propia: **la columna crece sumando gente** (no se produce). Personajes
 **Doña Chela** 🍳 (cacerolera, la voz del barrio), **Don Lentísimo** 🐢 (presidente que tarda en
 todo) y **El Comisario** 🔦.
 
-1. **El puente** (Puente Pueyrredón, mapa nuevo): Rulo y 6 compañeros. Sumar las columnas de los
-   galpones, la estación y el mercado, llegar al puente y romper el cordón (vallas y policías de
-   cordón) que tapa el único paso. Cruzar hasta el cartel de la Capital.
+1. **El puente** (Puente Pueyrredón, 38×38, el mapa más largo del capítulo): Rulo y 6
+   compañeros recorren Avellaneda. Sumar 4 columnas (galpones, estación, mercado y club) entre
+   patrullas, pasar por el hospital del barrio si hace falta, llegar a la cabecera y aguantarla 45 s
+   contra dos oleadas, romper el cordón (vallas, policías de cordón y El Comisario) y subir por la
+   avenida hasta el cartel de la Capital mientras baja la Montada. Kiosco en el barrio, parrilla
+   con choripán del otro lado.
 2. **La 9 de Julio**: escoltar a 6 caceroleras hasta el Obelisco; gana si llega la mitad. Gas que
    va y viene, hidrante que empuja, colectivos como cubierta y refuerzos desde Retiro y Corrientes.
 3. **La Plaza**: tomar la Pirámide, la Catedral y el Cabildo y tenerlos los tres juntos 90 s contra
