@@ -1,0 +1,146 @@
+/* Micro-animaciones del HUD. */
+
+@property --progress {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+@keyframes bump {
+  40% {
+    transform: scale(1.22);
+    color: #ffffff;
+  }
+}
+
+@keyframes spend {
+  30% {
+    transform: translateX(-3px);
+    background: rgba(255, 107, 107, 0.22);
+  }
+  60% {
+    transform: translateX(3px);
+  }
+}
+
+@keyframes levelPop {
+  30% {
+    transform: scale(1.35);
+    box-shadow: 0 0 0 10px rgba(116, 172, 223, 0.35);
+  }
+}
+
+@keyframes ping {
+  40% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes swapIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes fillIn {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes press {
+  40% {
+    transform: scale(0.9);
+  }
+}
+
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    box-shadow: var(--shadow), 0 0 18px color-mix(in srgb, var(--factionAccent) 45%, transparent), inset 0 1px 0 var(--panelHighlight);
+  }
+}
+
+@keyframes cast {
+  30% {
+    transform: scale(0.82) rotate(-4deg);
+  }
+  70% {
+    transform: scale(1.08) rotate(2deg);
+  }
+}
+
+@keyframes readyFlash {
+  30% {
+    filter: brightness(1.6);
+    transform: scale(1.08);
+  }
+}
+
+@keyframes unlock {
+  0% {
+    transform: scale(0.6) rotate(-10deg);
+    filter: brightness(2);
+  }
+  60% {
+    transform: scale(1.18) rotate(4deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes ringOut {
+  to {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+}
+
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.9);
+  }
+}
+
+@keyframes toastOut {
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.95);
+  }
+}
+
+@keyframes bannerIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-40px) scale(0.6) rotate(-4deg);
+  }
+  60% {
+    transform: translateY(4px) scale(1.06) rotate(1deg);
+  }
+}
+
+@keyframes ripple {
+  to {
+    transform: scale(14);
+    opacity: 0;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

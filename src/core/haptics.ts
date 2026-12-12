@@ -1,0 +1,49 @@
+/**
+ * Haptics vía navigator.vibrate con fallback silencioso (iOS Safari y escritorio no vibran).
+ * Patrones cortos: la vibración acompaña, no molesta.
+ */
+export const hapticPatterns = {
+  tap: 8,
+  select: [6, 30, 10],
+  confirm: [12, 40, 18],
+  ability: [20, 30, 40],
+  levelUp: [30, 50, 30, 50, 80],
+  denied: [40, 30, 40],
+} as const;
+
+export type HapticKind = keyof typeof hapticPatterns;
+
+interface VibrateCapable {
+  vibrate?: (pattern: number | number[]) => boolean;
+}
+
+export interface Haptics {
+  play(kind: HapticKind): boolean;
+  isSupported(): boolean;
+  isEnabled(): boolean;
+  setEnabled(enabled: boolean): void;
+}
+
+export function createHaptics(target: VibrateCapable | undefined, enabledInitially = true): Haptics {
+  let enabled = enabledInitially;
+  const isSupported = (): boolean => typeof target?.vibrate === 'function';
+
+  const play = (kind: HapticKind): boolean => {
+    if (!enabled || !isSupported()) return false;
+    const pattern = hapticPatterns[kind];
+    try {
+      return target!.vibrate!(typeof pattern === 'number' ? pattern : [...pattern]);
+    } catch {
+      return false; // algunos navegadores tiran si no hubo gesto del usuario
+    }
+  };
+
+  return {
+    play,
+    isSupported,
+    isEnabled: () => enabled,
+    setEnabled: (value: boolean) => {
+      enabled = value;
+    },
+  };
+}

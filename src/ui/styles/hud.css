@@ -1,0 +1,729 @@
+/* HUD responsive. Layout por data-bp (xs·md·lg·xl) y data-input (touch·pointer) en <body>. */
+
+.hud {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  display: grid;
+  gap: var(--gap);
+  padding:
+    max(var(--edge), env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right))
+    max(var(--edge), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+  /* xs (360–767): móvil */
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto 1fr auto auto auto auto;
+  grid-template-areas:
+    'top top'
+    '. minimap'
+    '. .'
+    'collapse collapse'
+    'unit unit'
+    'joy actions'
+    'joy abilities';
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 500ms var(--easeOut), transform 500ms var(--easeOut);
+}
+
+body.is-playing .hud {
+  opacity: 1;
+  transform: none;
+}
+
+.hud > * {
+  pointer-events: auto;
+  min-width: 0;
+}
+
+.hud button {
+  touch-action: manipulation;
+}
+
+.panel,
+.resourceBar,
+.minimap,
+.unitPanel,
+.hud__dock {
+  background: linear-gradient(180deg, var(--panelTop), var(--panelBottom));
+  border: 1px solid var(--panelBorder);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow), inset 0 1px 0 var(--panelHighlight);
+}
+
+/* ---------- Barra de recursos ---------- */
+.hud__top {
+  grid-area: top;
+}
+
+.resourceBar {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  padding: 6px 6px 6px 10px;
+  min-height: 52px;
+  justify-self: stretch;
+}
+
+.factionChip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 4px;
+  font-weight: 700;
+  font-size: var(--textSm);
+  white-space: nowrap;
+}
+
+.factionChip__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--faction);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--faction) 30%, transparent);
+}
+
+.resource {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  min-height: 36px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  font-weight: 700;
+  font-size: var(--textMd);
+  font-variant-numeric: tabular-nums;
+}
+
+.resource__icon {
+  font-size: 1.05em;
+  line-height: 1;
+}
+
+.resource--gold .resource__value {
+  color: var(--gold);
+}
+
+.resource--influence .resource__icon,
+.resource--influence .resource__value {
+  color: var(--celesteSoft);
+}
+
+.resource.is-gain .resource__value {
+  animation: bump 420ms var(--easeOutBack);
+}
+
+.resource.is-spend {
+  animation: spend 320ms ease;
+}
+
+.levelBox {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.levelHint {
+  font-size: var(--textXs);
+  color: var(--textDim);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.levelRing {
+  --progress: 0;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: conic-gradient(var(--celeste) calc(var(--progress) * 360deg), rgba(255, 255, 255, 0.12) 0);
+  transition: --progress 400ms var(--easeOut);
+}
+
+.levelRing::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.levelRing__number {
+  position: relative;
+  font-weight: 800;
+  font-size: var(--textMd);
+}
+
+.levelRing.is-levelUp {
+  animation: levelPop 700ms var(--easeOutBack);
+}
+
+.iconButton {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  cursor: pointer;
+  transition: background var(--fast), opacity var(--fast);
+}
+
+.iconButton[aria-pressed='false'] {
+  opacity: 0.45;
+}
+
+/* ---------- Minimapa ---------- */
+.hud__minimap {
+  grid-area: minimap;
+  justify-self: end;
+}
+
+.minimap {
+  position: relative;
+  width: clamp(104px, 30vw, 132px);
+  aspect-ratio: 2 / 1.15;
+  transition: transform var(--base) var(--easeOutBack), opacity var(--base);
+}
+
+.minimap__canvas {
+  position: absolute;
+  inset: 4px;
+  display: block;
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.minimap.is-pinged {
+  animation: ping 380ms var(--easeOutBack);
+}
+
+/* ---------- Panel de unidad ---------- */
+.hud__unit {
+  grid-area: unit;
+}
+
+.unitPanel {
+  padding: 10px 12px;
+  max-height: 220px;
+  overflow: hidden;
+  transition: max-height var(--base) var(--easeOut), opacity var(--base), padding var(--base), transform var(--base) var(--easeOut);
+}
+
+.unitPanel.is-swapped .unitPanel__body {
+  animation: swapIn 280ms var(--easeOut);
+}
+
+.unitPanel__body {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.avatar {
+  --avatarColor: var(--faction);
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--avatarColor) 85%, white), var(--avatarColor));
+  font-weight: 800;
+  font-size: 1.3rem;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2);
+}
+
+.avatar--faction {
+  background: linear-gradient(160deg, var(--faction), color-mix(in srgb, var(--faction) 60%, black));
+  color: var(--factionAccent);
+}
+
+.unitPanel__info {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.unitPanel__eyebrow {
+  margin: 0;
+  font-size: var(--textXs);
+  color: var(--textDim);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.unitPanel__title {
+  margin: 0;
+  font-size: var(--textLg);
+  line-height: 1.1;
+}
+
+.unitPanel__hint {
+  margin: 0;
+  font-size: var(--textSm);
+  color: var(--textDim);
+}
+
+.hpBar {
+  --hp: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.hpBar__fill {
+  height: 100%;
+  width: calc(var(--hp) * 100%);
+  border-radius: inherit;
+  background: linear-gradient(90deg, #5dd39e, #b6f09c);
+  animation: fillIn 500ms var(--easeOut);
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stat {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: var(--textXs);
+}
+
+.stat__label {
+  color: var(--textDim);
+}
+
+.stat__value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Botón colapsar ---------- */
+.hud__collapse {
+  grid-area: collapse;
+  justify-self: center;
+}
+
+.collapseToggle {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: var(--touch);
+  margin-bottom: calc(var(--gap) * -1);
+  border: 1px solid var(--panelBorder);
+  border-radius: 14px 14px 6px 6px;
+  background: var(--panelTop);
+  cursor: pointer;
+}
+
+.collapseToggle__chevron {
+  width: 12px;
+  height: 12px;
+  border-right: 3px solid var(--textDim);
+  border-bottom: 3px solid var(--textDim);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--base) var(--easeOutBack);
+}
+
+.hud[data-collapsed='true'] .collapseToggle__chevron {
+  transform: translateY(3px) rotate(-135deg);
+}
+
+.hud[data-collapsed='true'] .unitPanel {
+  max-height: 0;
+  padding-block: 0;
+  opacity: 0;
+  border-width: 0;
+}
+
+.hud[data-collapsed='true'] .minimap {
+  transform: translateX(calc(100% + var(--edge))) scale(0.9);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Acciones ---------- */
+.hud__actions {
+  grid-area: actions;
+  justify-self: end;
+  display: flex;
+  gap: 8px;
+}
+
+.action {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 56px;
+  min-height: 52px;
+  padding: 0 14px;
+  border: 1px solid var(--panelBorder);
+  border-radius: var(--radiusSm);
+  background: linear-gradient(180deg, var(--panelTop), var(--panelBottom));
+  box-shadow: var(--shadow), inset 0 1px 0 var(--panelHighlight);
+  font-weight: 700;
+  font-size: var(--textSm);
+  cursor: pointer;
+  transition: transform var(--fast) var(--easeOut), filter var(--fast), opacity var(--fast);
+}
+
+.action:active {
+  transform: scale(0.94);
+}
+
+.action--primary {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--faction) 92%, white), color-mix(in srgb, var(--faction) 80%, black));
+  border-color: color-mix(in srgb, var(--faction) 60%, white);
+}
+
+.action.is-unaffordable {
+  filter: grayscale(0.7) brightness(0.8);
+}
+
+.action__icon {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+.action__key,
+.ability__key {
+  display: none;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.35);
+  font-size: var(--textXs);
+  color: var(--textDim);
+}
+
+.action.is-pressed {
+  animation: press 260ms var(--easeOutBack);
+}
+
+.action.is-denied,
+.ability.is-denied {
+  animation: shake 320ms ease;
+}
+
+.action__cost {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  font-size: var(--textXs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* xs: en móvil las acciones muestran ícono y costo; el nombre queda en el aria-label */
+body[data-bp='xs'] .action__label {
+  display: none;
+}
+
+body[data-bp='xs'] .action {
+  padding: 0 12px;
+}
+
+/* xs: la barra superior se compacta para entrar en 360 px */
+body[data-bp='xs'] .factionChip__name,
+body[data-bp='xs'] .levelHint {
+  display: none;
+}
+
+body[data-bp='xs'] .resourceBar {
+  gap: 4px;
+  padding-left: 8px;
+}
+
+body[data-bp='xs'] .resource {
+  gap: 3px;
+  padding: 4px 8px;
+  font-size: var(--textSm);
+}
+
+body[data-bp='xs'] .resource--population .resource__icon {
+  display: none;
+}
+
+/* ---------- Habilidades (carrusel en touch, fila en PC) ---------- */
+.hud__abilities {
+  grid-area: abilities;
+  justify-self: end;
+  max-width: 100%;
+}
+
+.abilityBar__track {
+  display: flex;
+  gap: 8px;
+  padding: 6px 4px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 10px), transparent);
+  mask-image: linear-gradient(90deg, transparent 0, #000 10px, #000 calc(100% - 10px), transparent);
+}
+
+.abilityBar__track::-webkit-scrollbar {
+  display: none;
+}
+
+.ability {
+  --cooldown: 0;
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 68px;
+  height: 68px;
+  padding: 4px;
+  scroll-snap-align: center;
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 18px;
+  background: radial-gradient(120% 100% at 50% 0%, color-mix(in srgb, var(--faction) 55%, #1e2942), #141c30);
+  box-shadow: var(--shadow), inset 0 1px 0 var(--panelHighlight);
+  cursor: pointer;
+  transition: transform var(--fast) var(--easeOut), filter var(--base), opacity var(--base), border-color var(--base);
+}
+
+.ability::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(rgba(8, 12, 24, 0.78) calc(var(--cooldown) * 360deg), transparent 0);
+  pointer-events: none;
+}
+
+.ability:active,
+.ability.is-keyPressed {
+  transform: scale(0.92);
+}
+
+.ability__icon {
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.ability__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.ability__lock {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  display: none;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: var(--textDim);
+}
+
+.ability__cooldown {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+.ability[data-status='locked'] {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.ability[data-status='locked'] .ability__lock {
+  display: block;
+}
+
+.ability[data-status='ready'] {
+  border-color: color-mix(in srgb, var(--factionAccent) 70%, transparent);
+  animation: breathe 2.4s ease-in-out infinite;
+}
+
+.ability.is-cast {
+  animation: cast 360ms var(--easeOutBack);
+}
+
+.ability.is-ready {
+  animation: readyFlash 600ms var(--easeOut);
+}
+
+.ability.is-unlocked {
+  animation: unlock 900ms var(--easeOutBack);
+}
+
+.ability.is-unlocked::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 3px solid var(--factionAccent);
+  animation: ringOut 900ms var(--easeOut) forwards;
+}
+
+/* ---------- Joystick ---------- */
+.hud__joystick {
+  grid-area: joy;
+  align-self: end;
+  display: none;
+}
+
+body[data-input='touch'] .hud__joystick {
+  display: block;
+}
+
+.joystick__base {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(112px, 30vw, 136px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.06) 0 55%, rgba(255, 255, 255, 0.12) 56% 58%, rgba(12, 18, 32, 0.55) 59%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  touch-action: none;
+  transition: transform var(--base) var(--easeOutBack);
+}
+
+.joystick.is-active .joystick__base {
+  transform: scale(1.06);
+}
+
+.joystick__knob {
+  width: 44%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, var(--celeste) 70%);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
+  transition: transform 260ms var(--easeOutBack);
+  pointer-events: none;
+}
+
+.joystick.is-active .joystick__knob {
+  transition: none;
+}
+
+/* ---------- Avisos ---------- */
+.hud__toasts {
+  position: fixed;
+  top: calc(max(var(--edge), env(safe-area-inset-top)) + 64px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(92vw, 420px);
+  pointer-events: none !important;
+}
+
+.toast {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(12, 18, 32, 0.92);
+  border: 1px solid var(--panelBorder);
+  box-shadow: var(--shadow);
+  font-size: var(--textSm);
+  animation: toastIn 360ms var(--easeOutBack);
+}
+
+.toast.is-leaving {
+  animation: toastOut 260ms ease forwards;
+}
+
+.toast--denied {
+  border-color: color-mix(in srgb, var(--danger) 60%, transparent);
+  color: #ffd2d2;
+}
+
+.toast--ability {
+  border-color: var(--factionAccent);
+  color: var(--factionAccent);
+}
+
+.toast--level {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 14px 28px 12px;
+  border-radius: 20px;
+  color: var(--ink);
+  background: linear-gradient(180deg, var(--celeste) 0 30%, #ffffff 30% 70%, var(--celeste) 70%);
+  border: 2px solid #ffffff;
+  animation: bannerIn 620ms var(--easeOutBack);
+}
+
+.toast__sun {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--sol) 0 45%, transparent 46%),
+    repeating-conic-gradient(var(--sol) 0 10deg, transparent 10deg 20deg);
+  opacity: 0.35;
+  animation: spin 5s linear infinite;
+}
+
+.toast__eyebrow,
+.toast__title {
+  position: relative;
+}
+
+.toast__eyebrow {
+  font-weight: 800;
+  font-size: var(--textLg);
+}
+
+.toast__title {
+  font-size: var(--textSm);
+}
+
+/* ---------- Ripple ---------- */
+.ripple {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.45);
+  pointer-events: none;
+  animation: ripple 520ms var(--easeOut) forwards;
+}
+

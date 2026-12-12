@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#0c1220" />
+    <meta name="description" content="This Is Argentina: RTS web por facciones. Tomá la Casa Rosada." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>This Is Argentina</title>
+  </head>
+  <body>
+    <div id="game" aria-label="Campo de batalla"></div>
+    <div class="vignette" aria-hidden="true"></div>
+    <div id="ui"></div>
+
+    <div id="loader" class="loader" role="status" aria-live="polite">
+      <div class="loader__stage" aria-hidden="true">
+        <svg class="loader__figure loader__figure--sun is-active" viewBox="0 0 120 120">
+          <g class="sunRays">
+            <circle cx="60" cy="60" r="44" fill="none" stroke="#f6b40e" stroke-width="10" stroke-dasharray="6 7" />
+          </g>
+          <circle cx="60" cy="60" r="26" fill="#f6b40e" />
+          <circle cx="51" cy="56" r="3" fill="#8a5a00" />
+          <circle cx="69" cy="56" r="3" fill="#8a5a00" />
+          <path d="M50 68 Q60 76 70 68" stroke="#8a5a00" stroke-width="3" fill="none" stroke-linecap="round" />
+        </svg>
+        <svg class="loader__figure loader__figure--mate" viewBox="0 0 120 120">
+          <rect x="66" y="8" width="6" height="50" rx="3" transform="rotate(14 69 33)" fill="#c9ced8" />
+          <path d="M30 52 Q30 104 60 106 Q90 104 90 52 Z" fill="#9b6b43" />
+          <ellipse cx="60" cy="52" rx="30" ry="9" fill="#6fae5b" />
+          <path d="M34 66 Q60 74 86 66" stroke="#c9ced8" stroke-width="4" fill="none" />
+          <g class="mateSteam" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.8">
+            <path d="M48 38 q-6 -8 0 -16" />
+            <path d="M58 34 q-6 -8 0 -16" />
+          </g>
+        </svg>
+        <svg class="loader__figure loader__figure--bombo" viewBox="0 0 120 120">
+          <ellipse cx="60" cy="88" rx="40" ry="12" fill="#b8312a" />
+          <rect x="20" y="40" width="80" height="48" fill="#e2453c" />
+          <ellipse cx="60" cy="40" rx="40" ry="12" fill="#f4f6fb" />
+          <path d="M20 46 L40 84 L60 46 L80 84 L100 46" stroke="#f6c445" stroke-width="3" fill="none" />
+          <g class="bomboStick">
+            <rect x="74" y="6" width="5" height="32" rx="2.5" fill="#7a5233" />
+            <circle cx="76.5" cy="8" r="7" fill="#f4f6fb" />
+          </g>
+        </svg>
+      </div>
+      <h1 class="loader__title">This Is <span>Argentina</span></h1>
+      <div class="loader__bar"><div class="loader__barFill"></div></div>
+      <p class="loader__percent">0%</p>
+      <div class="loader__tips">
+        <p class="loader__tip is-active">Tocá el minimapa para saltar a cualquier lugar.</p>
+        <p class="loader__tip">Juntá Influencia y controlá 2 puntos para subir de nivel.</p>
+        <p class="loader__tip">Sátira con cariño: ninguna facción tiene toda la razón.</p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
