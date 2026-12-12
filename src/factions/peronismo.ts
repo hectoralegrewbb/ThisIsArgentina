@@ -1,5 +1,11 @@
 import { makeUnit } from '../units/types';
-import type { FactionDef } from './types';
+import { makeBuilding, type FactionDef } from './types';
+
+const buildings: FactionDef['buildings'] = [
+  makeBuilding(makeUnit('structure', 'unidadBasica', 'Unidad Básica', '+2 de Influencia por segundo y cura a la tropa cercana'), 'hall', { income: 2, heal: { perSecond: 4, radius: 3 } }),
+  makeBuilding(makeUnit('structure', 'comedorPopular', 'Comedor Popular', 'Cura rápido a todos los que pasan cerca', { hp: 450, cost: 90 }), 'stall', { heal: { perSecond: 8, radius: 4 } }),
+  makeBuilding(makeUnit('structure', 'sedeGremial', 'Sede Gremial', '+30% de producción y +1 de Influencia por segundo', { hp: 650, cost: 130 }), 'office', { production: 0.3, income: 1 }),
+];
 
 export const peronismo: FactionDef = {
   id: 'peronismo',
@@ -10,10 +16,16 @@ export const peronismo: FactionDef = {
     melee: makeUnit('melee', 'militanteDeBase', 'Militante de Base', 'Se potencia en grupo'),
     ranged: makeUnit('ranged', 'agitadorDeTribuna', 'Agitador de Tribuna', 'Cánticos que debuffean en área', { hp: 70, dmg: 10 }),
     tank: makeUnit('tank', 'colectivoBlindado', 'Colectivo Blindado', 'Transporte con cañón de agua', { dmg: 35 }),
-    structure: makeUnit('structure', 'unidadBasica', 'Unidad Básica', 'Genera recursos y cura aliados'),
+    structure: buildings[0],
   },
   motto: '"La organización vence al tiempo." Muchos, juntos y curándose en la Unidad Básica.',
   aiMix: { melee: 0.6, ranged: 0.25, tank: 0.15 },
+  buildings,
+  leaders: [
+    { id: 'elGeneral', name: 'El General', icon: '🎖', perk: 'Militantes de Base con +15% de vida y daño', quote: 'Mejor que decir es hacer.', bonus: { hp: { melee: 1.15 }, dmg: { melee: 1.15 } } },
+    { id: 'laAbanderada', name: 'La Abanderada', icon: '🌹', perk: '+2 de Influencia por segundo', quote: 'Donde hay una necesidad, nace un derecho.', bonus: { income: 2 } },
+    { id: 'elGremialista', name: 'El Gremialista', icon: '🚚', perk: '+20% de velocidad de producción', quote: 'Si no hay acuerdo, paramos todo.', bonus: { production: 1.2 } },
+  ],
   abilities: [
     { id: 'movilizacion', name: 'Movilización', description: 'Invoca 5 militantes por 20 s.', level: 1, cooldownMs: 12000, icon: '✊', aiUse: 'combat' },
     { id: 'lealtad', name: 'Lealtad', description: 'Escudo: todo tu ejército recibe la mitad de daño 8 s.', level: 2, cooldownMs: 16000, icon: '🛡', aiUse: 'combat' },

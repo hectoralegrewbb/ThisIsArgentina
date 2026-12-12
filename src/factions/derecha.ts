@@ -1,5 +1,11 @@
 import { makeUnit } from '../units/types';
-import type { FactionDef } from './types';
+import { makeBuilding, type FactionDef } from './types';
+
+const buildings: FactionDef['buildings'] = [
+  makeBuilding(makeUnit('structure', 'bunker', 'Bunker', 'Defensa estática con torreta', { hp: 900, dmg: 15, range: 6, buildTime: 25 }), 'hall', {}),
+  makeBuilding(makeUnit('structure', 'torreDeVigilancia', 'Torre de Vigilancia', 'Tira de lejísimos, pero aguanta poco', { hp: 450, cost: 110, dmg: 10, range: 7.5 }), 'tower', {}),
+  makeBuilding(makeUnit('structure', 'comisaria', 'Comisaría', '+25% de producción y +1 de Influencia por segundo', { hp: 700, cost: 120 }), 'office', { production: 0.25, income: 1 }),
+];
 
 export const derecha: FactionDef = {
   id: 'derecha',
@@ -10,10 +16,16 @@ export const derecha: FactionDef = {
     melee: makeUnit('melee', 'infanteriaDeLinea', 'Infantería de Línea', 'Alta defensa', { hp: 160, dmg: 11, speed: 1, buildTime: 10 }),
     ranged: makeUnit('ranged', 'francotiradorDeElite', 'Francotirador de Elite', 'Daño alto, lento', { hp: 55, dmg: 30, range: 6, speed: 0.8, buildTime: 12 }),
     tank: makeUnit('tank', 'tanqueDeAsalto', 'Tanque de Asalto', 'Lento, mucha armadura', { hp: 600, dmg: 40, speed: 0.5, buildTime: 32 }),
-    structure: makeUnit('structure', 'bunker', 'Bunker', 'Defensa estática con torretas', { hp: 900, dmg: 15, range: 6, buildTime: 25 }),
+    structure: buildings[0],
   },
   motto: '"Primero, el orden." Lentos, blindados y de fuego pesado.',
   aiMix: { melee: 0.45, ranged: 0.3, tank: 0.25 },
+  buildings,
+  leaders: [
+    { id: 'laMinistra', name: 'La Ministra del Orden', icon: '🚓', perk: 'Tanques de Asalto con +20% de vida', quote: 'El que las hace, las paga.', bonus: { hp: { tank: 1.2 } } },
+    { id: 'elComisario', name: 'El Comisario', icon: '🔦', perk: 'Francotiradores con +20% de daño', quote: 'Circulen, que acá no pasó nada.', bonus: { dmg: { ranged: 1.2 } } },
+    { id: 'elIntendente', name: 'El Intendente de Mano Dura', icon: '🧱', perk: '+150 de Influencia al empezar', quote: 'Acá se trabaja y se respeta.', bonus: { startInfluence: 150 } },
+  ],
   abilities: [
     { id: 'ordenCerrado', name: 'Orden Cerrado', description: 'Tu ejército recibe 40% menos de daño 10 s.', level: 1, cooldownMs: 14000, icon: '⬢', aiUse: 'combat' },
     { id: 'fuegoDeSupresion', name: 'Fuego de Supresión', description: 'Tres andanadas de artillería sobre el grupo rival más denso.', level: 2, cooldownMs: 18000, icon: '✸', aiUse: 'combat' },

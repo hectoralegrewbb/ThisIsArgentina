@@ -78,8 +78,10 @@ export function bindKeyboard(actions: GameActions, store: Store<GameState>): () 
         actions.produce(produceByKey[key]);
         break;
       case 'c':
-        pressFeedback('C');
-        actions.buildStructure();
+      case 'v':
+      case 'n':
+        pressFeedback(key.toUpperCase());
+        actions.buildStructure(['c', 'v', 'n'].indexOf(key));
         break;
       case ' ':
         event.preventDefault();

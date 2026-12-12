@@ -1,5 +1,11 @@
 import { makeUnit } from '../units/types';
-import type { FactionDef } from './types';
+import { makeBuilding, type FactionDef } from './types';
+
+const buildings: FactionDef['buildings'] = [
+  makeBuilding(makeUnit('structure', 'fondoDeInversion', 'Fondo de Inversión', '+4 de Influencia por segundo'), 'office', { income: 4 }),
+  makeBuilding(makeUnit('structure', 'casaDeCambio', 'Casa de Cambio', '+6 de Influencia por segundo, pero se cae fácil', { hp: 300, cost: 140 }), 'stall', { income: 6 }),
+  makeBuilding(makeUnit('structure', 'garitaDeSeguridad', 'Garita de Seguridad', 'Custodia la zona con su propia torreta', { hp: 650, cost: 120, dmg: 14, range: 4.5 }), 'tower', {}),
+];
 
 export const liberales: FactionDef = {
   id: 'liberales',
@@ -10,10 +16,16 @@ export const liberales: FactionDef = {
     melee: makeUnit('melee', 'seguridadPrivada', 'Seguridad Privada', 'Tanque barato', { hp: 150 }),
     ranged: makeUnit('ranged', 'analistaDeMercado', 'Analista de Mercado', 'Debuffea la defensa enemiga'),
     tank: makeUnit('tank', 'tanqueDeInversion', 'Tanque de Inversión', 'Más caro, más daño', { cost: 180, dmg: 40 }),
-    structure: makeUnit('structure', 'fondoDeInversion', 'Fondo de Inversión', 'Influencia extra cada segundo'),
+    structure: buildings[0],
   },
   motto: '"El mercado se autorregula." Caros, eficientes y con plata extra.',
   aiMix: { melee: 0.35, ranged: 0.35, tank: 0.3 },
+  buildings,
+  leaders: [
+    { id: 'elEconomista', name: 'El Economista Despeinado', icon: '🦁', perk: 'Tropas y edificios 15% más baratos', quote: '¡Afuera el gasto!', bonus: { cost: 0.85 } },
+    { id: 'elIngeniero', name: 'El Ingeniero', icon: '🏗', perk: '+2 de Influencia por segundo', quote: 'Sí, se puede.', bonus: { income: 2 } },
+    { id: 'laJefaDeCampana', name: 'La Jefa de Campaña', icon: '📊', perk: 'Habilidades con 20% menos de recarga', quote: 'Todo está en el Excel.', bonus: { cooldown: 0.8 } },
+  ],
   abilities: [
     { id: 'ajuste', name: 'Ajuste', description: 'Todo cuesta 40% menos durante 10 s.', level: 1, cooldownMs: 14000, icon: '✂', aiUse: 'anytime' },
     { id: 'privatizacion', name: 'Privatización', description: 'Te quedás 5 s con el edificio rival más cercano; si no hay, le sacás 120 de Influencia.', level: 2, cooldownMs: 20000, icon: '🏷', aiUse: 'combat' },

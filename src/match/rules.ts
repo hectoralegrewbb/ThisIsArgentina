@@ -1,4 +1,3 @@
-import type { FactionId } from '../factions';
 
 /** Reglas de la partida 1v1 (GDD §6–7). Valores de M1, se ajustan en el balance de M3. */
 export const matchRules = {
@@ -19,23 +18,6 @@ export const matchRules = {
   /** Edificios por bando a la vez (en obra o en pie). */
   maxStructures: 3,
 } as const;
-
-/** Efecto económico o de apoyo del edificio de cada facción (GDD, tabla de estructuras). */
-export interface StructureTraits {
-  incomePerSecond: number;
-  healPerSecond: number;
-  healRadius: number;
-  /** Cuánto acelera la producción del Centro de Mando cada edificio terminado (0.3 = 30%). */
-  productionBoost: number;
-}
-
-export const structureTraits: Record<FactionId, StructureTraits> = {
-  peronismo: { incomePerSecond: 2, healPerSecond: 4, healRadius: 3, productionBoost: 0 },
-  zurdos: { incomePerSecond: 1, healPerSecond: 0, healRadius: 0, productionBoost: 0.35 },
-  liberales: { incomePerSecond: 4, healPerSecond: 0, healRadius: 0, productionBoost: 0 },
-  derecha: { incomePerSecond: 0, healPerSecond: 0, healRadius: 0, productionBoost: 0 },
-  k: { incomePerSecond: 1, healPerSecond: 0, healRadius: 0, productionBoost: 0 },
-};
 
 /** Mejoras que trae cada nivel (GDD §6): N2 la unidad básica, N3 el tanque. */
 export const levelUpgrades: Record<number, { role: 'melee' | 'tank'; hp: number; dmg: number }> = {

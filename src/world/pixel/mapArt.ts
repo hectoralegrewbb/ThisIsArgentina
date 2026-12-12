@@ -82,24 +82,6 @@ export function drawBaseArt(primary: Rgb, accent: Rgb): IsoArt {
   return { canvas: pc, anchor: north };
 }
 
-/** Edificio de facción de 1×1: casita con techo del color propio; con torreta si dispara. */
-export function drawOutpostArt(primary: Rgb, accent: Rgb, turret: boolean): IsoArt {
-  const { pc, north } = createIsoArt(1, 1, 10, 10);
-  const walls = isoBox(pc, north, 1, 1, 8, { top: 0xf4f1ea, left: 0xdcd5c7, right: 0xc4bdae });
-  isoBox(pc, { x: north.x, y: north.y - 8 }, 1, 1, 2, { top: primary, left: shade(primary, -0.15), right: shade(primary, -0.3) });
-  const door = onFace(walls.west, walls.south, 0.5, 4);
-  pc.rect(door.x - 1, door.y, 2, 4, 0x5a3b2a);
-  const sign = onFace(walls.south, walls.east, 0.5, 6);
-  pc.rect(sign.x - 2, sign.y, 5, 2, accent);
-  const top = { x: north.x, y: north.y - 10 + 8 };
-  if (turret) {
-    pc.rect(top.x - 3, top.y - 4, 7, 3, 0x4b5263).rect(top.x - 2, top.y - 5, 5, 1, 0x6b7385).rect(top.x + 3, top.y - 4, 5, 1, ink);
-  } else {
-    pc.rect(top.x, top.y - 9, 1, 9, 0x6b6b75).rect(top.x + 1, top.y - 9, 5, 3, primary).set(top.x + 3, top.y - 8, accent);
-  }
-  return { canvas: pc, anchor: north };
-}
-
 /** Barricada de una casilla: vallas cruzadas, cubiertas y un cartel. */
 export function drawBarricadeArt(): IsoArt {
   const { pc, north } = createIsoArt(1, 1, 8);

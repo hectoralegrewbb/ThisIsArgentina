@@ -6,6 +6,9 @@ import { attachRipple, h, replayClass } from '../dom';
 import { pixelIcon, type PixelIcon } from '../pixelIcons';
 import type { HudComponent, HudContext } from './context';
 
+/** Teclas de los tres edificios (las tropas van en U, I, O). */
+export const buildKeys = ['C', 'V', 'N'] as const;
+
 interface TrayOption {
   def: UnitDef;
   icon: PixelIcon;
@@ -16,7 +19,7 @@ interface TrayOption {
 }
 
 /**
- * Acciones: Producir (abre la bandeja con las 3 unidades y el edificio), Todos y Centrar.
+ * Acciones: Producir (abre la bandeja con las 3 tropas y los 3 edificios), Todos y Centrar.
  * El botón de producir muestra la cola: cuántas faltan y el avance de la actual.
  */
 export function createActionPad(ctx: HudContext): HudComponent {
@@ -32,18 +35,18 @@ export function createActionPad(ctx: HudContext): HudComponent {
     roleOption('melee', 'produce', 'U'),
     roleOption('ranged', 'ranged', 'I'),
     roleOption('tank', 'tank', 'O'),
-    {
-      def: units.structure,
-      icon: 'build',
-      key: 'C',
-      run: () => ctx.actions.buildStructure(),
-      available: (state) => state.influence >= priceOf(state, units.structure.cost) && state.production.buildSlotsFree > 0,
-    },
+    ...ctx.faction.buildings.map((building, slot) => ({
+      def: building,
+      icon: 'build' as PixelIcon,
+      key: buildKeys[slot],
+      run: () => ctx.actions.buildStructure(slot),
+      available: (state: GameState) => state.influence >= priceOf(state, building.cost) && state.production.buildSlotsFree > 0,
+    })),
   ];
 
   const trayButtons = options.map((option) => {
     const costText = h('span', { text: String(option.def.cost) });
-    const button = h('button', { class: 'trayOption', type: 'button', 'data-key': option.key, 'aria-label': `${option.def.name}, ${option.def.cost} de Influencia`, 'data-tip-title': `${option.def.name} (${option.key})`, 'data-tip': option.def.role === 'structure' ? `${option.def.passive} Elegís dónde levantarlo, cerca de tu base.` : `Vida ${option.def.hp} · Daño ${option.def.dmg}. ${option.def.passive}` }, [
+    const button = h('button', { class: option.def.role === 'structure' ? 'trayOption trayOption--building' : 'trayOption', type: 'button', 'data-key': option.key, 'aria-label': `${option.def.name}, ${option.def.cost} de Influencia`, 'data-tip-title': `${option.def.name} (${option.key})`, 'data-tip': option.def.role === 'structure' ? `${option.def.passive} Elegís dónde levantarlo, cerca de tu base.` : `Vida ${option.def.hp} · Daño ${option.def.dmg}. ${option.def.passive}` }, [
       h('span', { class: 'trayOption__icon', 'aria-hidden': 'true' }, [pixelIcon(option.icon)]),
       h('span', { class: 'trayOption__name', text: option.def.name }),
       h('span', { class: 'trayOption__cost', 'aria-hidden': 'true' }, [pixelIcon('influence'), costText]),
@@ -56,7 +59,7 @@ export function createActionPad(ctx: HudContext): HudComponent {
   const tray = h('div', { class: 'productionTray', id: 'productionTray', role: 'menu', 'aria-label': 'Producir', hidden: true }, trayButtons.map(({ button }) => button));
 
   const queueCount = h('span', { class: 'action__badge action__badge--queue', 'aria-hidden': 'true', hidden: true });
-  const produce = h('button', { class: 'action action--primary', type: 'button', 'data-key': 'U', 'aria-label': 'Producir', 'aria-expanded': 'false', 'aria-controls': 'productionTray', 'data-tip-title': 'Producir (U · I · O · C)', 'data-tip': 'Tropas y edificio de tu facción. Se pagan con Influencia.' }, [
+  const produce = h('button', { class: 'action action--primary', type: 'button', 'data-key': 'U', 'aria-label': 'Producir', 'aria-expanded': 'false', 'aria-controls': 'productionTray', 'data-tip-title': 'Producir (U · I · O · C · V · N)', 'data-tip': 'Tropas y edificios de tu facción. Se pagan con Influencia.' }, [
     h('span', { class: 'action__icon', 'aria-hidden': 'true' }, [pixelIcon('produce')]),
     h('span', { class: 'action__label', text: 'Producir' }),
     queueCount,

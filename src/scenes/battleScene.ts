@@ -4,7 +4,7 @@ import type { EventBus, GameEvents } from '../core/events';
 import { isPlaying, type GameState, type Team } from '../core/gameState';
 import { assignGroup, boxSelection, clickSelection, pruneGroups, type ControlGroups, type ScreenRect } from '../core/selection';
 import type { Store } from '../core/store';
-import { getFaction, type FactionDef } from '../factions';
+import { getBuilding, getFaction, type FactionDef } from '../factions';
 import { hexToNumber } from '../factions/types';
 import { buildLayout, type Footprint, type MapLayout } from '../maps/layout';
 import { getMap } from '../maps';
@@ -274,7 +274,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private beginPlacement(): void {
     this.endPlacement();
     const world = this.director.placementWorld('player');
-    this.ghost = new PlacementGhost(this, textureKeys.outpost(this.factions.player.id), this.reducedMotion());
+    const building = getBuilding(this.factions.player.id, this.services.store.getState().placing?.buildingId);
+    this.ghost = new PlacementGhost(this, textureKeys.building(building.id), this.reducedMotion());
     this.ghost.showZone(validCells(world));
     this.input.setDefaultCursor('copy');
   }
@@ -394,8 +395,8 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         },
       ),
       store.select(
-        (state) => state.placing !== null,
-        (placing) => (placing ? this.beginPlacement() : this.endPlacement()),
+        (state) => state.placing?.buildingId ?? null,
+        (buildingId) => (buildingId ? this.beginPlacement() : this.endPlacement()),
       ),
       // La pausa congela todo: tweens, timers, partículas e input del mundo.
       store.select(
