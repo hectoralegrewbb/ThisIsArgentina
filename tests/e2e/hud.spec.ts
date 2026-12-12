@@ -996,7 +996,7 @@ test.describe('Recolectables', () => {
     await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.chapter('hip1'));
     const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
     expect(state).toMatchObject({ chapterId: 'hip1', mapId: 'monumentoBandera' });
-    await expect(page.locator('#hud .goal__title')).toHaveText('Juntá los ingredientes', { timeout: 5_000 });
+    await expect(page.locator('#hud .goal__title')).toHaveText('Sumá a la cuadra', { timeout: 5_000 });
     const price = page.locator('#hud .goal__price');
     await expect(price).toBeVisible();
     await expect(price.locator('.price__item')).toHaveText('Kilo de pan');
