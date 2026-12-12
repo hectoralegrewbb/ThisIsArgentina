@@ -188,7 +188,7 @@ export class GameActions {
     if (paused === state.paused || !inMatch(state)) return;
     if (paused) this.clock.pause();
     else this.clock.resume();
-    this.store.setState({ paused, pendingOrder: null, shopOpen: false, placing: null });
+    this.store.setState({ paused, pendingOrder: null, shopOpen: false, placing: null, areaSelect: false });
     this.haptics.play(paused ? 'tap' : 'confirm');
     this.events.emit('pauseChanged', { paused });
   }
@@ -426,6 +426,15 @@ export class GameActions {
   toggleHud(): void {
     this.haptics.play('tap');
     this.store.setState((state) => ({ hudCollapsed: !state.hudCollapsed }));
+  }
+
+  /** Táctil: arma (o desarma) la caja de selección para el próximo arrastre. */
+  toggleAreaSelect(force?: boolean): void {
+    const state = this.store.getState();
+    const next = force ?? !state.areaSelect;
+    if (next === state.areaSelect || (next && !isPlaying(state))) return;
+    this.haptics.play('tap');
+    this.store.setState({ areaSelect: next, pendingOrder: next ? null : state.pendingOrder, placing: next ? null : state.placing });
   }
 
   setJoystick(x: number, y: number): void {

@@ -17,6 +17,9 @@ export interface SelectionIntents {
   completePending(worldX: number, worldY: number, unit: WorldEntity | undefined): void;
   cancelPending(): void;
   longPressFeedback(): void;
+  /** Táctil: ¿el botón Área está armado? El arrastre dibuja la caja sin esperar. */
+  isAreaArmed(): boolean;
+  disarmArea(): void;
   /** Modo "elegir dónde construir": el puntero mueve el fantasma y el toque lo coloca. */
   isPlacing(): boolean;
   placementMove(worldX: number, worldY: number): void;
@@ -27,7 +30,7 @@ export interface SelectionIntents {
 const dragThreshold = 8;
 const longPressMs = 350;
 const doubleTapMs = 320;
-const touchSlop = 18;
+const touchSlop = 30;
 const boxColor = 0x7dff8a;
 
 /**
@@ -77,6 +80,11 @@ export class SelectionInput {
     this.start = { x: pointer.x, y: pointer.y };
     this.moved = false;
     this.boxing = false;
+    if (this.touch && this.intents.isAreaArmed()) {
+      this.boxing = true;
+      this.drawBox(pointer.x, pointer.y);
+      return;
+    }
     if (this.touch && !this.intents.isPlacing()) {
       this.longPress = this.scene.time.delayedCall(longPressMs, () => {
         if (!this.start || this.moved || this.isMultiTouch()) return;
@@ -114,7 +122,10 @@ export class SelectionInput {
     const additive = !this.touch && pointer.event.shiftKey;
     if (boxing) {
       const rect = rectFromPoints(start.x, start.y, pointer.x, pointer.y);
-      if (rect.width >= dragThreshold || rect.height >= dragThreshold) this.intents.selectBox(rect, additive);
+      const big = rect.width >= dragThreshold || rect.height >= dragThreshold;
+      if (big) this.intents.selectBox(rect, additive);
+      // El área es de un solo uso: con la caja hecha vuelve el paneo normal.
+      if (big && this.touch && this.intents.isAreaArmed()) this.intents.disarmArea();
       return;
     }
     if (moved) return;

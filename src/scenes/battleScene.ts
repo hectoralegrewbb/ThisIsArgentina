@@ -303,6 +303,12 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.services.actions.tapFeedback();
   }
 
+  isAreaArmed = (): boolean => this.services.store.getState().areaSelect;
+
+  disarmArea(): void {
+    this.services.actions.toggleAreaSelect(false);
+  }
+
   isPlacing = (): boolean => this.services.store.getState().placing !== null;
 
   placementMove(worldX: number, worldY: number): void {

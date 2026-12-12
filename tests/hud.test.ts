@@ -73,7 +73,7 @@ describe('HUD', () => {
     expect(root.querySelectorAll('.squad__tile')).toHaveLength(3);
     const card = root.querySelector<HTMLElement>('.commandCard')!;
     expect(card.hidden).toBe(false);
-    expect(card.querySelectorAll('.order')).toHaveLength(8);
+    expect(card.querySelectorAll('.order[data-order]')).toHaveLength(8);
 
     card.querySelector<HTMLButtonElement>('[data-order="attack"]')!.click();
     expect(actions['store'].getState().pendingOrder).toBe('attack');
