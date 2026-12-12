@@ -193,17 +193,18 @@ body.is-playing .hud {
 
 .minimap {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: clamp(104px, 30vw, 132px);
-  aspect-ratio: 2 / 1.15;
   transition: transform var(--base) var(--easeOutBack), opacity var(--base);
 }
 
 .minimap__canvas {
-  position: absolute;
-  inset: 4px;
+  position: relative;
   display: block;
   width: calc(100% - 8px);
-  height: calc(100% - 8px);
+  margin: 4px 4px 0;
+  aspect-ratio: 2 / 1.1;
   cursor: crosshair;
   touch-action: none;
 }
@@ -744,31 +745,43 @@ body[data-input='touch'] .hud__joystick {
   touch-action: manipulation;
 }
 
-/* Girar el mapa: en las esquinas de abajo del minimapa, que el rombo deja vacías. */
+/* Girar el mapa: franja abajo del rombo; cada botón ocupa 44 px para el dedo y muestra una tecla chica. */
+.minimap__turns {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.minimap__turnsLabel {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--textDim);
+  font-size: 0.62rem;
+  white-space: nowrap;
+}
+
 .turnChip {
-  position: absolute;
-  bottom: 0;
-  z-index: 1;
+  position: relative;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
-  color: #1a1c2c;
-  background: var(--factionAccent);
-  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.5);
+  background: transparent;
   cursor: pointer;
-  overflow: hidden;
   touch-action: manipulation;
 }
 
-.turnChip--left {
-  left: 0;
-}
-
-.turnChip--right {
-  right: 0;
+.turnChip__face {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  color: #1a1c2c;
+  background: var(--factionAccent);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.5);
+  overflow: hidden;
 }
 
 .turnChip .pixelIcon {
@@ -776,7 +789,34 @@ body[data-input='touch'] .hud__joystick {
   height: 18px;
 }
 
-.turnChip.is-pressed {
+.turnChip:hover .turnChip__face {
+  filter: brightness(1.12);
+}
+
+/* En pantallas grandes el rombo es ancho: los botones van en sus esquinas vacías, sin franja. */
+body[data-bp='lg'] .minimap__turns,
+body[data-bp='xl'] .minimap__turns {
+  position: absolute;
+  inset: auto 2px 2px;
+  pointer-events: none;
+}
+
+body[data-bp='lg'] .minimap__turnsLabel,
+body[data-bp='xl'] .minimap__turnsLabel {
+  visibility: hidden;
+}
+
+body[data-bp='lg'] .minimap__canvas,
+body[data-bp='xl'] .minimap__canvas {
+  margin-bottom: 4px;
+}
+
+body[data-bp='lg'] .turnChip,
+body[data-bp='xl'] .turnChip {
+  pointer-events: auto;
+}
+
+.turnChip.is-pressed .turnChip__face {
   transform: translateY(var(--px));
 }
 

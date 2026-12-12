@@ -18,7 +18,7 @@ export function createMinimap(ctx: HudContext): HudComponent {
     replayClass(idleChip, 'is-pressed');
     ctx.actions.selectIdleTroops();
   });
-  // Girar el mundo: un botón a cada lado, abajo del rombo (teclas Z y X).
+  // Girar el mundo: una franja abajo del rombo con un botón a cada lado (teclas Z y X).
   const turnButton = (direction: 1 | -1): HTMLButtonElement => {
     const side = direction === 1 ? 'right' : 'left';
     const button = h('button', {
@@ -26,7 +26,7 @@ export function createMinimap(ctx: HudContext): HudComponent {
       type: 'button',
       'aria-label': direction === 1 ? 'Girar el mapa a la derecha (X)' : 'Girar el mapa a la izquierda (Z)',
       title: direction === 1 ? 'Girar a la derecha · X' : 'Girar a la izquierda · Z',
-    }, [pixelIcon(direction === 1 ? 'turnRight' : 'turnLeft')]) as HTMLButtonElement;
+    }, [h('span', { class: 'turnChip__face', 'aria-hidden': 'true' }, [pixelIcon(direction === 1 ? 'turnRight' : 'turnLeft')])]) as HTMLButtonElement;
     attachRipple(button);
     button.addEventListener('click', () => {
       replayClass(button, 'is-pressed');
@@ -34,7 +34,11 @@ export function createMinimap(ctx: HudContext): HudComponent {
     });
     return button;
   };
-  const el = h('section', { class: 'hud__minimap minimap', 'aria-label': 'Minimapa. Tocá para mover la cámara' }, [canvas, idleChip, turnButton(-1), turnButton(1)]);
+  const el = h('section', { class: 'hud__minimap minimap', 'aria-label': 'Minimapa. Tocá para mover la cámara' }, [
+    canvas,
+    idleChip,
+    h('div', { class: 'minimap__turns' }, [turnButton(-1), h('span', { class: 'minimap__turnsLabel', 'aria-hidden': 'true', text: 'Girar' }), turnButton(1)]),
+  ]);
   const context = canvas.getContext('2d');
   let dirty = true;
   let snapshot: MinimapSnapshot = ctx.store.getState().minimap;
