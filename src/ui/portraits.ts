@@ -1,7 +1,8 @@
 import { getFaction, type FactionId } from '../factions';
 import { hexToNumber } from '../factions/types';
 import type { UnitRole } from '../units/types';
-import { drawPersonStrip, drawVehicleStrip, personFrame, vehicleFrame } from '../world/pixel/unitArt';
+import { drawPersonStrip } from '../world/pixel/personArt';
+import { drawVehicleStrip, personFrame, vehicleFrame } from '../world/pixel/unitArt';
 import { cropCanvas, pixelCanvasToSvg, svgNode } from './pixelSvg';
 
 const cache = new Map<string, string>();

@@ -11,6 +11,7 @@ import type { BuffStat } from '../units/traits';
 import type { UnitDef } from '../units/types';
 import { describeOrder, type Order, type OrderKind } from '../units/orders';
 import { gridToWorld } from './isoMath';
+import { bodyTypes } from './pixel/personArt';
 import type { WorldEntity } from './entity';
 import { StructureView } from './structureView';
 import { UnitView } from './unitView';
@@ -103,6 +104,7 @@ export class Army {
       factionId: faction.id,
       x: p.x,
       y: p.y,
+      variant: (this.counter * 3) % bodyTypes.length,
       reducedMotion: this.config.reducedMotion(),
     });
     if (elite !== 1) view.markElite();

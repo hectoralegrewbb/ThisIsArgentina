@@ -7,7 +7,8 @@ import { drawBarricadeArt, drawBaseArt, drawOutpostArt, drawPointFlag, drawProp 
 import { PixelCanvas } from '../world/pixel/pixelCanvas';
 import { statusIcons, weaponTextures } from '../world/pixel/weaponArt';
 import { preloadFxSprites, registerFxAnims } from '../world/fxSprites';
-import { drawPersonStrip, drawVehicleStrip, personFrame, unitFrameNames, vehicleFrame, type UnitPalette } from '../world/pixel/unitArt';
+import { bodyTypes, drawPersonStrip } from '../world/pixel/personArt';
+import { drawVehicleStrip, personFrame, unitFrameNames, vehicleFrame, type UnitPalette } from '../world/pixel/unitArt';
 import { registerCanvas, registerStrip, registerUnitAnims, textureKeys } from '../world/textureFactory';
 
 const propKinds: PropKind[] = ['tree', 'bench', 'lamp', 'monument', 'bombo'];
@@ -61,9 +62,11 @@ export class BootScene extends Phaser.Scene {
       accent: hexToNumber(faction.palette.accent),
     };
     (['melee', 'ranged'] as const).forEach((role) => {
-      const key = textureKeys.unit(faction.id, role);
-      registerStrip(this, key, drawPersonStrip(faction.id, role, palette), personFrame.width, unitFrameNames);
-      registerUnitAnims(this, key);
+      bodyTypes.forEach((body, variant) => {
+        const key = textureKeys.unit(faction.id, role, variant);
+        registerStrip(this, key, drawPersonStrip(faction.id, role, palette, body), personFrame.width, unitFrameNames);
+        registerUnitAnims(this, key);
+      });
     });
     const tankKey = textureKeys.unit(faction.id, 'tank');
     registerStrip(this, tankKey, drawVehicleStrip(faction.id, palette), vehicleFrame.width, unitFrameNames);

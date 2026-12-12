@@ -25,4 +25,4 @@ export const factionLooks: Record<FactionId, FactionLook> = {
 
 /** Paleta base del mundo (inspirada en paletas de 32 colores clásicas). */
 export const ink = 0x1a1c2c;
-export const skinTones = [0xf2c9a0, 0xd9a066, 0xb07850];
+export const skinTones = [0xf2c9a0, 0xd9a066, 0xb07850, 0xffdcc0, 0x8a5a3c];

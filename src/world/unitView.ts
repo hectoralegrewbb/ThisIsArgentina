@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import type { Team } from '../core/gameState';
 import type { Activity, CombatRole } from '../units/battleSim';
 import type { WorldEntity } from './entity';
+import { personFootY } from './pixel/personArt';
 import { personFrame, vehicleFrame } from './pixel/unitArt';
 import { pixelScale, textureKeys, unitAnimKey } from './textureFactory';
 
@@ -13,6 +14,8 @@ export interface UnitViewConfig {
   factionId: string;
   x: number;
   y: number;
+  /** Cuerpo de la persona (índice de bodyTypes); los vehículos lo ignoran. */
+  variant: number;
   reducedMotion: boolean;
 }
 
@@ -48,7 +51,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.team = config.team;
     this.role = config.role;
     this.reducedMotion = config.reducedMotion;
-    this.textureKey = textureKeys.unit(config.factionId, config.role);
+    this.textureKey = textureKeys.unit(config.factionId, config.role, config.role === 'tank' ? 0 : config.variant);
     const vehicle = config.role === 'tank';
     const frame = vehicle ? vehicleFrame : personFrame;
     this.halfWidth = (vehicle ? 16 : 6) * pixelScale;
@@ -58,7 +61,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     const shadow = scene.add.image(0, 0, vehicle ? textureKeys.shadowLarge : textureKeys.shadowSmall).setScale(pixelScale);
     this.sprite = scene.add
       .sprite(0, 0, this.textureKey, 'idle0')
-      .setOrigin((vehicle ? 20 : 12) / frame.width, (vehicle ? 24 : 24) / frame.height)
+      .setOrigin((vehicle ? 20 : 12) / frame.width, (vehicle ? 24 : personFootY + 1) / frame.height)
       .setScale(pixelScale)
       .setFlipX(config.team === 'enemy');
     this.hpBar = scene.add.graphics().setVisible(false);
