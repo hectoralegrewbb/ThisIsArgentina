@@ -5,6 +5,7 @@ import { matchRules } from '../match/rules';
 import type { TroopKind } from '../units/troops';
 import type { TargetedOrderKind } from '../units/orders';
 import type { UnitRole } from '../units/types';
+import type { MissionSnapshot } from '../story/missionRunner';
 import { computeLevel } from './progression';
 import type { Preferences } from './preferences';
 
@@ -133,6 +134,8 @@ export interface GameState {
   paused: boolean;
   /** Eligiendo dónde construir (null = no). */
   placing: PlacementSnapshot | null;
+  /** Misión por objetivos en juego: paso actual y qué falta (null = partida con bases). */
+  mission: MissionSnapshot | null;
 }
 
 /**
@@ -201,6 +204,7 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     shopOpen: false,
     paused: false,
     placing: null,
+    mission: null,
   };
 }
 

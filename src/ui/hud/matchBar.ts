@@ -24,13 +24,37 @@ export function createMatchBar(ctx: HudContext): HudComponent {
   };
   const player = baseBar('player', 'Vos');
   const enemy = baseBar('enemy', 'Rival');
+  const playerLabel = player.el.querySelector('.matchBar__label')!;
+  const enemyLabel = enemy.el.querySelector('.matchBar__label')!;
   const clock = h('span', { class: 'matchBar__clock', text: '00:00' });
   const objective = h('div', { class: 'matchBar__objective', role: 'img', 'aria-label': 'Objetivo libre' }, [h('span', { class: 'matchBar__casa', 'aria-hidden': 'true' }), clock]);
   const el = h('section', { class: 'hud__match matchBar', 'aria-label': 'Partida' }, [player.el, objective, enemy.el]);
 
   let lastHolder: Team | null = null;
+  /** En misión las barras son la columna propia y la policía que queda; el centro, lo que falta. */
+  const renderMission = (state: GameState, mission: NonNullable<GameState['mission']>): void => {
+    playerLabel.textContent = 'Columna';
+    enemyLabel.textContent = 'Policía';
+    player.el.setAttribute('aria-label', 'Tu columna');
+    enemy.el.setAttribute('aria-label', 'Policía en pie');
+    clock.textContent = mission.timeLeft !== null ? formatClock(mission.timeLeft) : mission.counter ?? formatClock(state.match.elapsed);
+    objective.dataset.holder = state.match.objective.holder ?? 'none';
+    objective.style.setProperty('--hold', state.match.objective.ratio.toFixed(3));
+    objective.setAttribute('aria-label', `${mission.title}: ${mission.hint}`);
+  };
   const render = (state: GameState): void => {
     const { bases, objective: hold, elapsed } = state.match;
+    if (state.mission) {
+      ([['player', player], ['enemy', enemy]] as const).forEach(([team, bar]) => {
+        const ratio = Math.max(0, Math.min(1, bases[team]));
+        bar.fill.style.transform = `scaleX(${ratio})`;
+        bar.el.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
+        bar.el.classList.toggle('is-danger', team === 'player' && ratio < 0.35);
+      });
+      return renderMission(state, state.mission);
+    }
+    playerLabel.textContent = 'Vos';
+    enemyLabel.textContent = 'Rival';
     ([['player', player], ['enemy', enemy]] as const).forEach(([team, bar]) => {
       const ratio = Math.max(0, Math.min(1, bases[team]));
       bar.fill.style.transform = `scaleX(${ratio})`;

@@ -1,0 +1,225 @@
+import {
+  defaultHoldRadius,
+  defaultReachRadius,
+  type MissionAnchor,
+  type MissionScript,
+  type MissionStep,
+} from './missionScript';
+
+/** Lo que el runner necesita saber del mundo; la escena lo arma con la simulación. */
+export interface MissionWorld {
+  /** Tropas propias vivas (sin edificios ni temporales). */
+  playerAlive: number;
+  /** Cuántas tropas de cada bando hay a `radius` casillas de un lugar. */
+  presence(at: MissionAnchor, radius: number): { player: number; enemy: number };
+  /** Unidades o estructuras vivas con esa etiqueta. */
+  tagAlive(tag: string): number;
+  /** Cuántas con esa etiqueta entraron en escena en total. */
+  tagSpawned(tag: string): number;
+  /**
+   * Cuántas con esa etiqueta llegaron a `radius` del lugar. Las que llegan quedan contadas
+   * (la escena las saca del mapa con un festejo), así no se pueden perder después.
+   */
+  tagArrived(tag: string, at: MissionAnchor, radius: number): number;
+  /** Grupos de reclutas que ya se sumaron (con esa etiqueta, o todos). */
+  joined(tag?: string): number;
+}
+
+export type LossReason = 'wiped' | 'escort' | 'time';
+
+export type MissionOutput =
+  | { type: 'stepStarted'; index: number }
+  | { type: 'stepDone'; index: number }
+  | { type: 'wave'; index: number; wave: number }
+  | { type: 'won' }
+  | { type: 'lost'; reason: LossReason };
+
+/** Foto para el HUD: paso actual, qué falta y cuánto avanzó. */
+export interface MissionSnapshot {
+  index: number;
+  total: number;
+  title: string;
+  hint: string;
+  /** 0..1 del paso actual. */
+  progress: number;
+  /** Segundos que quedan si hay tiempo límite (null si no hay). */
+  timeLeft: number | null;
+  /** Lo que se cuenta en el centro de la barra de partida ("12 s", "3"). */
+  counter: string | null;
+}
+
+/** Tiempo sin nadie adentro antes de que una toma empiece a enfriarse. */
+const holdDecay = 0.5;
+/** No se pierde por "sin tropas" en el primer instante (las tropas recién aparecen). */
+const wipeGrace = 0.5;
+
+/**
+ * Avanza un guion de misión paso a paso. Es puro: no conoce Phaser ni la simulación,
+ * así se testea con un mundo de mentira. Cada llamada devuelve lo que pasó.
+ */
+export class MissionRunner {
+  private index = -1;
+  private stepTime = 0;
+  private held = 0;
+  private kills = 0;
+  private elapsed = 0;
+  private done = false;
+  private wavesFired = 0;
+
+  constructor(private readonly script: MissionScript) {}
+
+  get current(): MissionStep | undefined {
+    return this.script.steps[this.index];
+  }
+
+  get stepIndex(): number {
+    return this.index;
+  }
+
+  get finished(): boolean {
+    return this.done;
+  }
+
+  /** Arranca el primer paso. */
+  start(): MissionOutput[] {
+    if (this.index >= 0) return [];
+    return this.enter(0);
+  }
+
+  /** Una baja rival (para los pasos "derrotá N"). */
+  addKill(): void {
+    this.kills += 1;
+  }
+
+  step(dt: number, world: MissionWorld): MissionOutput[] {
+    if (this.done || this.index < 0) return [];
+    this.elapsed += dt;
+    this.stepTime += dt;
+    const step = this.current;
+    if (!step) return [];
+    const lost = this.lossOf(step, world);
+    if (lost) {
+      this.done = true;
+      return [{ type: 'lost', reason: lost }];
+    }
+    const waves = this.dueWaves(step);
+    this.trackHold(step, world, dt);
+    if (this.ratio(step, world) < 1) return waves;
+    const out: MissionOutput[] = [...waves, { type: 'stepDone', index: this.index }];
+    if (this.index + 1 >= this.script.steps.length) {
+      this.done = true;
+      out.push({ type: 'won' });
+      return out;
+    }
+    return [...out, ...this.enter(this.index + 1)];
+  }
+
+  snapshot(world: MissionWorld): MissionSnapshot | null {
+    const step = this.current;
+    if (!step) return null;
+    const left = this.left(step, world);
+    const counter = left === null ? null : ['hold', 'holdAll', 'survive'].includes(step.objective.kind) ? `${left} s` : String(left);
+    return {
+      index: this.index,
+      total: this.script.steps.length,
+      title: step.title,
+      hint: step.hint.replace('{n}', String(left ?? '')),
+      progress: this.ratio(step, world),
+      timeLeft: this.script.timeLimit === undefined ? null : Math.max(0, Math.ceil(this.script.timeLimit - this.elapsed)),
+      counter,
+    };
+  }
+
+  private enter(index: number): MissionOutput[] {
+    this.index = index;
+    this.stepTime = 0;
+    this.held = 0;
+    this.kills = 0;
+    this.wavesFired = 0;
+    return [{ type: 'stepStarted', index }];
+  }
+
+  /** Oleadas del paso que ya tocan (en orden de `after`). */
+  private dueWaves(step: MissionStep): MissionOutput[] {
+    const waves = step.waves ?? [];
+    const out: MissionOutput[] = [];
+    while (this.wavesFired < waves.length && waves[this.wavesFired].after <= this.stepTime) {
+      out.push({ type: 'wave', index: this.index, wave: this.wavesFired });
+      this.wavesFired += 1;
+    }
+    return out;
+  }
+
+  /** Sostener: suma con tropa propia y sin rivales; sin nadie propio se enfría despacio. */
+  private trackHold(step: MissionStep, world: MissionWorld, dt: number): void {
+    const objective = step.objective;
+    if (objective.kind !== 'hold' && objective.kind !== 'holdAll') return;
+    const places = objective.kind === 'hold' ? [objective.at] : objective.at;
+    const presence = places.map((at) => world.presence(at, objective.radius ?? defaultHoldRadius));
+    if (presence.every((p) => p.player > 0 && p.enemy === 0)) this.held += dt;
+    else if (presence.every((p) => p.player === 0)) this.held = Math.max(0, this.held - dt * holdDecay);
+  }
+
+  /** Cuántos de la escolta tienen que llegar. */
+  private escortNeeded(objective: Extract<MissionStep['objective'], { kind: 'escort' }>, world: MissionWorld): number {
+    return Math.max(1, Math.ceil((objective.share ?? 1) * world.tagSpawned(objective.tag) - 1e-9));
+  }
+
+  private lossOf(step: MissionStep, world: MissionWorld): LossReason | null {
+    if (this.script.timeLimit !== undefined && this.elapsed >= this.script.timeLimit) return 'time';
+    if (this.elapsed > wipeGrace && world.playerAlive <= 0) return 'wiped';
+    const objective = step.objective;
+    if (objective.kind === 'escort' && world.tagSpawned(objective.tag) > 0) {
+      const radius = objective.radius ?? defaultReachRadius;
+      if (world.tagArrived(objective.tag, objective.at, radius) + world.tagAlive(objective.tag) < this.escortNeeded(objective, world)) return 'escort';
+    }
+    return null;
+  }
+
+  /** Lo que falta, en la unidad del paso (casillas no: un lugar se alcanza o no). */
+  private left(step: MissionStep, world: MissionWorld): number | null {
+    const objective = step.objective;
+    switch (objective.kind) {
+      case 'hold':
+      case 'holdAll':
+        return Math.max(0, Math.ceil(objective.seconds - this.held));
+      case 'escort':
+        return Math.max(0, this.escortNeeded(objective, world) - world.tagArrived(objective.tag, objective.at, objective.radius ?? defaultReachRadius));
+      case 'recruit':
+        return Math.max(0, objective.count - world.joined(objective.tag));
+      case 'survive':
+        return Math.max(0, Math.ceil(objective.seconds - this.stepTime));
+      case 'defeat':
+        return Math.max(0, objective.count - this.kills);
+      case 'destroy':
+        return world.tagAlive(objective.tag);
+      default:
+        return null;
+    }
+  }
+
+  private ratio(step: MissionStep, world: MissionWorld): number {
+    const objective = step.objective;
+    switch (objective.kind) {
+      case 'reach':
+        return world.presence(objective.at, objective.radius ?? defaultReachRadius).player > 0 ? 1 : 0;
+      case 'escort':
+        return world.tagSpawned(objective.tag) === 0 ? 0 : Math.min(1, world.tagArrived(objective.tag, objective.at, objective.radius ?? defaultReachRadius) / this.escortNeeded(objective, world));
+      case 'recruit':
+        return Math.min(1, world.joined(objective.tag) / objective.count);
+      case 'hold':
+      case 'holdAll':
+        return Math.min(1, this.held / objective.seconds);
+      case 'survive':
+        return Math.min(1, this.stepTime / objective.seconds);
+      case 'defeat':
+        return Math.min(1, this.kills / objective.count);
+      case 'destroy': {
+        const spawned = world.tagSpawned(objective.tag);
+        return spawned === 0 ? 0 : 1 - world.tagAlive(objective.tag) / spawned;
+      }
+      default:
+        return 0;
+    }
+  }
+}

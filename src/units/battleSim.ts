@@ -437,6 +437,12 @@ export class BattleSim {
       return;
     }
 
+    // Quien no pega (caceroleros, vecinos) no busca pelea: solo sigue su orden.
+    if (unit.dmg <= 0) {
+      unit.targetId = null;
+      this.followOrder(unit, dt, events);
+      return;
+    }
     const profile = this.profile(unit);
     const provoker = this.provoker(unit);
     if (!target) target = provoker;
@@ -728,6 +734,23 @@ export class BattleSim {
         this.nudge(b, nc * push, nr * push);
       }
     }
+  }
+
+  /**
+   * Empujón de afuera (un hidrante): la unidad se corre de a poco y frena donde hay pared o agua.
+   * Pierde el camino que tenía para volver a calcularlo desde donde quedó.
+   */
+  shove(id: string, dc: number, dr: number): void {
+    const unit = this.units.get(id);
+    if (!unit || unit.isStatic || unit.hp <= 0) return;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dc, dr) / 0.25));
+    for (let i = 0; i < steps; i += 1) {
+      const next = { col: unit.pos.col + dc / steps, row: unit.pos.row + dr / steps };
+      if (!isWalkablePoint(this.nav, next)) break;
+      unit.pos = next;
+    }
+    unit.path = [];
+    unit.repathIn = 0;
   }
 
   private nudge(unit: SimUnit, dc: number, dr: number): void {

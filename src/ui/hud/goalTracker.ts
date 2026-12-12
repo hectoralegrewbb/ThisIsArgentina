@@ -1,3 +1,4 @@
+import type { GameState } from '../../core/gameState';
 import { goalChain, nextGoal } from '../../core/goals';
 import { h, replayClass } from '../dom';
 import { pixelIcon } from '../pixelIcons';
@@ -21,9 +22,27 @@ export function createGoalTracker(ctx: HudContext): HudComponent {
 
   let reached = 0;
   let shownId = '';
+  /** Misión del modo historia: el objetivo es el paso del guion, no la guía de escaramuza. */
+  const renderMission = (mission: NonNullable<GameState['mission']>): void => {
+    const id = `mission-${mission.index}`;
+    if (id !== shownId) {
+      if (shownId.startsWith('mission-')) {
+        replayClass(el, 'is-done');
+        ctx.actions.tapFeedback();
+      }
+      shownId = id;
+      step.textContent = String(mission.index + 1);
+      title.textContent = mission.title;
+      el.dataset.goal = id;
+      el.setAttribute('aria-label', `Objetivo ${mission.index + 1} de ${mission.total}: ${mission.title}`);
+    }
+    hint.textContent = mission.hint;
+    bar.style.setProperty('--progress', mission.progress.toFixed(3));
+  };
   const render = (): void => {
     const state = ctx.store.getState();
     if (state.match.phase !== 'playing') return;
+    if (state.mission) return renderMission(state.mission);
     const goal = nextGoal(state, reached);
     if (goal.index > reached) {
       reached = goal.index;

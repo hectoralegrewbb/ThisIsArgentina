@@ -114,18 +114,23 @@ export function createEndScreen(ctx: HudContext): HudComponent {
     const chapter = getChapter(state.chapterId);
     const mission = chapter?.mission;
     eyebrow.textContent = chapter ? `Capítulo ${chapter.number} · ${chapter.title}` : map.name;
-    subtitle.textContent = headlines[phase][state.match.reason ?? 'base'](map.objective.name);
+    subtitle.textContent = mission?.script
+      ? phase === 'won'
+        ? mission.goal
+        : 'La columna se desarmó. Reagrupate y probá de nuevo.'
+      : headlines[phase][state.match.reason ?? 'base'](map.objective.name);
     const earned = starsFor(state);
     stars.setAttribute('aria-label', `${earned} de 3 estrellas`);
     stars.hidden = phase !== 'won';
     [...stars.children].forEach((star, i) => star.classList.toggle('is-earned', i < earned));
+    const lines = mission?.script
+      ? [['Se sumaron', s.produced], ['Vallas derribadas', s.destroyed]]
+      : [['Puntos tomados', s.captured], ['Producidas', s.produced], ['Edificios derribados', s.destroyed]];
     stats.replaceChildren(
       stat('Tiempo', formatClock(state.match.elapsed)),
       stat('Bajas rivales', String(s.kills)),
       stat('Tropas perdidas', String(s.losses)),
-      stat('Puntos tomados', String(s.captured)),
-      stat('Producidas', String(s.produced)),
-      stat('Edificios derribados', String(s.destroyed)),
+      ...lines.map(([label, value]) => stat(String(label), String(value))),
     );
     tip.textContent = phase === 'won' ? `${difficulties[state.match.difficulty].label} superado. ¿Subimos la vara?` : pickTip(tipsFor(ctx.faction, map.objective.name), state.match.elapsed);
     const daily = dailyLine(state);

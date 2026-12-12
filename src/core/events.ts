@@ -2,6 +2,7 @@ import type { Difficulty } from '../match/rules';
 import type { UpgradeId } from '../match/shop';
 import type { TroopKind } from '../units/troops';
 import type { OrderKind } from '../units/orders';
+import type { StoryLine } from '../story/missionScript';
 import type { EndPhase, MatchReason, Team } from './gameState';
 
 /** Bus de eventos tipado para cosas que pasan una vez (FX, banners), no para estado. */
@@ -43,6 +44,8 @@ export interface GameEvents {
   rematch: { difficulty: Difficulty };
   /** Pedido de abrir el modo historia; con capítulo, abre directo su charla previa. */
   storyRequested: { chapterId: string | null };
+  /** Una misión hace hablar a sus personajes (la burbuja de diálogo los muestra en orden). */
+  storyLines: { lines: StoryLine[] };
   /** Pedido de abrir la guía "Cómo jugar" (desde el menú o la pausa). */
   helpRequested: undefined;
   /** Se compró un nivel de mejora en la tienda. */

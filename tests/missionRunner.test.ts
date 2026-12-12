@@ -1,0 +1,136 @@
+import { describe, expect, it } from 'vitest';
+import { MissionRunner, type MissionWorld } from '../src/story/missionRunner';
+import type { MissionObjective, MissionScript, MissionStep } from '../src/story/missionScript';
+
+/** Mundo de mentira: cada prueba ajusta lo que necesita. */
+function fakeWorld(over: Partial<MissionWorld> = {}): MissionWorld {
+  return {
+    playerAlive: 5,
+    presence: () => ({ player: 0, enemy: 0 }),
+    tagAlive: () => 0,
+    tagSpawned: () => 0,
+    tagArrived: () => 0,
+    joined: () => 0,
+    ...over,
+  };
+}
+
+const step = (objective: MissionObjective, extra: Partial<MissionStep> = {}): MissionStep => ({ title: 'Paso', hint: 'Faltan {n}', objective, ...extra });
+
+const script = (steps: MissionStep[], extra: Partial<MissionScript> = {}): MissionScript => ({
+  level: 1,
+  player: [],
+  enemy: [],
+  steps,
+  ...extra,
+});
+
+const types = (outputs: { type: string }[]): string[] => outputs.map((o) => o.type);
+
+describe('MissionRunner', () => {
+  it('reach: pasa de paso al llegar y gana en el último', () => {
+    const runner = new MissionRunner(script([step({ kind: 'reach', at: { u: 0.5, v: 0.5 } }), step({ kind: 'reach', at: { point: 'Obelisco' } })]));
+    expect(types(runner.start())).toEqual(['stepStarted']);
+    expect(runner.step(1, fakeWorld())).toEqual([]);
+    const there = fakeWorld({ presence: () => ({ player: 1, enemy: 0 }) });
+    expect(types(runner.step(1, there))).toEqual(['stepDone', 'stepStarted']);
+    expect(types(runner.step(1, there))).toEqual(['stepDone', 'won']);
+    expect(runner.finished).toBe(true);
+  });
+
+  it('hold: suma sin rivales, se frena con rivales y se enfría vacío', () => {
+    const runner = new MissionRunner(script([step({ kind: 'hold', at: { u: 0.5, v: 0.5 }, seconds: 10 })]));
+    runner.start();
+    let presence = { player: 2, enemy: 0 };
+    const world = fakeWorld({ presence: () => presence });
+    runner.step(4, world);
+    expect(runner.snapshot(world)?.counter).toBe('6 s');
+    presence = { player: 2, enemy: 1 };
+    runner.step(4, world);
+    expect(runner.snapshot(world)?.progress).toBeCloseTo(0.4);
+    presence = { player: 0, enemy: 0 };
+    runner.step(4, world);
+    expect(runner.snapshot(world)?.progress).toBeCloseTo(0.2);
+    presence = { player: 1, enemy: 0 };
+    expect(types(runner.step(8, world))).toContain('won');
+  });
+
+  it('holdAll: cuenta solo si todos los lugares están tomados', () => {
+    const places = [{ u: 0.2, v: 0.2 }, { u: 0.8, v: 0.8 }];
+    const runner = new MissionRunner(script([step({ kind: 'holdAll', at: places, seconds: 5 })]));
+    runner.start();
+    let taken = 1;
+    const world = fakeWorld({ presence: (at) => ((at as { u: number }).u < 0.5 || taken === 2 ? { player: 1, enemy: 0 } : { player: 0, enemy: 0 }) });
+    runner.step(3, world);
+    expect(runner.snapshot(world)?.progress).toBe(0);
+    taken = 2;
+    expect(types(runner.step(5, world))).toContain('won');
+  });
+
+  it('destroy y defeat miden lo que falta', () => {
+    const runner = new MissionRunner(script([step({ kind: 'destroy', tag: 'vallas' }), step({ kind: 'defeat', count: 3 })]));
+    runner.start();
+    let alive = 4;
+    const world = fakeWorld({ tagAlive: () => alive, tagSpawned: () => 4 });
+    runner.step(1, world);
+    expect(runner.snapshot(world)?.counter).toBe('4');
+    alive = 0;
+    expect(types(runner.step(1, world))).toEqual(['stepDone', 'stepStarted']);
+    runner.addKill();
+    runner.addKill();
+    expect(runner.step(1, world)).toEqual([]);
+    runner.addKill();
+    expect(types(runner.step(1, world))).toContain('won');
+  });
+
+  it('escort: gana con la parte pedida y pierde si ya no alcanza', () => {
+    const objective: MissionObjective = { kind: 'escort', tag: 'caceroleros', at: { point: 'Obelisco' }, share: 0.5 };
+    let alive = 6;
+    let arrived = 0;
+    const world = fakeWorld({ tagSpawned: () => 6, tagAlive: () => alive, tagArrived: () => arrived });
+    const winner = new MissionRunner(script([step(objective)]));
+    winner.start();
+    winner.step(1, world);
+    expect(winner.snapshot(world)?.counter).toBe('3');
+    arrived = 3;
+    alive = 1;
+    expect(types(winner.step(1, world))).toContain('won');
+
+    const loser = new MissionRunner(script([step(objective)]));
+    loser.start();
+    arrived = 1;
+    alive = 1;
+    expect(loser.step(1, world)).toEqual([{ type: 'lost', reason: 'escort' }]);
+  });
+
+  it('recruit, survive y oleadas en su segundo', () => {
+    let joined = 0;
+    const world = fakeWorld({ joined: () => joined });
+    const runner = new MissionRunner(
+      script([
+        step({ kind: 'recruit', count: 2 }),
+        step({ kind: 'survive', seconds: 10 }, { waves: [{ after: 2, event: {} }, { after: 6, event: {} }] }),
+      ]),
+    );
+    runner.start();
+    joined = 2;
+    expect(types(runner.step(1, world))).toEqual(['stepDone', 'stepStarted']);
+    expect(runner.step(1, world)).toEqual([]);
+    expect(runner.step(1.5, world)).toEqual([{ type: 'wave', index: 1, wave: 0 }]);
+    expect(types(runner.step(4, world))).toEqual(['wave']);
+    expect(types(runner.step(4, world))).toEqual(['stepDone', 'won']);
+  });
+
+  it('pierde si la columna se desarma o se acaba el tiempo', () => {
+    const wiped = new MissionRunner(script([step({ kind: 'defeat', count: 1 })]));
+    wiped.start();
+    expect(wiped.step(0.2, fakeWorld({ playerAlive: 0 }))).toEqual([]);
+    expect(wiped.step(1, fakeWorld({ playerAlive: 0 }))).toEqual([{ type: 'lost', reason: 'wiped' }]);
+
+    const late = new MissionRunner(script([step({ kind: 'defeat', count: 1 })], { timeLimit: 5 }));
+    late.start();
+    expect(late.snapshot(fakeWorld())?.timeLeft).toBe(5);
+    expect(late.step(6, fakeWorld())).toEqual([{ type: 'lost', reason: 'time' }]);
+    expect(late.step(1, fakeWorld())).toEqual([]);
+  });
+});
