@@ -13,3 +13,5 @@ export const donCosecha = { speaker: 'Don Cosecha', icon: '🚜' };
 export const patronaSilo = { speaker: 'La Patrona del Silo', icon: '🌾' };
 export const ministroRetencion = { speaker: 'El Ministro de la Retención', icon: '📉' };
 export const desempatador = { speaker: 'El Desempatador', icon: '🔔' };
+export const vendedora = { speaker: 'La Vendedora de Choripán', icon: '🌭' };
+export const diputadoDormilon = { speaker: 'El Diputado Dormilón', icon: '😴' };

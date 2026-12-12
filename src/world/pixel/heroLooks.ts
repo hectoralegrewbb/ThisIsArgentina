@@ -16,13 +16,15 @@ export type HeroId =
   | 'comisario'
   | 'patrona'
   | 'remarcador'
-  | 'ministro';
+  | 'ministro'
+  | 'vendedora'
+  | 'dormilon';
 
 /** Detalles que se dibujan encima del cuerpo. */
-export type HeroExtra = 'curls' | 'mustache' | 'bun' | 'apron' | 'rollers' | 'strawHat' | 'kepi' | 'visor' | 'tie' | 'glasses' | 'freckles' | 'tags' | 'poncho';
+export type HeroExtra = 'curls' | 'mustache' | 'bun' | 'apron' | 'rollers' | 'strawHat' | 'kepi' | 'visor' | 'tie' | 'glasses' | 'freckles' | 'tags' | 'poncho' | 'bandana' | 'nightcap';
 
 /** Lo que llevan en la mano y no tiene ninguna tropa del modo libre. */
-export type HeroItem = 'ladle' | 'cacerola' | 'labelGun' | 'mate';
+export type HeroItem = 'ladle' | 'cacerola' | 'labelGun' | 'mate' | 'chori' | 'pillow';
 
 export interface HeroLook {
   /** Facción a la que pertenece: pone los colores y se lee en su ficha. */
@@ -52,6 +54,8 @@ export const heroLooks: Record<HeroId, HeroLook> = {
   patrona: { faction: 'liberales', headgear: 'hair', hair: 0x7a5534, pants: 0x5b4a3c, prop: 'fist', body: 3, extras: ['strawHat', 'poncho'], item: 'mate', role: 'manda desde el silo' },
   remarcador: { faction: 'liberales', headgear: 'hair', hair: 0x3b2a20, pants: 0x262b3a, prop: 'fist', body: 6, extras: ['visor', 'tags'], item: 'labelGun', role: 'la pistola de etiquetas' },
   ministro: { faction: 'k', headgear: 'hair', hair: 0x9a958c, pants: 0x2e3340, prop: 'briefcase', body: 2, shirt: 0x4a4f5c, extras: ['tie', 'glasses'], role: 'retiene lo que puede' },
+  vendedora: { faction: 'peronismo', headgear: 'hair', hair: 0x3a2418, pants: 0x4a3a2c, prop: 'fist', body: 5, extras: ['bandana', 'apron'], item: 'chori', role: 'la parrilla de la plaza' },
+  dormilon: { faction: 'derecha', headgear: 'hair', hair: 0x6b6158, pants: 0x262b3a, prop: 'fist', body: 2, shirt: 0x3a3f52, extras: ['nightcap', 'tie'], item: 'pillow', role: 'duerme en su banca' },
 };
 
 export const heroIds = Object.keys(heroLooks) as HeroId[];

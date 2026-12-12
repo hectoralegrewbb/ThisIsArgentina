@@ -40,6 +40,7 @@ import type { Director } from './director';
 import { MissionCures } from './missionCures';
 import { MissionHazards } from './missionHazards';
 import { MissionRecruits } from './missionRecruits';
+import { MissionRubble } from './missionRubble';
 import type { PlacementWorld } from './placement';
 
 export interface MissionDirectorDeps {
@@ -95,6 +96,7 @@ export class MissionDirector implements Director {
   private readonly abilities: AbilityRuntime;
   private readonly hazards: MissionHazards;
   private readonly cures: MissionCures;
+  private readonly rubble: MissionRubble;
   /** Tropa propia en el mapa (para que el hospital devuelva a la que cae) y las que esperan volver. */
   private readonly roster = new Map<string, Pick<MissionSquad, 'troops' | 'unit' | 'gear'>>();
   private readonly fallen: Array<Pick<MissionSquad, 'troops' | 'unit' | 'gear'>> = [];
@@ -160,7 +162,8 @@ export class MissionDirector implements Director {
       fallen: () => this.fallen.length,
       revive: (at) => this.revive(at),
     });
-    script.hazards?.forEach((hazard) => this.addHazard(hazard));
+    this.rubble = new MissionRubble({ scene, army, nav: layout.nav, fx, reducedMotion, resolve: (at) => this.anchor(at), feel: (kind) => deps.actions.feel(kind) });
+    script.hazards?.forEach((hazard) => this.addHazard(hazard, false));
     script.structures?.forEach((structure) => this.placeStructure(structure));
     script.player.forEach((squad) => this.placeSquad('player', squad, false));
     script.enemy.forEach((squad) => this.placeSquad('enemy', squad, false));
@@ -176,6 +179,7 @@ export class MissionDirector implements Director {
     this.clearMarkers();
     this.hazards.destroy();
     this.cures.destroy();
+    this.rubble.destroy();
     this.recruits.destroy();
     this.finale?.();
     this.finale = null;
@@ -193,6 +197,7 @@ export class MissionDirector implements Director {
     this.elapsed += dt;
     this.hazards.update(dt);
     this.cures.update(dt);
+    this.rubble.update(dt);
     if (this.finale) return;
     this.recruits.update();
     this.handle(this.runner.step(dt, this.world()));
@@ -253,6 +258,7 @@ export class MissionDirector implements Director {
     this.markers.forEach((marker) => marker.relayout());
     this.hazards.relayout();
     this.cures.relayout();
+    this.rubble.relayout();
     this.recruits.relayout();
   }
 
@@ -290,8 +296,9 @@ export class MissionDirector implements Director {
     if (event.clear?.length) {
       this.hazards.clear(event.clear);
       this.cures.clear(event.clear);
+      this.rubble.clear(event.clear);
     }
-    event.hazards?.forEach((hazard) => this.addHazard(hazard));
+    event.hazards?.forEach((hazard) => this.addHazard(hazard, true));
     event.structures?.forEach((structure) => this.placeStructure(structure));
     // Si el guion ya avisa con su propio cartel, no se pisa con el aviso genérico.
     event.squads?.forEach((squad) => this.placeSquad(squad.team, squad, true, !event.alert));
@@ -464,8 +471,10 @@ export class MissionDirector implements Director {
     return ids;
   }
 
-  private addHazard(hazard: MissionHazard): void {
+  /** `live`: llega durante la misión (un montón de escombro cae como pedrada en vez de estar). */
+  private addHazard(hazard: MissionHazard, live: boolean): void {
     if (hazard.kind === 'cure') this.cures.add(hazard);
+    else if (hazard.kind === 'rubble') this.rubble.add(hazard, live);
     else this.hazards.add(hazard);
   }
 

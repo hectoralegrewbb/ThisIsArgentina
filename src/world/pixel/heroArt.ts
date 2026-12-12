@@ -97,6 +97,17 @@ function drawExtra(pc: PixelCanvas, extra: HeroExtra, hair: number, palette: Uni
     case 'poncho':
       pc.rect(8 - w, y + 12, 8 + w * 2, 2, 0xc8564a).rect(8 - w, y + 13, 8 + w * 2, 1, 0xf4f1ea);
       break;
+    case 'bandana':
+      // Pañuelo atado en la cabeza, con la puntita que cuelga atrás.
+      pc.rect(8, y + 4, 8, 2, palette.accent).set(7, y + 6, palette.accent).set(7, y + 7, shade(palette.accent, -0.25));
+      pc.set(10, y + 4, 0xffffff).set(13, y + 5, 0xffffff);
+      break;
+    case 'nightcap':
+      // Gorro de dormir a rayas que cae de costado, con pompón.
+      pc.rect(9, y + 2, 6, 3, 0x9fd4ff).rect(10, y + 2, 1, 3, 0xffffff).rect(13, y + 2, 1, 3, 0xffffff);
+      pc.rect(10, y + 1, 4, 1, 0x9fd4ff).rect(14, y + 1, 3, 1, 0x9fd4ff).rect(16, y + 2, 2, 1, 0x9fd4ff).set(18, y + 3, 0x9fd4ff);
+      pc.rect(18, y + 4, 2, 2, 0xffffff);
+      break;
     default:
       break;
   }
@@ -128,6 +139,14 @@ function drawItem(pc: PixelCanvas, item: HeroItem, pose: Pose, spot: Spot): void
       break;
     case 'mate':
       pc.rect(h.x, h.y, 2, 3, 0x6b8f3a).rect(h.x, h.y, 2, 1, 0x8fb35a).set(h.x + 1, h.y - 2, steel).set(h.x + 1, h.y - 1, steel);
+      break;
+    case 'chori':
+      // Choripán en la pinza: pan dorado y el chorizo que asoma.
+      pc.rect(h.x, h.y - 1, 5, 2, 0xe0a85a).rect(h.x + 1, h.y - 2, 4, 1, 0x9a3a2a).set(h.x + 5, h.y - 2, 0x9a3a2a);
+      if (striking) pc.set(h.x + 2, h.y - 4, 0xf4f1ea).set(h.x + 4, h.y - 5, 0xf4f1ea);
+      break;
+    case 'pillow':
+      pc.rect(h.x - 1, h.y - 1, 5, 3, cream).rect(h.x - 1, h.y + 1, 5, 1, shade(cream, -0.15)).set(h.x + 3, h.y - 1, 0x9fd4ff);
       break;
     default:
       break;

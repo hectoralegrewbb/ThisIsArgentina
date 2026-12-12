@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { RelicKind } from '../match/relics';
 import { relicArt } from '../world/pixel/relicArt';
+import { rubbleArt } from '../world/pixel/rubbleArt';
 import { snackArt } from '../world/pixel/snackArt';
 import { factions } from '../factions';
 import { hexToNumber, type FactionDef } from '../factions/types';
@@ -71,6 +72,7 @@ export class BootScene extends Phaser.Scene {
     registerCanvas(this, textureKeys.ringLarge, drawSelectionRing(36));
     Object.entries({ ...weaponTextures, ...statusIcons }).forEach(([key, draw]) => registerCanvas(this, key, draw()));
     Object.entries(snackArt).forEach(([kind, draw]) => registerCanvas(this, textureKeys.snack(kind), draw()));
+    Object.entries(rubbleArt).forEach(([kind, draw]) => registerCanvas(this, textureKeys.rubble(kind), draw()));
     Object.entries(relicArt).forEach(([kind, draw]) => registerCanvas(this, textureKeys.relic(kind as RelicKind), draw()));
   }
 

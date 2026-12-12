@@ -105,13 +105,16 @@ export interface MissionRecruit {
  * - heal: olla popular: cura de a poco a la tropa propia de alrededor (`perSecond`, fracción de la vida).
  * - mud: barro del camino de tierra: frena a todos, de los dos bandos, salvo a los tractores.
  * - cure: curas con cosas nuestras (hospital público, kiosco, milanesa, choripán; ver `cureField.ts`).
+ * - rubble: adoquines levantados (capítulo 4): frenan y cubren a los de los dos bandos; si llega en
+ *   un evento, cae como pedrada (ver `rubbleField.ts`).
  */
 export type MissionHazard =
   | { kind: 'gas'; at: MissionAnchor; radius: number; on?: number; off?: number; tag?: string }
   | { kind: 'cover'; at: MissionAnchor; tag?: string }
   | { kind: 'heal'; at: MissionAnchor; radius: number; perSecond: number; tag?: string }
   | { kind: 'mud'; at: MissionAnchor; radius: number; tag?: string }
-  | { kind: 'cure'; cure: CureKind; at: MissionAnchor; tag?: string };
+  | { kind: 'cure'; cure: CureKind; at: MissionAnchor; tag?: string }
+  | { kind: 'rubble'; at: MissionAnchor; radius: number; tag?: string };
 
 /** Estructura fija del guion (vallado, puesto, camión): no dispara y corta el paso. */
 export interface MissionStructure {
