@@ -37,7 +37,7 @@ export function registerUnitAnims(scene: Phaser.Scene, textureKey: string): void
 }
 
 export const textureKeys = {
-  unit: (factionId: string, role: string): string => `unit:${factionId}:${role}`,
+  unit: (factionId: string, role: string, variant = 0): string => `unit:${factionId}:${role}:${variant}`,
   base: (factionId: string): string => `base:${factionId}`,
   outpost: (factionId: string): string => `outpost:${factionId}`,
   barricade: 'barricade',
