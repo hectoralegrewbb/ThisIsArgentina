@@ -96,6 +96,8 @@ export interface MapDef {
   blocks: CityBlock[];
   /** Interior: la cobertura son cordones en vez de cercos de ligustro. */
   indoor?: boolean;
+  /** Cuánto se agrandó desde el diseño original de 24×24 (bases y lotes quedan en su lugar proporcional). */
+  scale?: number;
   /** Mapa bonus: se abre al ganar una partida. */
   bonus?: boolean;
   /** Semilla para variación visual del suelo. */

@@ -26,6 +26,16 @@ describe('mapas', () => {
     expect(getMap('noExiste').id).toBe('plazaDeMayo');
   });
 
+  it('se juegan un 20% más grandes que su diseño de 24×24', () => {
+    for (const map of allMaps) expect([map.id, map.cols, map.rows]).toEqual([map.id, 29, 29]);
+  });
+
+  it('las bases quedan en su lugar proporcional y en espejo', () => {
+    const layout = buildLayout(allMaps[0]);
+    expect(layout.bases.player).toEqual({ col: 4, row: 22, w: 2, d: 2 });
+    expect(layout.bases.enemy).toEqual({ col: 22, row: 4, w: 2, d: 2 });
+  });
+
   describe.each(allMaps.map((map) => [map.id, map] as const))('%s', (_id, map) => {
     const layout = buildLayout(map);
     const walk = reachable(layout.nav, layout.rally.player);

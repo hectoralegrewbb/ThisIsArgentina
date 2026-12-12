@@ -4,15 +4,19 @@ import { cordoba } from './cordoba';
 import { monumentoBandera } from './monumentoBandera';
 import { nueveDeJulio } from './nueveDeJulio';
 import { plazaDeMayo } from './plazaDeMayo';
+import { enlargeMap } from './enlarge';
 import type { MapDef } from './types';
 
-/** Todos los mapas en el orden del selector (el bonus va último). */
-export const allMaps: MapDef[] = [plazaDeMayo, nueveDeJulio, casaRosadaAdentro, monumentoBandera, cordoba, bancoCentral];
+/**
+ * Todos los mapas en el orden del selector (el bonus va último). Se escriben en 24×24 y se juegan
+ * un 20% más grandes, con lugar para los recolectables.
+ */
+export const allMaps: MapDef[] = [plazaDeMayo, nueveDeJulio, casaRosadaAdentro, monumentoBandera, cordoba, bancoCentral].map((map) => enlargeMap(map));
 
-export const defaultMapId = plazaDeMayo.id;
+export const defaultMapId = allMaps[0].id;
 
 /** Mapa por id; si no existe (por ejemplo, un id viejo guardado) vuelve a Plaza de Mayo. */
 /** Nombre del objetivo con mayúscula, para abrir una frase ("La Casa Rosada"). */
 export const objectiveTitle = (map: MapDef): string => map.objective.name.charAt(0).toUpperCase() + map.objective.name.slice(1);
 
-export const getMap = (id: string | null | undefined): MapDef => allMaps.find((map) => map.id === id) ?? plazaDeMayo;
+export const getMap = (id: string | null | undefined): MapDef => allMaps.find((map) => map.id === id) ?? allMaps[0];

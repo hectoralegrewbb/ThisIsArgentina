@@ -24,13 +24,21 @@ export interface MapLayout {
   buildSlots: Record<Team, Footprint[]>;
 }
 
+/** Lugar proporcional de una casilla pensada para el mapa original (antes de agrandarlo). */
+const designed = (map: MapDef) => {
+  const scale = map.scale ?? 1;
+  const side = Math.round(map.rows / scale);
+  return (col: number, fromBottom: number): { col: number; row: number } => ({
+    col: Math.round(col * scale),
+    row: Math.round((side - fromBottom) * scale),
+  });
+};
+
 /** Lotes del jugador; los del rival quedan en espejo sobre la diagonal como las bases. */
-const playerBuildSlots = (map: MapDef): Footprint[] =>
-  [
-    { col: 1, row: map.rows - 5 },
-    { col: 4, row: map.rows - 3 },
-    { col: 1, row: map.rows - 8 },
-  ].map((cell) => ({ ...cell, w: 1, d: 1 }));
+const playerBuildSlots = (map: MapDef): Footprint[] => {
+  const cell = designed(map);
+  return [cell(1, 5), cell(4, 3), cell(1, 8)].map((spot) => ({ ...spot, w: 1, d: 1 }));
+};
 
 /** Props que frenan el paso; bancos, faroles, mástiles y demás se atraviesan. */
 export const solidProps = new Set<PropKind>(['tree', 'monument', 'piramide', 'statue', 'palm', 'fountain', 'bus', 'taxi', 'column', 'desk', 'kiosk']);
@@ -47,8 +55,8 @@ const groundBlocked = (map: MapDef): GridPoint[] => {
 
 /** Base de 2×2 que termina en (col,row); el rival queda en espejo sobre la diagonal. */
 export function baseFootprint(team: Team, map: MapDef): Footprint {
-  const player = { col: 3, row: map.rows - 6, w: 2, d: 2 };
-  return team === 'player' ? player : { col: map.cols - 6, row: 3, w: 2, d: 2 };
+  const player = { ...designed(map)(3, 6), w: 2, d: 2 };
+  return team === 'player' ? player : { col: player.row, row: player.col, w: 2, d: 2 };
 }
 
 export const footprintCells = (f: Footprint): GridPoint[] => {
