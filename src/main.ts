@@ -14,6 +14,7 @@ import './ui/styles/story.css';
 import './ui/styles/howTo.css';
 import './ui/styles/hudGrid.css';
 import './ui/styles/followFrame.css';
+import './ui/styles/turnEdges.css';
 import './ui/styles/unitSheet.css';
 import './ui/styles/touchControls.css';
 import Phaser from 'phaser';

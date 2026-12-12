@@ -19,6 +19,7 @@ import { createSelectionPanel } from './selectionPanel';
 import { createShopPanel } from './shopPanel';
 import { createStoryBubble } from './storyBubble';
 import { createTooltip } from './tooltip';
+import { createTurnEdges } from './turnEdges';
 
 /**
  * Monta el HUD en DOM sobre el canvas. El layout lo decide CSS con data-bp (ancho) y
@@ -39,6 +40,7 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
     createGoalTracker(ctx),
     createMinimap(ctx),
     createFollowFrame(ctx),
+    createTurnEdges(ctx),
     createSelectionPanel(ctx),
     createCommandCard(ctx),
     createActionPad(ctx),

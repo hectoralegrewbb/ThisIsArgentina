@@ -11,7 +11,7 @@ const touchHelp: Array<[string, string]> = [
   ['Joystick o dos dedos', 'mueven la cámara; pellizcar hace zoom'],
   ['Botón Zz del minimapa', 'elige las tropas que llevan rato quietas'],
   ['Recuadro', 'mandar tropas lejos abre un recuadro que las sigue; tocarlo cambia de vista'],
-  ['Girar', 'las flechas al pie del minimapa giran el mundo a cada lado'],
+  ['Girar', 'las pestañas de los costados (o Z y X) giran el mundo'],
 ];
 
 const pointerHelp: Array<[string, string]> = [

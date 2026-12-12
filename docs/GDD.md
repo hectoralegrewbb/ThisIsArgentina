@@ -75,8 +75,8 @@ Pedido de Hector, 12 de diciembre de 2026. Cuatro frentes:
 
 **Diseño:**
 
-- Cuatro orientaciones, de a 90°. Botones ⟲ y ⟳ junto al minimapa, teclas `Z` y `X`, y en móvil el mismo botón.
-- **Efecto:** la cámara gira unos 20° con un leve alejamiento y un destello del color de la facción; a mitad de camino el mundo cambia de orientación y la cámara termina de asentarse con un rebote corto. Suena un barrido y vibra una vez. Con movimiento reducido es un fundido corto.
+- Cuatro orientaciones, de a 90°. Una pestaña grande ⟲ / ⟳ pegada a cada lateral de la pantalla, a media altura (a mano del pulgar y visible aunque el panel esté oculto), y teclas `Z` y `X`.
+- **Efecto gelatina:** la cámara toma impulso hacia atrás y gira unos 20° mientras la pantalla se aplasta hacia el lado del giro; un destello del color de la facción tapa el cambio y el mundo vuelve con un rebote elástico que se pasa, vuelve y tiembla hasta quedar quieto. La pestaña tocada también se aplasta y rebota. Suena un barrido y vibra una vez. Con movimiento reducido es un fundido corto.
 - La simulación no cambia: solo cambia cómo se dibuja. Unidades, edificios, efectos, selección, órdenes y el minimapa giran juntos, y la cámara queda mirando el mismo punto del mapa.
 - Los edificios de las manzanas y los monumentos se ven desde el otro lado (espejados) en las orientaciones de 90° y 270°, igual que en los isométricos clásicos.
 
