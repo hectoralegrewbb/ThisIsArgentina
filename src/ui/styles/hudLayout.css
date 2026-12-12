@@ -1,0 +1,159 @@
+/* Layouts por breakpoint (md, lg, xl) y ajustes por tipo de input. */
+
+/* ---------- md (768–1023) ---------- */
+body[data-bp='md'] .hud {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr auto auto auto;
+  grid-template-areas:
+    'top top top'
+    '. . minimap'
+    '. . .'
+    '. collapse .'
+    'joy unit actions'
+    'joy unit abilities';
+}
+
+body[data-bp='md'] .hud__unit {
+  align-self: end;
+  justify-self: center;
+  width: min(100%, 440px);
+}
+
+body[data-bp='md'] .minimap {
+  width: 168px;
+}
+
+/* ---------- lg / xl (1024+): dock inferior ---------- */
+body[data-bp='lg'] .hud,
+body[data-bp='xl'] .hud {
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto 1fr auto auto;
+  grid-template-areas:
+    'top top top top'
+    'joy . . .'
+    'collapse collapse collapse collapse'
+    'minimap unit actions abilities';
+  align-items: end;
+}
+
+body[data-bp='lg'] .hud__dock,
+body[data-bp='xl'] .hud__dock {
+  display: block;
+}
+
+.hud__dock {
+  display: none;
+  grid-row: 4;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  margin: -8px;
+  pointer-events: none;
+}
+
+body[data-bp='lg'] .resourceBar,
+body[data-bp='xl'] .resourceBar {
+  justify-self: center;
+  width: min(100%, 720px);
+}
+
+body[data-bp='lg'] .minimap,
+body[data-bp='xl'] .minimap {
+  width: 196px;
+  box-shadow: none;
+}
+
+body[data-bp='xl'] .minimap {
+  width: 232px;
+}
+
+body[data-bp='lg'] .unitPanel,
+body[data-bp='xl'] .unitPanel {
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: none;
+  min-height: 100px;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+}
+
+body[data-bp='lg'] .hud__actions,
+body[data-bp='xl'] .hud__actions {
+  flex-direction: column;
+  align-self: center;
+}
+
+body[data-bp='lg'] .action,
+body[data-bp='xl'] .action {
+  box-shadow: none;
+}
+
+body[data-bp='lg'] .ability,
+body[data-bp='xl'] .ability {
+  width: 84px;
+  height: 84px;
+  box-shadow: none;
+}
+
+body[data-bp='xl'] .ability {
+  width: 92px;
+  height: 92px;
+}
+
+body[data-bp='lg'] .ability__name,
+body[data-bp='xl'] .ability__name {
+  font-size: 0.72rem;
+}
+
+body[data-bp='lg'] .abilityBar__track,
+body[data-bp='xl'] .abilityBar__track {
+  overflow: visible;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+body[data-input='pointer'] .action__key,
+body[data-input='pointer'] .ability__key {
+  display: inline-block;
+}
+
+body[data-input='pointer'] .ability__key {
+  position: absolute;
+  bottom: 4px;
+  left: 4px;
+  z-index: 1;
+}
+
+body[data-input='pointer'] .ability__name {
+  margin-bottom: 8px;
+}
+
+body[data-input='pointer'][data-bp='lg'] .hud__collapse,
+body[data-input='pointer'][data-bp='xl'] .hud__collapse {
+  display: none;
+}
+
+body[data-bp='lg'] .hud[data-collapsed='true'] .minimap,
+body[data-bp='xl'] .hud[data-collapsed='true'] .minimap {
+  transform: translateY(20px) scale(0.9);
+}
+
+body[data-input='pointer'] .action:hover,
+body[data-input='pointer'] .ability:hover {
+  filter: brightness(1.12);
+  transform: translateY(-2px);
+}
+
+/* pantallas muy bajas (móvil apaisado): panel compacto */
+@media (max-height: 520px) {
+  .unitPanel {
+    max-height: 96px;
+  }
+  .unitPanel__hint,
+  .stats {
+    display: none;
+  }
+  .minimap {
+    width: 96px;
+  }
+}
+
