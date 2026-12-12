@@ -150,6 +150,15 @@ describe('IA rival', () => {
     expect(ai.think(world({ time: profile.firstWaveAt + 1, units: idle(profile.waveSize), points: [] })).some((c) => c.type === 'order' && c.reason === 'wave')).toBe(false);
   });
 
+  it('fácil da 15% más de aire para arrancar', () => {
+    const easy = difficulties.easy;
+    expect(easy.incomeScale).toBeLessThanOrEqual(0.75 * 0.86);
+    expect(easy.thinkEvery).toBeGreaterThanOrEqual(2 / 0.86);
+    expect(easy.firstWaveAt).toBeGreaterThanOrEqual(150 / 0.86);
+    expect(easy.waveEvery).toBeGreaterThanOrEqual(80 / 0.86);
+    expect(easy.buildAfter).toBeGreaterThanOrEqual(240 / 0.86);
+  });
+
   it('va a la Casa Rosada si el jugador la tiene', () => {
     const ai = new EnemyAi(difficulties.easy);
     const commands = ai.think(world({ units: idle(2), objectiveHolder: 'player', points: [] }));
