@@ -49,7 +49,7 @@ export function createPauseMenu(ctx: HudContext): HudComponent {
 
   const resume = option('play', 'Continuar', 'resume', () => ctx.actions.togglePause(false));
   const restart = option('returnBase', 'Reiniciar partida', 'restart', () => ctx.actions.rematch(ctx.store.getState().match.difficulty));
-  const setup = option('flag', 'Elegir facción', 'setup', () => ctx.actions.openSetup());
+  const setup = option('flag', 'Menú principal', 'setup', () => ctx.actions.openSetup());
   const guide = option('check', 'Cómo jugar', 'guide', () => ctx.actions.openHelp());
   const vibration = option('vibrate', 'Vibración', 'vibration', () => ctx.actions.setHapticsEnabled(!ctx.store.getState().preferences.haptics));
 

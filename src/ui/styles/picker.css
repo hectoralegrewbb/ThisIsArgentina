@@ -1,4 +1,4 @@
-/* Pantalla de elección de facción, rival y dificultad. Va después de match.css. */
+/* Inicio por pasos: tarjeta, bando, líder, mapa y rival. Va después de match.css; la portada y el paso a paso en pickerSteps.css. */
 
 .picker {
   --pickColor: var(--faction);
@@ -325,40 +325,92 @@
   filter: saturate(0.4);
 }
 
-.picker__map {
+/* ---------- Mapas como tarjetas con miniatura ---------- */
+.picker__maps {
   display: grid;
-  grid-template-columns: 96px 1fr;
-  gap: 10px;
-  align-items: center;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.picker__mapArt {
+.picker__mapCard {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  min-height: 96px;
+  padding: 8px 6px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  background: #232a4b;
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight);
+  cursor: pointer;
+  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+}
+
+.picker__mapCard[aria-checked='true'] {
+  background: color-mix(in srgb, var(--pickColor) 45%, #232a4b);
+  box-shadow: var(--pixelFrame), inset 0 0 0 var(--px) var(--sol);
+  transform: translateY(calc(var(--px) * -1));
+}
+
+.picker__mapThumb {
   display: block;
-  width: 96px;
+  width: min(100%, 108px);
 }
 
-.picker__mapArt svg {
+.picker__mapThumb svg {
   display: block;
   width: 100%;
   height: auto;
   filter: drop-shadow(0 var(--px) 0 rgba(0, 0, 0, 0.45));
 }
 
-.picker__mapArt.is-swapped {
-  animation: swapIn 280ms var(--easeOut);
+.picker__mapCard[aria-checked='true'] .picker__mapThumb {
+  animation: tabBounce 700ms steps(3) infinite alternate;
+}
+
+.picker__mapName {
+  font-size: var(--textXs);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.picker__mapLock {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: none;
+  font-size: 14px;
+}
+
+.picker__mapCard.is-locked {
+  color: var(--textDim);
+  background: #1a1f38;
+  filter: saturate(0.3) brightness(0.85);
+}
+
+.picker__mapCard.is-locked .picker__mapLock {
+  display: block;
 }
 
 .picker__mapBlurb {
   margin: 0;
   color: var(--textDim);
   font-size: var(--textSm);
+  text-align: center;
 }
 
-.picker__play {
-  /* En pantallas bajas queda siempre a mano mientras se recorre la tarjeta. */
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
+.picker__mapBlurb.is-swapped,
+.picker__quote.is-swapped {
+  animation: swapIn 280ms var(--easeOut);
+}
+
+.picker__play,
+.picker__next {
+  position: relative;
   overflow: hidden;
   min-height: 56px;
   border: 0;
@@ -375,6 +427,13 @@
 
 .picker__tab:active,
 .picker__chip:active,
+.picker__mapCard:active,
+.picker__next:active,
+.picker__next.is-pressed,
+.picker__start:active,
+.picker__start.is-pressed,
+.picker__again:active,
+.picker__back:active,
 .picker__leader:active,
 .picker__play:active,
 .picker__play.is-pressed {
@@ -383,6 +442,11 @@
 
 .picker__tab:focus-visible,
 .picker__chip:focus-visible,
+.picker__mapCard:focus-visible,
+.picker__next:focus-visible,
+.picker__start:focus-visible,
+.picker__again:focus-visible,
+.picker__back:focus-visible,
 .picker__leader:focus-visible,
 .picker__play:focus-visible {
   outline: var(--px) solid var(--sol);
@@ -391,6 +455,11 @@
 
 body[data-input='pointer'] .picker__tab:hover,
 body[data-input='pointer'] .picker__chip:hover,
+body[data-input='pointer'] .picker__mapCard:hover,
+body[data-input='pointer'] .picker__next:hover,
+body[data-input='pointer'] .picker__start:hover,
+body[data-input='pointer'] .picker__again:hover,
+body[data-input='pointer'] .picker__back:hover,
 body[data-input='pointer'] .picker__leader:hover,
 body[data-input='pointer'] .picker__play:hover {
   filter: brightness(1.15);
@@ -412,6 +481,10 @@ body[data-input='pointer'] .picker__play:hover {
   .picker__tab {
     font-size: var(--textXs);
   }
+
+  .picker__maps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @keyframes tabBounce {
@@ -425,6 +498,7 @@ body[data-input='pointer'] .picker__play:hover {
   .picker__detail.is-swapped,
   .picker__mapArt.is-swapped,
   .picker__leader[aria-checked='true'] .picker__leaderIcon,
+  .picker__mapCard[aria-checked='true'] .picker__mapThumb,
   .picker__tab[aria-checked='true'] .picker__tabArt {
     animation: none;
     transition: none;

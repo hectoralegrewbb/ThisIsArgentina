@@ -19,7 +19,7 @@ const tipsFor = ({ units, abilities }: HudContext['faction'], objective: string)
   `Mezclá tropas: ${units.ranged.name} pega desde atrás de ${units.melee.name}.`,
   `Si el rival se planta en ${objective}, meté una tropa al lado: con los dos se frena la cuenta.`,
   `Con 2 puntos y 500 de Influencia desbloqueás ${abilities[0].name}.`,
-  'Cada facción juega distinto: probá otra desde "Cambiar facción".',
+  'Cada facción juega distinto: probá otra desde el menú.',
 ];
 
 const pickTip = (tips: string[], elapsed: number): string => tips[Math.floor(elapsed) % tips.length];
@@ -59,7 +59,7 @@ export function createEndScreen(ctx: HudContext): HudComponent {
   const outro = h('div', { class: 'endScreen__story', hidden: true });
   const rematch = h('button', { class: 'endScreen__rematch', type: 'button', 'data-key': 'Enter' }, [h('span', { text: 'Revancha' })]);
   attachRipple(rematch);
-  const change = h('button', { class: 'endScreen__change', type: 'button', text: 'Cambiar facción' });
+  const change = h('button', { class: 'endScreen__change', type: 'button', text: 'Menú principal' });
   attachRipple(change);
   change.addEventListener('click', () => ctx.actions.openSetup());
   const chips = difficultyOrder.map((option) => {
@@ -141,7 +141,6 @@ export function createEndScreen(ctx: HudContext): HudComponent {
     difficultyRow.hidden = Boolean(mission);
     const storyWon = chapter && nextChapter(chapter.id) ? 'Seguir la historia' : 'Ver capítulos';
     rematch.firstElementChild!.textContent = mission ? (phase === 'won' ? storyWon : 'Reintentar') : phase === 'won' ? 'Jugar otra' : 'Revancha';
-    change.textContent = mission ? 'Menú principal' : 'Cambiar facción';
     el.hidden = false;
     requestAnimationFrame(() => {
       el.classList.add('is-open');

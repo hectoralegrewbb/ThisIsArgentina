@@ -1,9 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** La partida arranca en la pantalla de facciones: Jugar con lo que viene elegido. */
+/** La partida arranca en la portada: Jugar y los tres pasos con lo que viene elegido. */
 async function play(page: Page): Promise<void> {
   const picker = page.locator('.picker');
   await expect(picker).toBeVisible();
+  await picker.locator('.picker__start').click();
+  await picker.locator('.picker__next').click();
+  await picker.locator('.picker__next').click();
   await picker.locator('.picker__play').click();
   await expect(picker).toBeHidden();
 }
@@ -357,46 +360,85 @@ test.describe('HUD responsive', () => {
     expect(errors).toEqual([]);
   });
 
-  test('elige facción y rival, y arranca con ellos', async ({ page }, testInfo) => {
+  test('inicio por pasos: bando, líder, mapa y rival, y repetir la última', async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');
     await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
     const picker = page.locator('.picker');
     await expect(picker).toBeVisible();
+    const audit = () =>
+      page.evaluate(() =>
+        Array.from(document.querySelectorAll<HTMLElement>('.picker button'))
+          .filter((el) => el.offsetParent !== null)
+          .map((el) => ({ label: el.textContent?.trim() ?? '', rect: el.getBoundingClientRect() }))
+          .filter(({ rect }) => rect.width < 44 || rect.height < 44 || rect.left < -1 || rect.right > window.innerWidth + 1)
+          .map(({ label, rect }) => `${label}: ${Math.round(rect.left)} ${Math.round(rect.width)}x${Math.round(rect.height)}`),
+      );
+
+    // Portada: un botón grande, historia, guía y desafío; sin partida previa no hay "repetir".
+    await expect(picker.locator('.picker__start')).toBeVisible();
+    await expect(picker.locator('.picker__again')).toBeHidden();
+    await expect(picker.locator('.picker__story')).toBeVisible();
+    await expect(picker.locator('.picker__help')).toBeVisible();
+    await expect(picker.locator('.picker__tab')).toBeHidden();
+    await page.waitForTimeout(400);
+    expect(await audit()).toEqual([]);
+    await testInfo.attach(`home-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+
+    // Paso 1: bando
+    await picker.locator('.picker__start').click();
+    await expect(picker.locator('.picker__title')).toHaveText('Elegí tu bando');
     await expect(picker.locator('.picker__tab')).toHaveCount(5);
-    await page.waitForTimeout(500);
-
-    const problems = await page.evaluate(() =>
-      Array.from(document.querySelectorAll<HTMLElement>('.picker button'))
-        .filter((el) => el.offsetParent !== null)
-        .map((el) => ({ label: el.textContent?.trim() ?? '', rect: el.getBoundingClientRect() }))
-        .filter(({ rect }) => rect.width < 44 || rect.height < 44 || rect.left < -1 || rect.right > window.innerWidth + 1)
-        .map(({ label, rect }) => `${label}: ${Math.round(rect.left)} ${Math.round(rect.width)}x${Math.round(rect.height)}`),
-    );
-    expect(problems).toEqual([]);
-
     await picker.locator('[data-faction="zurdos"]').click();
     await expect(picker.locator('.picker__name')).toHaveText('Zurdos');
     await expect(picker.locator('.picker__ability')).toHaveCount(3);
+    await expect(picker.locator('.picker__building')).toHaveCount(3);
+    await expect(picker.locator('.picker__play')).toBeHidden();
+    expect(await audit()).toEqual([]);
+
+    // Paso 2: líder, y volver atrás no pierde lo elegido
+    await picker.locator('.picker__next').click();
+    await expect(picker.locator('.picker__title')).toHaveText('Elegí tu líder');
+    await expect(picker.locator('.picker__leader')).toHaveCount(3);
+    await picker.locator('[data-leader="elCandidato"]').click();
+    await expect(picker.locator('[data-leader="elCandidato"]')).toHaveAttribute('aria-checked', 'true');
+    await picker.locator('.picker__back').click();
+    await expect(picker.locator('[data-faction="zurdos"]')).toHaveAttribute('aria-checked', 'true');
+    await picker.locator('.picker__next').click();
+    await expect(picker.locator('[data-leader="elCandidato"]')).toHaveAttribute('aria-checked', 'true');
+    expect(await audit()).toEqual([]);
+
+    // Paso 3: mapa, rival y dificultad
+    await picker.locator('.picker__next').click();
+    await expect(picker.locator('.picker__title')).toHaveText('Mapa y rival');
     await expect(picker.locator('[data-rival="zurdos"]')).toBeHidden();
-    await picker.locator('[data-rival="k"]').click();
-    await picker.locator('[data-difficulty="easy"]').click();
     await expect(picker.locator('[data-map="bancoCentral"]')).toHaveAttribute('aria-disabled', 'true');
     await picker.locator('[data-map="cordoba"]').click();
     await expect(picker.locator('.picker__eyebrow')).toHaveText('Córdoba Capital · 1 contra 1');
-    await expect(picker.locator('.picker__leader')).toHaveCount(3);
-    await expect(picker.locator('.picker__building')).toHaveCount(3);
-    await picker.locator('[data-leader="elCandidato"]').click();
-    await expect(picker.locator('[data-leader="elCandidato"]')).toHaveAttribute('aria-checked', 'true');
+    await picker.locator('[data-rival="k"]').click();
+    await picker.locator('[data-difficulty="easy"]').click();
+    await expect(picker.locator('.picker__next')).toBeHidden();
+    expect(await audit()).toEqual([]);
     await testInfo.attach(`picker-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     await picker.locator('.picker__play').click();
     await expect(picker).toBeHidden();
 
-    type Tia = { getState(): { factionId: string; enemyFactionId: string; mapId: string; leaderId: string; match: { phase: string; difficulty: string } } };
+    type Tia = { getState(): { factionId: string; enemyFactionId: string; mapId: string; leaderId: string; match: { phase: string; difficulty: string } }; finish(phase: 'won' | 'lost'): void };
     const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
     expect(state).toMatchObject({ factionId: 'zurdos', enemyFactionId: 'k', mapId: 'cordoba', leaderId: 'elCandidato', match: { phase: 'playing', difficulty: 'easy' } });
     await expect(page.locator('#hud .ability')).toHaveCount(3);
+
+    // Al volver al menú, "Repetir la última" arranca lo mismo con un toque.
+    await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.finish('lost'));
+    await page.locator('.endScreen__change').click();
+    await expect(picker.locator('.picker__again')).toBeVisible();
+    await expect(picker.locator('.picker__againSummary')).toContainText('Córdoba Capital');
+    await picker.locator('.picker__again').click();
+    await expect(picker).toBeHidden();
+    const again = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
+    expect(again).toMatchObject({ factionId: 'zurdos', mapId: 'cordoba', leaderId: 'elCandidato', match: { phase: 'playing', difficulty: 'easy' } });
     expect(errors).toEqual([]);
   });
 

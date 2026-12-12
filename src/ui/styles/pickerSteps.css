@@ -1,0 +1,312 @@
+/* Inicio por pasos: portada, cabecera con volver y puntos, pie fijo y transición entre pantallas. */
+
+.picker [hidden] {
+  display: none !important;
+}
+
+/* ---------- Cabecera ---------- */
+.picker__head {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.picker[data-step='home'] .picker__head {
+  display: none;
+}
+
+.picker__back {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
+  background: #232a4b;
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight);
+  cursor: pointer;
+  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+}
+
+.picker__progress {
+  grid-column: 2;
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.picker__dot {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  color: var(--textDim);
+  font-size: var(--textXs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: color var(--base) var(--easeOut);
+}
+
+.picker__dotMark {
+  width: 22px;
+  height: 8px;
+  background: #2b3358;
+  box-shadow: var(--pixelFrame);
+  transition: background var(--base) var(--easeOut), width var(--base) var(--easeOutBack);
+}
+
+.picker__dot.is-done .picker__dotMark {
+  background: color-mix(in srgb, var(--pickColor) 70%, #2b3358);
+}
+
+.picker__dot.is-current {
+  color: var(--text);
+}
+
+.picker__dot.is-current .picker__dotMark {
+  width: 34px;
+  background: var(--sol);
+}
+
+/* ---------- Pasos ---------- */
+.picker__body {
+  display: grid;
+}
+
+.picker__step {
+  display: grid;
+  gap: 12px;
+}
+
+.picker__step.is-entering[data-dir='forward'] {
+  animation: stepInForward 320ms var(--easeOut);
+}
+
+.picker__step.is-entering[data-dir='back'] {
+  animation: stepInBack 320ms var(--easeOut);
+}
+
+/* ---------- Portada ---------- */
+.picker__tagline {
+  margin: -4px 0 4px;
+  color: var(--textDim);
+  font-size: var(--textSm);
+  text-align: center;
+}
+
+.picker__start {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 84px;
+  padding: 10px 16px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pickColor) 92%, white) 0 50%, color-mix(in srgb, var(--pickColor) 78%, black) 50% 100%);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight), var(--pixelDrop);
+  cursor: pointer;
+  text-shadow: 0 var(--px) 0 rgba(0, 0, 0, 0.45);
+  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+}
+
+/* Brillo que cruza el botón: invita a tocar sin mover la caja (los tests esperan que esté quieta). */
+.picker__start::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
+  transform: translateX(-110%);
+  animation: startShine 2.8s var(--easeOut) infinite;
+}
+
+.picker__startText {
+  font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.2rem);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.picker__startHint {
+  font-size: var(--textSm);
+  opacity: 0.9;
+}
+
+.picker__again {
+  --tabColor: var(--pickColor);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 6px 12px 6px 8px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: #232a4b;
+  box-shadow: var(--pixelFrame), inset calc(var(--px) * 2) 0 0 0 var(--tabColor), var(--pixelDrop);
+  cursor: pointer;
+  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+}
+
+.picker__againArt .portrait {
+  width: auto;
+  height: 40px;
+}
+
+.picker__againText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.picker__againText strong {
+  font-size: var(--textMd);
+}
+
+.picker__againSummary {
+  color: var(--textDim);
+  font-size: var(--textXs);
+}
+
+/* ---------- Líder ---------- */
+.picker__leaderHero {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 12px;
+  background: rgba(12, 18, 32, 0.55);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--pickColor);
+}
+
+.picker__leaderArt {
+  display: grid;
+  place-items: center;
+}
+
+.picker__leaderArt .portrait {
+  width: auto;
+  height: 56px;
+}
+
+.picker__quote {
+  margin: 0;
+  color: color-mix(in srgb, var(--pickAccent) 60%, white);
+  font-size: var(--textMd);
+  font-style: italic;
+  line-height: 1.3;
+}
+
+.picker__step--leader .picker__leaders {
+  grid-template-columns: 1fr;
+}
+
+.picker__step--leader .picker__leader {
+  grid-template-columns: 44px 1fr;
+  grid-template-rows: auto auto;
+  justify-items: start;
+  align-items: center;
+  column-gap: 10px;
+  min-height: 64px;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.picker__step--leader .picker__leaderIcon {
+  grid-row: 1 / 3;
+  justify-self: center;
+  font-size: 28px;
+}
+
+.picker__step--leader .picker__leaderName {
+  font-size: var(--textMd);
+}
+
+.picker__step--leader .picker__leaderPerk {
+  font-size: var(--textSm);
+}
+
+/* ---------- Pie: siempre a mano mientras se recorre la tarjeta ---------- */
+.picker__foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: grid;
+  gap: 6px;
+  margin: 0 -14px -14px;
+  padding: 10px 14px max(14px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent, var(--panelBottom) 24%);
+}
+
+.picker__summary {
+  margin: 0;
+  color: var(--textDim);
+  font-size: var(--textXs);
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .picker__foot {
+    margin: 0 -20px -18px;
+    padding: 10px 20px 18px;
+  }
+
+  .picker__step--leader .picker__leaders {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .picker__step--leader .picker__leader {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    min-height: 120px;
+    text-align: center;
+  }
+
+  .picker__step--leader .picker__leaderIcon {
+    grid-row: auto;
+  }
+}
+
+@keyframes stepInForward {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
+@keyframes stepInBack {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+}
+
+@keyframes startShine {
+  60%,
+  100% {
+    transform: translateX(110%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker__step.is-entering[data-dir],
+  .picker__start::after {
+    animation: none;
+  }
+}
