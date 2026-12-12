@@ -276,15 +276,17 @@ test.describe('HUD responsive', () => {
     await testInfo.attach(`placing-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     await bar.locator('.placementBar__cancel').click();
     await expect(bar).toBeHidden();
-    expect((await state()).influence).toBe(before);
+    // La Influencia sube sola con el tiempo: cancelar no debe restar nada.
+    expect((await state()).influence).toBeGreaterThanOrEqual(before);
 
     await openBuild();
     await expect(bar).toBeVisible();
     const free = (await state()).production.buildSlotsFree;
+    const beforeBuild = (await state()).influence;
     await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.placeAnywhere());
     await expect(bar).toBeHidden();
     await expect.poll(async () => (await state()).production.buildSlotsFree).toBe(free - 1);
-    expect((await state()).influence).toBeLessThan(before);
+    expect((await state()).influence).toBeLessThan(beforeBuild);
     expect(errors).toEqual([]);
   });
 });
