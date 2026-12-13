@@ -155,3 +155,58 @@
   border-image: var(--bronzeRingImg) 1 / var(--px) stretch;
   box-shadow: 0 0 0 var(--px) var(--frame), var(--shadow);
 }
+
+/* ---------- Íconos pixel (9×9) siempre a escala entera: 9, 18, 27 o 36 px ---------- */
+.trayOption__lock .pixelIcon,
+.trayOption__cost .pixelIcon,
+.ability__lock .pixelIcon,
+.buildingSheet__perk .pixelIcon,
+.picker__mapName .pixelIcon,
+.daily__streak .pixelIcon,
+.howTo__arrow .pixelIcon {
+  width: 9px;
+  height: 9px;
+}
+
+.pip__btn .pixelIcon,
+.goal__check .pixelIcon,
+.pauseOption .pixelIcon,
+.quickStat .pixelIcon,
+.unitPanel__more .pixelIcon,
+.buildingSheet__action .pixelIcon,
+.picker__abilityIcon .pixelIcon,
+.picker__mapLock .pixelIcon,
+.daily__play .pixelIcon {
+  width: 18px;
+  height: 18px;
+}
+
+.turnEdge .pixelIcon,
+.order__icon .pixelIcon,
+.howTo__icon .pixelIcon,
+.avatar--building > .pixelIcon,
+.picker__menuIcon .pixelIcon {
+  width: 27px;
+  height: 27px;
+}
+
+.picker__menu.picker__story .picker__menuIcon .pixelIcon,
+.picker__menu.picker__start .picker__menuIcon .pixelIcon {
+  width: 36px;
+  height: 36px;
+}
+
+@media (max-height: 540px) {
+  .turnEdge .pixelIcon {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.picker__mapName .pixelIcon,
+.daily__streak .pixelIcon,
+.daily__play .pixelIcon {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -1px;
+}

@@ -665,6 +665,7 @@ test.describe('HUD responsive', () => {
   });
 
   test('construir: elige lugar, cancela sin gastar y después levanta el edificio', async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');

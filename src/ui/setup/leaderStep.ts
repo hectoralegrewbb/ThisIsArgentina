@@ -38,7 +38,7 @@ export function createLeaderStep(ctx: StepContext): PickerStep {
     const leader = getLeader(factionId, leaderId);
     art.replaceChildren(leaderPortrait(factionId, leaderId));
     if (shownLeader) replayClass(art, 'is-swapped');
-    heroName.textContent = `${leader.icon} ${leader.name}`;
+    heroName.textContent = leader.name;
     blurb.textContent = leader.blurb;
     perk.replaceChildren(h('span', { class: 'picker__buffTag', text: 'Ventaja' }), h('span', { text: leader.perk }));
     quote.textContent = `“${leader.quote}”`;

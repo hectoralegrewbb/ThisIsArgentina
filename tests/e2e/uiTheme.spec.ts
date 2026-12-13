@@ -43,7 +43,7 @@ test.describe('tema de la interfaz', () => {
     await page.goto('/');
     await play(page);
     await page.keyboard.press('q');
-    const toast = page.locator('.toast').first();
+    const toast = page.locator('.toast').last();
     await expect(toast).toBeVisible();
     await page.waitForTimeout(450);
     const toastBox = await box(toast);

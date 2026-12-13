@@ -1,5 +1,7 @@
 import { factions, type FactionDef, type FactionId } from '../../factions';
+import { abilityIcon } from '../abilityIcons';
 import { h, replayClass } from '../dom';
+import { pixelIcon } from '../pixelIcons';
 import { unitPortrait } from '../portraits';
 import { choice, cycleIn, type PickerStep, type StepContext } from './pickerKit';
 import { factionOrder } from './setupDraft';
@@ -47,7 +49,7 @@ export function createFactionStep(ctx: StepContext): PickerStep {
     abilities.replaceChildren(
       ...faction.abilities.map((ability) =>
         h('li', { class: 'picker__ability' }, [
-          h('span', { class: 'picker__abilityIcon', 'aria-hidden': 'true', text: ability.icon }),
+          h('span', { class: 'picker__abilityIcon', 'aria-hidden': 'true' }, [pixelIcon(abilityIcon(ability.id))]),
           h('span', { class: 'picker__abilityName', text: `N${ability.level} · ${ability.name}` }),
           h('span', { class: 'picker__abilityText', text: ability.description }),
         ]),

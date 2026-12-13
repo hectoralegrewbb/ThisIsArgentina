@@ -43,7 +43,7 @@ export const goalChain: GoalDef[] = [
   {
     id: 'build',
     title: 'Levantá un edificio',
-    hint: () => 'Producir → edificio, y elegí dónde ponerlo',
+    hint: () => 'Producir, después edificio, y elegí dónde ponerlo',
     progress: (s) => ratio(s.match.stats.built, 1),
   },
   {
