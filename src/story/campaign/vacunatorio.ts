@@ -164,7 +164,7 @@ export const vacunatorio: ChapterDef[] = [
           { at: { u: 0.4, v: 0.4 }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 1 }], unit: vecino },
         ],
         enemy: [
-          watcher({ point: 'Pasillo' }, 'patrol', { u: 0.1, v: 0.3 }),
+          watcher({ u: 0.1, v: 0.3 }, 'patrol', { point: 'Pasillo' }),
           watcher({ u: 0.28, v: 0.14 }, 'guard'),
           watcher({ u: 0.12, v: 0.26 }, 'hold'),
         ],

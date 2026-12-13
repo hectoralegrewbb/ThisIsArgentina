@@ -46,6 +46,10 @@ export interface GameEvents {
   storyRequested: { chapterId: string | null };
   /** Una misión hace hablar a sus personajes (la burbuja de diálogo los muestra en orden). */
   storyLines: { lines: StoryLine[] };
+  /** La burbuja de diálogo "habla": un bip con el tono de quien dice la línea. */
+  voiceBlip: { pitch: 'low' | 'mid' | 'high' };
+  /** Sonido suelto de la interfaz que no vibra (recortes de diario, estrellas que caen). */
+  uiSound: { id: 'clipping' | 'chime' | 'coin' | 'levelUp' };
   /** Pedido de abrir la guía "Cómo jugar" (desde el menú o la pausa). */
   helpRequested: undefined;
   /** Se compró un nivel de mejora en la tienda. */

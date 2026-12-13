@@ -166,7 +166,7 @@ export const campo: ChapterDef[] = [
           { at: { u: 0.2, v: 0.7 }, troops: [{ kind: 'ranged', count: 3 }], unit: productora },
         ],
         enemy: [
-          { at: { point: 'Cruce' }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 1 }], unit: contrapiquete, stance: 'guard' },
+          { at: { point: 'Cruce' }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 1 }], unit: contrapiquete, stance: 'hold' },
           { at: { point: 'Pueblo' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 2 }], unit: vocero, stance: 'guard' },
         ],
         hazards: [
