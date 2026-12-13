@@ -15,6 +15,7 @@ import './ui/styles/shop.css';
 import './ui/styles/hudPlus.css';
 import './ui/styles/story.css';
 import './ui/styles/storyBubble.css';
+import './ui/styles/missionEnd.css';
 import './ui/styles/howTo.css';
 import './ui/styles/hudGrid.css';
 import './ui/styles/followFrame.css';

@@ -81,11 +81,12 @@ describe('modo historia', () => {
   it('el progreso guarda los capítulos ganados y tolera datos viejos', () => {
     const storage = memoryStorage();
     storage.setItem('tia.progress', JSON.stringify({ wins: 3 }));
-    expect(loadProgress(storage)).toEqual({ wins: 3, chapters: [], daily: { last: null, streak: 0, best: 0 } });
-    saveProgress(storage, { wins: 4, chapters: ['cap1'], daily: { last: '2026-12-12', streak: 2, best: 5 } });
-    expect(loadProgress(storage)).toEqual({ wins: 4, chapters: ['cap1'], daily: { last: '2026-12-12', streak: 2, best: 5 } });
-    storage.setItem('tia.progress', JSON.stringify({ wins: 1, chapters: ['cap1', 7] }));
+    expect(loadProgress(storage)).toEqual({ wins: 3, chapters: [], daily: { last: null, streak: 0, best: 0 }, stars: {} });
+    saveProgress(storage, { wins: 4, chapters: ['cap1'], daily: { last: '2026-12-12', streak: 2, best: 5 }, stars: { dic1: 2 } });
+    expect(loadProgress(storage)).toEqual({ wins: 4, chapters: ['cap1'], daily: { last: '2026-12-12', streak: 2, best: 5 }, stars: { dic1: 2 } });
+    storage.setItem('tia.progress', JSON.stringify({ wins: 1, chapters: ['cap1', 7], stars: { dic1: 9, dic2: 'x', dic3: 3 } }));
     expect(loadProgress(storage).chapters).toEqual(['cap1']);
+    expect(loadProgress(storage).stars).toEqual({ dic3: 3 });
   });
 
   it('arrancar un capítulo fija facción, líder, rival, mapa y dificultad; la revancha lo conserva', () => {

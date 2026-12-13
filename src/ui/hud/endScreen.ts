@@ -4,9 +4,11 @@ import { getMap } from '../../maps';
 import { dailyChallenge, dailyMet, recordDaily } from '../../match/dailyChallenge';
 import { difficulties, difficultyOrder, type Difficulty } from '../../match/rules';
 import { getChapter, nextChapter, type StoryLine } from '../../story/chapters';
+import { missionPar, missionResult } from '../../story/missionScore';
 import { attachRipple, h, replayClass } from '../dom';
 import type { HudComponent, HudContext } from './context';
 import { formatClock } from './matchBar';
+import { playSummary, type SummaryRow } from './missionSummary';
 
 const headlines: Record<EndPhase, Record<MatchReason, (objective: string) => string>> = {
   won: { base: () => 'Derribaste el Centro de Mando rival', objective: (name) => `Sostuviste ${name} 30 segundos` },
@@ -90,6 +92,18 @@ export function createEndScreen(ctx: HudContext): HudComponent {
   ]);
   const el = h('div', { class: 'endScreen', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'endTitle', hidden: true }, [card]);
 
+  // Resumen de misión: mientras cuenta, los botones esperan; un toque en la tarjeta lo salta.
+  let skipSummary: (() => void) | null = null;
+  card.addEventListener('click', (event) => {
+    if (!skipSummary || (event.target instanceof Element && event.target.closest('button'))) return;
+    skipSummary();
+  });
+  const lockButtons = (locked: boolean): void => {
+    card.classList.toggle('is-revealing', locked);
+    rematch.disabled = locked;
+    change.disabled = locked;
+  };
+
   rematch.addEventListener('click', () => {
     replayClass(rematch, 'is-pressed');
     const state = ctx.store.getState();
@@ -119,19 +133,52 @@ export function createEndScreen(ctx: HudContext): HudComponent {
         ? mission.goal
         : 'La columna se desarmó. Reagrupate y probá de nuevo.'
       : headlines[phase][state.match.reason ?? 'base'](map.objective.name);
-    const earned = starsFor(state);
+    const script = mission?.script;
+    const result = script ? missionResult(s, state.match.elapsed, missionPar(script), phase === 'won') : null;
+    const earned = result ? result.stars : starsFor(state);
     stars.setAttribute('aria-label', `${earned} de 3 estrellas`);
     stars.hidden = phase !== 'won';
-    [...stars.children].forEach((star, i) => star.classList.toggle('is-earned', i < earned));
-    const lines = mission?.script
-      ? [['Se sumaron', s.produced], ['Vallas derribadas', s.destroyed]]
-      : [['Puntos tomados', s.captured], ['Producidas', s.produced], ['Edificios derribados', s.destroyed]];
-    stats.replaceChildren(
-      stat('Tiempo', formatClock(state.match.elapsed)),
-      stat('Bajas rivales', String(s.kills)),
-      stat('Tropas perdidas', String(s.losses)),
-      ...lines.map(([label, value]) => stat(String(label), String(value))),
-    );
+    const starEls = [...stars.children] as HTMLElement[];
+    skipSummary?.();
+    skipSummary = null;
+    if (result) {
+      const rows: SummaryRow[] = [
+        { label: 'Tiempo', value: Math.floor(state.match.elapsed), format: formatClock },
+        { label: 'Se sumaron', value: s.produced },
+        { label: 'Tropas perdidas', value: s.losses },
+        { label: 'Bajas rivales', value: s.kills },
+        { label: 'Ayudas encontradas', value: s.specials },
+        ...(s.destroyed > 0 ? [{ label: 'Vallas derribadas', value: s.destroyed }] : []),
+        ...(phase === 'won' ? [{ label: 'Puntaje', value: result.score, big: true }] : []),
+      ];
+      stars.title = [result.fast ? 'Rápido' : `Más rápido que ${formatClock(result.par)}`, result.careful ? 'Cuidaste a la columna' : 'Perdé menos de los que se suman'].join(' · ');
+      lockButtons(true);
+      skipSummary = playSummary({
+        list: stats,
+        rows,
+        stars: starEls,
+        earned,
+        still: state.preferences.reducedMotion,
+        onRow: () => ctx.events.emit('uiSound', { id: 'coin' }),
+        onStar: (_, last) => ctx.actions.feel(last && earned === 3 ? 'levelUp' : 'capture'),
+        onDone: () => {
+          skipSummary = null;
+          lockButtons(false);
+          rematch.focus({ preventScroll: true });
+        },
+      });
+    } else {
+      lockButtons(false);
+      stars.title = '';
+      starEls.forEach((star, i) => star.classList.toggle('is-earned', i < earned));
+      const lines = [['Puntos tomados', s.captured], ['Producidas', s.produced], ['Edificios derribados', s.destroyed]];
+      stats.replaceChildren(
+        stat('Tiempo', formatClock(state.match.elapsed)),
+        stat('Bajas rivales', String(s.kills)),
+        stat('Tropas perdidas', String(s.losses)),
+        ...lines.map(([label, value]) => stat(String(label), String(value))),
+      );
+    }
     tip.textContent = phase === 'won' ? `${difficulties[state.match.difficulty].label} superado. ¿Subimos la vara?` : pickTip(tipsFor(ctx.faction, map.objective.name), state.match.elapsed);
     const daily = dailyLine(state);
     if (daily) {
@@ -144,17 +191,25 @@ export function createEndScreen(ctx: HudContext): HudComponent {
     outro.hidden = !mission;
     outro.replaceChildren(...(mission ? (phase === 'won' ? mission.victory : mission.defeat).map(storyLine) : []));
     difficultyRow.hidden = Boolean(mission);
-    const storyWon = chapter && nextChapter(chapter.id) ? 'Seguir la historia' : 'Ver capítulos';
+    const hasNext = Boolean(chapter && nextChapter(chapter.id));
+    const storyWon = script ? (hasNext ? 'Siguiente misión' : 'Ver capítulos') : hasNext ? 'Seguir la historia' : 'Ver capítulos';
     rematch.firstElementChild!.textContent = mission ? (phase === 'won' ? storyWon : 'Reintentar') : phase === 'won' ? 'Jugar otra' : 'Revancha';
+    change.textContent = script ? 'Volver al menú' : 'Menú principal';
     el.hidden = false;
     requestAnimationFrame(() => {
       el.classList.add('is-open');
-      rematch.focus({ preventScroll: true });
+      if (!rematch.disabled) rematch.focus({ preventScroll: true });
     });
   };
 
   const onKey = (event: KeyboardEvent): void => {
-    if (el.hidden || event.key !== 'Enter' || event.target instanceof HTMLButtonElement) return;
+    if (el.hidden || event.key !== 'Enter') return;
+    if (skipSummary) {
+      event.preventDefault();
+      skipSummary();
+      return;
+    }
+    if (event.target instanceof HTMLButtonElement) return;
     event.preventDefault();
     rematch.click();
   };

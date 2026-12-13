@@ -95,14 +95,21 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
 
   const showCampaign = (chapter: CampaignChapter): void => {
     const done = cleared();
+    const best = loadProgress(safeStorage()).stars;
     const here: View = { kind: 'campaign', chapter };
     const cards = chapter.missions.map((mission, index) => {
       const status = chapterStatus(mission, done);
-      return missionCard(mission, status, `Misión ${index + 1}`, () => {
-        if (status === 'locked') return actions.notify(`Primero jugá la misión ${index}`);
-        actions.tapFeedback();
-        showBriefing(mission, here);
-      });
+      return missionCard(
+        mission,
+        status,
+        `Misión ${index + 1}`,
+        () => {
+          if (status === 'locked') return actions.notify(`Primero jugá la misión ${index}`);
+          actions.tapFeedback();
+          showBriefing(mission, here);
+        },
+        best[mission.id],
+      );
     });
     showList(here, chapter.title, `Capítulo ${chapter.number} · ${chapter.year}`, cards);
     list.style.setProperty('--chapterColor', chapter.color);

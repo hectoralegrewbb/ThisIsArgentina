@@ -4,6 +4,7 @@ import { matchRules, type Difficulty } from '../match/rules';
 import { offerFor, roman, shopBonuses, upgradeById, type UpgradeId } from '../match/shop';
 import { dailyChallenge, dailyMet, dayKey, recordDaily } from '../match/dailyChallenge';
 import { getChapter } from '../story/chapters';
+import { missionPar, missionResult } from '../story/missionScore';
 import { isUnlocked, troopDef, unlockLevel, type TroopKind } from '../units/troops';
 import type { EventBus, GameEvents } from './events';
 import { GameClock } from './gameClock';
@@ -212,7 +213,13 @@ export class GameActions {
       const chapters = state.chapterId && !progress.chapters.includes(state.chapterId) ? [...progress.chapters, state.chapterId] : progress.chapters;
       const won = { ...state, match: { ...state.match, phase } };
       const daily = state.dailyKey && dailyMet(dailyChallenge(state.dailyKey), won) ? recordDaily(progress.daily, state.dailyKey) : progress.daily;
-      saveProgress(storage, { wins: progress.wins + 1, chapters, daily });
+      const script = getChapter(state.chapterId)?.mission?.script;
+      const stars = { ...progress.stars };
+      if (state.chapterId && script) {
+        const earned = missionResult(state.match.stats, state.match.elapsed, missionPar(script), true).stars;
+        stars[state.chapterId] = Math.max(stars[state.chapterId] ?? 0, earned);
+      }
+      saveProgress(storage, { wins: progress.wins + 1, chapters, daily, stars });
     }
     this.haptics.play(phase === 'won' ? 'victory' : 'defeat');
     this.events.emit('matchEnded', { phase, reason });

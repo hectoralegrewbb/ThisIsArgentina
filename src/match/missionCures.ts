@@ -19,6 +19,8 @@ export interface CureDeps {
   reducedMotion: () => boolean;
   resolve(at: MissionHazard['at']): GridPoint;
   feel(kind: HapticKind): void;
+  /** Se usó una ayuda (se comió algo o volvió alguien del hospital): suma al resumen. */
+  onUsed?(): void;
   /** Cuántas tropas caídas esperan volver del hospital. */
   fallen(): number;
   /** El hospital devolvió una: la escena la pone en la puerta. */
@@ -122,6 +124,7 @@ export class MissionCures {
       const kind = view.spot.kind as Exclude<CureKind, 'hospital'>;
       this.deps.fx.floatingText(p.x, p.y - 70, event.healed ? `${eatenLine[kind]} +${event.healed}` : eatenLine[kind], '#b6ffbf');
       this.deps.feel('capture');
+      this.deps.onUsed?.();
       this.hideIcon(view, view.spot.kind !== 'kiosk');
     } else if (event.type === 'restock') {
       this.showIcon(view);
@@ -130,6 +133,7 @@ export class MissionCures {
       this.deps.fx.shockwave(p.x, p.y, healGreen);
       this.deps.fx.floatingText(p.x, p.y - 80, '¡Volvió del hospital!', '#b6ffbf');
       this.deps.feel('levelUp');
+      this.deps.onUsed?.();
     } else if (event.type === 'reviveProgress' && view.bar) {
       this.drawBar(view.bar, p.x, p.y - 34 * pixelScale, event.share);
     }

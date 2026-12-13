@@ -172,6 +172,7 @@ export class MissionDirector implements Director {
       feel: (kind) => deps.actions.feel(kind),
       fallen: () => this.fallen.length,
       revive: (at) => this.revive(at),
+      onUsed: () => (this.stats.specials += 1),
     });
     this.rubble = new MissionRubble({ scene, army, nav: layout.nav, fx, reducedMotion, resolve: (at) => this.anchor(at), feel: (kind) => deps.actions.feel(kind) });
     this.watch = new MissionWatch({
@@ -184,6 +185,7 @@ export class MissionDirector implements Director {
       feel: (kind) => deps.actions.feel(kind),
       onPass: (seconds) => {
         this.runner.disguise(seconds);
+        this.stats.specials += 1;
         deps.actions.alert(`Credencial de amigo: ${seconds} s sin que te vean`, 'good');
       },
     });

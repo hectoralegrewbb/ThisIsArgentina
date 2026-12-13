@@ -1,0 +1,81 @@
+/*
+ * Final de misión del modo historia: el resumen que cuenta solo, las estrellas que caen de a una
+ * y los botones que aparecen recién al terminar. El recorte de diario vive en clipping.css.
+ */
+.endScreen__stat.is-pending {
+  visibility: hidden;
+}
+
+.endScreen__stat:not(.is-pending) {
+  animation: statIn 280ms var(--easeOutBack) both;
+}
+
+.endScreen__stat.is-big {
+  grid-column: 1 / -1;
+  align-items: center;
+}
+
+.endScreen__stat.is-big dd {
+  color: var(--sol);
+  font-size: calc(var(--textLg) * 1.5);
+  text-shadow: 0 var(--px) 0 rgba(0, 0, 0, 0.5);
+}
+
+.endScreen__stars .endScreen__star.is-earned.is-pop {
+  animation: starPop 520ms var(--easeOutBack) both;
+  animation-delay: 0ms;
+}
+
+/* Mientras cuenta, los botones esperan quietos (ocupan su lugar para que nada salte). */
+.endScreen__card.is-revealing .endScreen__rematch,
+.endScreen__card.is-revealing .endScreen__change {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.endScreen__card:not(.is-revealing) .endScreen__rematch,
+.endScreen__card:not(.is-revealing) .endScreen__change {
+  animation: statIn 320ms var(--easeOutBack) both;
+}
+
+.endScreen__card.is-revealing {
+  cursor: pointer;
+}
+
+@keyframes statIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .endScreen__stat,
+  .endScreen__star.is-pop,
+  .endScreen__rematch,
+  .endScreen__change {
+    animation: none !important;
+  }
+}
+
+/* ---------- Estrellas de la mejor partida en la tarjeta de la misión ---------- */
+.story__stars {
+  justify-self: start;
+  display: inline-flex;
+  gap: 3px;
+}
+
+.story__star {
+  width: 12px;
+  height: 12px;
+  background: #3a4155;
+  clip-path: polygon(50% 0, 63% 35%, 100% 38%, 72% 60%, 82% 100%, 50% 77%, 18% 100%, 28% 60%, 0 38%, 37% 35%);
+}
+
+.story__star.is-earned {
+  background: var(--sol);
+}

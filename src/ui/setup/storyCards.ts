@@ -24,6 +24,8 @@ interface CardOptions {
   meta: string;
   /** 0..1: cuánto se jugó (barra bajo el título). */
   progress?: number;
+  /** Mejores estrellas de la misión (1..3), si ya se ganó. */
+  stars?: number;
   id: string;
   onPick(): void;
 }
@@ -43,6 +45,12 @@ export function storyCard(options: CardOptions): HTMLElement {
     bar.style.setProperty('--progress', String(options.progress));
     parts.push(bar);
   }
+  if (options.stars) {
+    const earned = options.stars;
+    parts.push(
+      h('span', { class: 'story__stars', role: 'img', 'aria-label': `${earned} de 3 estrellas` }, [0, 1, 2].map((i) => h('span', { class: `story__star${i < earned ? ' is-earned' : ''}`, 'aria-hidden': 'true' }))),
+    );
+  }
   parts.push(h('span', { class: 'story__badge', text: badges[status] }));
   const button = h('button', { class: 'story__chapter', type: 'button', 'data-chapter': options.id, 'data-status': status, 'aria-disabled': String(status === 'locked' || status === 'soon') }, parts);
   button.style.setProperty('--chapterColor', options.color);
@@ -55,7 +63,7 @@ export function storyCard(options: CardOptions): HTMLElement {
 export const yearArt = (chapter: CampaignChapter): HTMLElement => h('span', { class: 'story__year', text: chapter.year });
 
 /** Tarjeta de una misión o de un capítulo del Camino (con la vista previa del mapa). */
-export function missionCard(chapter: ChapterDef, status: ChapterStatus, label: string, onPick: () => void): HTMLElement {
+export function missionCard(chapter: ChapterDef, status: ChapterStatus, label: string, onPick: () => void, stars?: number): HTMLElement {
   const faction = factions[chapter.factionId];
   const map = getMap(chapter.mapId);
   return storyCard({
@@ -67,6 +75,7 @@ export function missionCard(chapter: ChapterDef, status: ChapterStatus, label: s
     teaser: chapter.teaser,
     meta: chapter.mission?.script ? map.name : `${faction.name} · ${map.name}`,
     id: chapter.id,
+    stars,
     onPick,
   });
 }

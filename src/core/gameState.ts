@@ -50,6 +50,8 @@ export interface MatchStats {
   captured: number;
   built: number;
   destroyed: number;
+  /** Modo historia: ayudas encontradas (curas, hospital, credenciales). */
+  specials: number;
 }
 
 /** Foto de la partida para el HUD (la escena la refresca). */
@@ -154,7 +156,7 @@ export interface FollowView {
   showing: 'troops' | 'spot';
 }
 
-export const emptyStats = (): MatchStats => ({ kills: 0, losses: 0, produced: 0, captured: 0, built: 0, destroyed: 0 });
+export const emptyStats = (): MatchStats => ({ kills: 0, losses: 0, produced: 0, captured: 0, built: 0, destroyed: 0, specials: 0 });
 
 export interface MatchSetup {
   difficulty?: Difficulty;

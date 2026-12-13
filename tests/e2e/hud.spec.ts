@@ -577,7 +577,15 @@ test.describe('HUD responsive', () => {
 
     await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.finish('won'));
     const end = page.locator('.endScreen');
-    await expect(end.locator('.endScreen__rematch')).toHaveText('Seguir la historia');
+    // Resumen: cuenta solo y recién después aparecen los botones; un toque lo salta.
+    await expect(end.locator('.endScreen__card')).toHaveClass(/is-revealing/);
+    await expect(end.locator('.endScreen__rematch')).toBeDisabled();
+    await end.locator('.endScreen__title').click();
+    await expect(end.locator('.endScreen__rematch')).toBeEnabled();
+    await expect(end.locator('.endScreen__stat.is-big dd')).not.toHaveText('0');
+    await expect(end.locator('.endScreen__star.is-earned').first()).toBeVisible();
+    await expect(end.locator('.endScreen__rematch')).toHaveText('Siguiente misión');
+    await expect(end.locator('.endScreen__change')).toHaveText('Volver al menú');
     await end.locator('.endScreen__rematch').click();
     await expect(story.locator('.story__title')).toHaveText('La 9 de Julio');
     expect(errors).toEqual([]);
