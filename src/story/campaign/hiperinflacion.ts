@@ -246,7 +246,7 @@ export const hiperinflacion: ChapterDef[] = [
           { at: { u: 0.3, v: 0.3 }, troops: [{ kind: 'ranged', count: 1 }], unit: remarcadorUnit, gear: 'labeler', stance: 'hold', tag: 'remarcador' },
         ],
         structures: [
-          { team: 'enemy', at: { point: 'Casa de Moneda' }, name: 'Imprenta de precios', hp: 380, tag: 'imprenta', art: { prop: 'etiquetas' } },
+          { team: 'enemy', at: { u: 0.62, v: 0.6 }, name: 'Imprenta de precios', hp: 380, tag: 'imprenta', art: { prop: 'etiquetas' } },
           { team: 'enemy', at: { u: 0.42, v: 0.42 }, name: 'Camión de etiquetas', hp: 520, tag: 'camion', art: { prop: 'etiquetas' } },
         ],
         hazards: [
@@ -257,7 +257,7 @@ export const hiperinflacion: ChapterDef[] = [
         steps: [
           {
             title: 'Pará la imprenta',
-            hint: 'En la Casa de Moneda imprimen las etiquetas nuevas. Rompé la imprenta.',
+            hint: 'Las etiquetas nuevas salen de una imprenta en plena city. Rompela.',
             objective: { kind: 'destroy', tag: 'imprenta' },
             onStart: { say: [{ ...rulito, text: 'Si no hay etiquetas nuevas, el camión sale vacío. Empecemos por la imprenta.' }] },
             waves: [
