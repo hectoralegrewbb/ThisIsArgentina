@@ -121,8 +121,7 @@
 
 /* ---------- Fondos de menú: bandas y trama, nada difuminado ---------- */
 .picker,
-.story,
-.howTo__backdrop {
+.story {
   background:
     var(--ditherImg) 0 0 / calc(var(--px) * 2) calc(var(--px) * 2) repeat,
     linear-gradient(
@@ -132,7 +131,13 @@
       color-mix(in srgb, var(--pickColor, var(--sol)) 15%, #0b0e1c) calc(var(--bandStep) * 2) calc(var(--bandStep) * 3),
       color-mix(in srgb, var(--pickColor, var(--sol)) 8%, #0b0e1c) calc(var(--bandStep) * 3) calc(var(--bandStep) * 4),
       #0b0e1c calc(var(--bandStep) * 4)
-    );
+    ),
+    #0b0e1c;
+}
+
+/* Velo de Cómo jugar: plano, deja ver la partida detrás. */
+.howTo__backdrop {
+  background: rgba(8, 10, 20, 0.82);
 }
 
 /* Viñeta del mundo en escalones rectos, sin difuminar. */
