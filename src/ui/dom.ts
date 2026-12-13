@@ -24,16 +24,26 @@ export function replayClass(el: HTMLElement, className: string): void {
   el.classList.add(className);
 }
 
-/** Cuenta animada de números: el oro "sube" en vez de saltar. */
+const numberRuns = new WeakMap<HTMLElement, number>();
+
+/** Avance acotado a [0, 1]: el reloj del cuadro puede venir antes del inicio (o muy atrasado) y no debe pasarse de largo. */
+export function easedProgress(now: number, start: number, durationMs: number): number {
+  const t = Math.min(1, Math.max(0, (now - start) / durationMs));
+  return 1 - (1 - t) ** 3;
+}
+
+/** Cuenta animada de un número; una cuenta nueva corta la anterior del mismo elemento. */
 export function animateNumber(el: HTMLElement, from: number, to: number, durationMs = 450): void {
+  const previous = numberRuns.get(el);
+  if (previous !== undefined) cancelAnimationFrame(previous);
   const start = performance.now();
   const step = (now: number): void => {
-    const t = Math.min(1, (now - start) / durationMs);
-    const eased = 1 - (1 - t) ** 3;
+    const eased = easedProgress(now, start, durationMs);
     el.textContent = Math.round(from + (to - from) * eased).toLocaleString('es-AR');
-    if (t < 1) requestAnimationFrame(step);
+    if (eased < 1) numberRuns.set(el, requestAnimationFrame(step));
+    else numberRuns.delete(el);
   };
-  requestAnimationFrame(step);
+  numberRuns.set(el, requestAnimationFrame(step));
 }
 
 /** Ripple en el punto tocado: feedback inmediato en cualquier botón. */
