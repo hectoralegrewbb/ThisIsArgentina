@@ -108,6 +108,18 @@ function drawExtra(pc: PixelCanvas, extra: HeroExtra, hair: number, palette: Uni
       pc.rect(10, y + 1, 4, 1, 0x9fd4ff).rect(14, y + 1, 3, 1, 0x9fd4ff).rect(16, y + 2, 2, 1, 0x9fd4ff).set(18, y + 3, 0x9fd4ff);
       pc.rect(18, y + 4, 2, 2, 0xffffff);
       break;
+    case 'nurseCap':
+      // Cofia blanca con la cruz roja, bien visible de lejos.
+      pc.rect(9, y + 2, 6, 3, 0xffffff).rect(9, y + 4, 6, 1, shade(0xffffff, -0.12));
+      pc.rect(11, y + 2, 2, 3, 0xd83a3a).rect(10, y + 3, 4, 1, 0xd83a3a);
+      break;
+    case 'grin':
+      // Sonrisa de oreja a oreja: blanca, con la comisura levantada.
+      pc.rect(11, y + 10, 4, 1, 0xffffff).set(15, y + 9, ink).set(10, y + 9, ink);
+      break;
+    case 'sunglasses':
+      pc.rect(11, y + 8, 5, 1, 0x141418).set(12, y + 8, 0x5a6a8a).set(15, y + 8, 0x5a6a8a).set(10, y + 8, 0x141418);
+      break;
     default:
       break;
   }
@@ -147,6 +159,21 @@ function drawItem(pc: PixelCanvas, item: HeroItem, pose: Pose, spot: Spot): void
       break;
     case 'pillow':
       pc.rect(h.x - 1, h.y - 1, 5, 3, cream).rect(h.x - 1, h.y + 1, 5, 1, shade(cream, -0.15)).set(h.x + 3, h.y - 1, 0x9fd4ff);
+      break;
+    case 'syringe':
+      // Jeringa gigante: tubo celeste, émbolo blanco y la aguja que brilla.
+      pc.rect(h.x, h.y - 1, 4, 2, 0x9fd4ff).rect(h.x - 2, h.y - 1, 2, 2, 0xffffff).rect(h.x + 4, h.y, 2, 1, steel);
+      if (striking) pc.set(h.x + 7, h.y - 1, 0xffffff).set(h.x + 6, h.y - 3, 0x9fe0ff);
+      break;
+    case 'clipboard':
+      // La lista: tabla marrón, hoja blanca y renglones con nombres.
+      pc.rect(h.x - 1, h.y - 3, 5, 6, wood).rect(h.x, h.y - 2, 3, 4, cream).rect(h.x, h.y - 1, 3, 1, 0x5a6a8a).rect(h.x, h.y + 1, 2, 1, 0x5a6a8a);
+      pc.rect(h.x, h.y - 4, 3, 1, steel);
+      break;
+    case 'vaccineBox':
+      // Heladerita de vacunas con el copo de nieve.
+      pc.rect(h.x - 1, h.y - 1, 6, 4, 0xe8eef4).rect(h.x - 1, h.y - 1, 6, 1, 0x74acdf).rect(h.x + 1, h.y - 3, 2, 1, steel);
+      pc.set(h.x + 2, h.y + 1, 0x74acdf).set(h.x + 1, h.y + 1, 0x9fd4ff).set(h.x + 3, h.y + 1, 0x9fd4ff);
       break;
     default:
       break;

@@ -18,13 +18,16 @@ export type HeroId =
   | 'remarcador'
   | 'ministro'
   | 'vendedora'
-  | 'dormilon';
+  | 'dormilon'
+  | 'enfermera'
+  | 'ministroAmigable'
+  | 'padrino';
 
 /** Detalles que se dibujan encima del cuerpo. */
-export type HeroExtra = 'curls' | 'mustache' | 'bun' | 'apron' | 'rollers' | 'strawHat' | 'kepi' | 'visor' | 'tie' | 'glasses' | 'freckles' | 'tags' | 'poncho' | 'bandana' | 'nightcap';
+export type HeroExtra = 'curls' | 'mustache' | 'bun' | 'apron' | 'rollers' | 'strawHat' | 'kepi' | 'visor' | 'tie' | 'glasses' | 'freckles' | 'tags' | 'poncho' | 'bandana' | 'nightcap' | 'nurseCap' | 'grin' | 'sunglasses';
 
 /** Lo que llevan en la mano y no tiene ninguna tropa del modo libre. */
-export type HeroItem = 'ladle' | 'cacerola' | 'labelGun' | 'mate' | 'chori' | 'pillow';
+export type HeroItem = 'ladle' | 'cacerola' | 'labelGun' | 'mate' | 'chori' | 'pillow' | 'syringe' | 'clipboard' | 'vaccineBox';
 
 export interface HeroLook {
   /** Facción a la que pertenece: pone los colores y se lee en su ficha. */
@@ -56,6 +59,9 @@ export const heroLooks: Record<HeroId, HeroLook> = {
   ministro: { faction: 'k', headgear: 'hair', hair: 0x9a958c, pants: 0x2e3340, prop: 'briefcase', body: 2, shirt: 0x4a4f5c, extras: ['tie', 'glasses'], role: 'retiene lo que puede' },
   vendedora: { faction: 'peronismo', headgear: 'hair', hair: 0x3a2418, pants: 0x4a3a2c, prop: 'fist', body: 5, extras: ['bandana', 'apron'], item: 'chori', role: 'la parrilla de la plaza' },
   dormilon: { faction: 'derecha', headgear: 'hair', hair: 0x6b6158, pants: 0x262b3a, prop: 'fist', body: 2, shirt: 0x3a3f52, extras: ['nightcap', 'tie'], item: 'pillow', role: 'duerme en su banca' },
+  enfermera: { faction: 'peronismo', headgear: 'hair', hair: 0x4a2c1c, pants: 0x5fb3b8, prop: 'fist', body: 3, shirt: 0xe9f4f6, extras: ['nurseCap', 'bun'], item: 'syringe', role: 'la guardia del hospital' },
+  ministroAmigable: { faction: 'k', headgear: 'hair', hair: 0xb8b2a8, pants: 0x262b3a, prop: 'fist', body: 4, shirt: 0x3a4458, extras: ['tie', 'grin'], item: 'vaccineBox', role: 'reparte turnos a los amigos' },
+  padrino: { faction: 'k', headgear: 'hair', hair: 0x1f1a17, pants: 0x1f1f26, prop: 'fist', body: 6, shirt: 0x2a2a30, extras: ['sunglasses', 'mustache'], item: 'clipboard', role: 'tiene la lista' },
 };
 
 export const heroIds = Object.keys(heroLooks) as HeroId[];

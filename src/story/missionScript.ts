@@ -4,6 +4,7 @@ import type { MissionVehicle } from '../units/customUnits';
 import type { HeroId } from '../world/pixel/heroLooks';
 import type { TroopKind } from '../units/troops';
 import type { CureKind } from './cureField';
+import type { AlarmRules } from './alarmMeter';
 import type { PriceRules } from './priceMeter';
 
 /**
@@ -81,6 +82,8 @@ export interface MissionSquad {
   elite?: number;
   unit?: SquadUnit;
   gear?: SquadGear;
+  /** Guardia de infiltración: mira en un cono y, si te ve, sube la alarma. */
+  watch?: boolean;
 }
 
 /**
@@ -107,6 +110,8 @@ export interface MissionRecruit {
  * - cure: curas con cosas nuestras (hospital público, kiosco, milanesa, choripán; ver `cureField.ts`).
  * - rubble: adoquines levantados (capítulo 4): frenan y cubren a los de los dos bandos; si llega en
  *   un evento, cae como pedrada (ver `rubbleField.ts`).
+ * - pass: credencial de "amigo" tirada en el piso (capítulo 5): la tropa que la levanta hace que
+ *   los guardias no vean a nadie esos segundos.
  */
 export type MissionHazard =
   | { kind: 'gas'; at: MissionAnchor; radius: number; on?: number; off?: number; tag?: string }
@@ -114,7 +119,8 @@ export type MissionHazard =
   | { kind: 'heal'; at: MissionAnchor; radius: number; perSecond: number; tag?: string }
   | { kind: 'mud'; at: MissionAnchor; radius: number; tag?: string }
   | { kind: 'cure'; cure: CureKind; at: MissionAnchor; tag?: string }
-  | { kind: 'rubble'; at: MissionAnchor; radius: number; tag?: string };
+  | { kind: 'rubble'; at: MissionAnchor; radius: number; tag?: string }
+  | { kind: 'pass'; at: MissionAnchor; seconds: number; tag?: string };
 
 /** Estructura fija del guion (vallado, puesto, camión): no dispara y corta el paso. */
 export interface MissionStructure {
@@ -157,6 +163,8 @@ export interface MissionEvent {
   alert?: string;
   /** Congela los precios esos segundos; Infinity los para hasta el final. */
   freezePrices?: number;
+  /** Abre (saca) las estructuras con esas etiquetas: la Enfermera abre la puerta. */
+  open?: string[];
 }
 
 /** Algo que pasa a los `after` segundos de empezado un paso (oleadas). */
@@ -195,6 +203,11 @@ export interface MissionScript {
    * súper tomado (tropa propia y nadie rival) frena la suba; con todos tomados no se mueve.
    */
   prices?: PriceRules & { stores?: MissionAnchor[]; storeRadius?: number };
+  /**
+   * Infiltración: los guardias (`watch`) suben la alarma si te ven. Cuando suena pasa `onTrip`
+   * (refuerzos, aviso) y los guardias salen a buscarte; con `tripsToLose`, a la tercera se pierde.
+   */
+  alarm?: AlarmRules & { onTrip?: MissionEvent; tripsToLose?: number };
   finale?: MissionFinale;
   /** Lo que se dice en cada momento del cierre. */
   finaleLines?: Partial<Record<FinaleMoment, StoryLine[]>>;

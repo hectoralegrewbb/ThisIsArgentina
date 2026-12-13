@@ -520,7 +520,8 @@ test.describe('HUD responsive', () => {
     await expect(story.locator('[data-chapter="hiper"]')).toHaveAttribute('data-status', 'locked');
     await expect(story.locator('[data-chapter="campo"]')).toHaveAttribute('data-status', 'locked');
     await expect(story.locator('[data-chapter="toneladas"]')).toHaveAttribute('data-status', 'locked');
-    await expect(story.locator('[data-chapter="vacunatorio"]')).toHaveAttribute('data-status', 'soon');
+    await expect(story.locator('[data-chapter="vacunatorio"]')).toHaveAttribute('data-status', 'locked');
+    await expect(story.locator('[data-chapter="motosierra"]')).toHaveAttribute('data-status', 'soon');
     await story.locator('[data-chapter="diciembreNegro"]').click();
     await expect(story.locator('.story__chapter')).toHaveCount(4);
     await expect(story.locator('[data-chapter="dic2"]')).toHaveAttribute('data-status', 'locked');
@@ -1039,6 +1040,22 @@ test.describe('Recolectables', () => {
     await expect(page.locator('#hud .goal__price')).toBeHidden();
     await page.waitForTimeout(1_500);
     await testInfo.attach(`toneladas-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    expect(errors).toEqual([]);
+  });
+
+  test('vacunatorio VIP: guardias, alarma y credencial', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    type Tia = { getState(): { chapterId: string | null; mapId: string }; chapter(id: string): void };
+    await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.chapter('vac1'));
+    const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
+    expect(state).toMatchObject({ chapterId: 'vac1', mapId: 'ministerio' });
+    await expect(page.locator('#hud .goal__title')).toHaveText('Hacé la fila', { timeout: 5_000 });
+    await expect(page.locator('#hud .goal__alarm')).toBeVisible();
+    await page.waitForTimeout(1_500);
+    await testInfo.attach(`vacunatorio-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     expect(errors).toEqual([]);
   });
 });

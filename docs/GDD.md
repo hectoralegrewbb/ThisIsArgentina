@@ -340,15 +340,37 @@ almohada). Vuelven Rulo con canas y **El Comisario**.
    Comisario y su hidrante, y llegar a la banca del Diputado Dormilón para despertarlo antes de que
    vote dormido. Se despierta, ve la plaza llena y pide un cuarto intermedio (y un choripán).
 
-### 7.7 Capítulos siguientes (diseño)
+### 7.7 Capítulo 5 · Vacunatorio VIP (2021) · implementado
 
-**Capítulo 5 · Vacunatorio VIP (2021).** Rulo hace la fila y se entera de que hay otra fila.
-Mecánica: **infiltración**. Guardias con conos de visión; si te ven sube la alarma. Credenciales de
-"amigo" que dejan pasar un rato. Personajes: **La Enfermera Firme** 💉 (aliada que abre puertas),
-**El Ministro Amigable** 🤝, **El Padrino de la Lista** 📋.
-1. *La fila*: llegar a la puerta del ministerio sin que te vean, con gente que se suma a la fila.
-2. *La lista*: entrar a la oficina y robar la lista VIP; si suena la alarma, a correr.
-3. *Escándalo*: llevar la lista hasta el móvil de la tele mientras el ministerio manda a todos a buscarte.
+Rulo hace cuatro horas de fila para la vacuna y ve que por la puerta del costado entran señores de
+traje sin hacer fila. Mecánica propia: **infiltración**. Los guardias marcados con `watch` miran en
+un cono (4,5 casillas, ±0,6 rad): caminando miran hacia donde van y quietos barren a los costados.
+Los muros, también los bajos del jardín, tapan la vista. Mientras ven a alguien propio sube la
+alarma (más rápido con más gente a la vista, con tope ×2); si se llena, suena: aviso, temblor,
+vibración, los guardias salen a buscar al último que vieron y el guion manda a la seguridad
+(`alarm.onTrip`). Después hay unos segundos de calma para escaparse. La **credencial de amigo**
+que se levanta del piso deja a todos invisibles un rato. El cartel de la alarma va en el panel del
+objetivo ("Nadie te ve", "Te están viendo", "¡Corré!", "Sos amigo"). Las puertas son estructuras
+con etiqueta que un evento abre (`open`). Reglas puras en `src/story/alarmMeter.ts`; escena en
+`src/match/missionWatch.ts`; cartel en `src/ui/hud/alarmBoard.ts`. Mapa nuevo solo de historia:
+**El Ministerio** (la fila que da vuelta a la manzana, el jardín con fuente y muros bajos, los
+pasillos de mármol, el despacho y el archivo, y el móvil de la tele cruzando la calle). Personajes
+nuevos con diseño propio: **La Enfermera Firme** 💉 (Peronismo, cofia, rodete y jeringa; no pelea,
+cura y abre puertas), **El Ministro Amigable** 🤝 (K, sonrisa enorme y caja de vacunas) y **El
+Padrino de la Lista** 📋 (K, anteojos negros, bigote y la carpeta). Son jefes que no hay que
+matar: el objetivo es la lista. Juegan los Zurdos con La Delegada.
+
+1. **La fila** (fácil, la alarma no hace perder): sumar dos grupos de la fila, sumar a la
+   Enfermera en la calle del hospital, cruzar el jardín hasta la fuente (con la credencial cerca
+   del portón) y llegar a la puerta, que la Enfermera abre.
+2. **La lista** (normal, tres alarmas y perdés): adentro, recorrer el pasillo, pasar por el archivo
+   y el despacho (aparece El Ministro Amigable) y escapar por la puerta de atrás con la seguridad
+   detrás.
+3. **Escándalo** (difícil): sumar a los periodistas (aparece El Padrino), bancar 45 s escondido en
+   la fila mientras la revisan y llevar a Rulo con la lista hasta el móvil de la tele con la calle
+   cortada. Curas: hospital, kiosco y milanesa.
+
+### 7.8 Capítulos siguientes (diseño)
 
 **Capítulo 6 · La motosierra (2023).** Rulo jubilado, con el bombo más gastado que nunca.
 Mecánica: **recortes**. El jefe final, **El Ajustador** 🪚, corta algo tuyo en cada fase (una
@@ -365,7 +387,7 @@ Personajes: **La Nieta** 🧒, **La Hinchada** 🥳, todos los personajes de la 
 2. *Al Obelisco*: abrir paso en una 9 de Julio llena con gente de todas las facciones.
 3. *La vuelta*: tomar los puntos del festejo a la vez; créditos con todos los personajes saludando.
 
-### 7.8 Retención y sensaciones
+### 7.9 Retención y sensaciones
 
 - Avance por capítulo en la portada ("2 de 4 misiones") con barra, y el año grande como arte.
 - Cada misión cierra con una línea de Rulo que adelanta la siguiente y el botón "Seguir la historia".

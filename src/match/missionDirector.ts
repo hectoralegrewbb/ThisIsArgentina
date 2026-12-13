@@ -41,6 +41,7 @@ import { MissionCures } from './missionCures';
 import { MissionHazards } from './missionHazards';
 import { MissionRecruits } from './missionRecruits';
 import { MissionRubble } from './missionRubble';
+import { MissionWatch } from './missionWatch';
 import type { PlacementWorld } from './placement';
 
 export interface MissionDirectorDeps {
@@ -68,6 +69,7 @@ const lossLines: Record<LossReason, string> = {
   escort: 'Ya no llegan suficientes de los que escoltabas',
   time: 'Se acabó el tiempo',
   prices: 'Los precios se fueron a las nubes',
+  alarm: 'Te descubrieron demasiadas veces',
 };
 
 /** Cada remarcada: los rivales pegan más y la tropa propia, con la panza vacía, camina más lento. */
@@ -97,6 +99,8 @@ export class MissionDirector implements Director {
   private readonly hazards: MissionHazards;
   private readonly cures: MissionCures;
   private readonly rubble: MissionRubble;
+  private readonly watch: MissionWatch;
+  private spotted = 0;
   /** Tropa propia en el mapa (para que el hospital devuelva a la que cae) y las que esperan volver. */
   private readonly roster = new Map<string, Pick<MissionSquad, 'troops' | 'unit' | 'gear'>>();
   private readonly fallen: Array<Pick<MissionSquad, 'troops' | 'unit' | 'gear'>> = [];
@@ -163,6 +167,19 @@ export class MissionDirector implements Director {
       revive: (at) => this.revive(at),
     });
     this.rubble = new MissionRubble({ scene, army, nav: layout.nav, fx, reducedMotion, resolve: (at) => this.anchor(at), feel: (kind) => deps.actions.feel(kind) });
+    this.watch = new MissionWatch({
+      scene,
+      army,
+      fx,
+      reducedMotion,
+      nav: layout.nav,
+      resolve: (at) => this.anchor(at),
+      feel: (kind) => deps.actions.feel(kind),
+      onPass: (seconds) => {
+        this.runner.disguise(seconds);
+        deps.actions.alert(`Credencial de amigo: ${seconds} s sin que te vean`, 'good');
+      },
+    });
     script.hazards?.forEach((hazard) => this.addHazard(hazard, false));
     script.structures?.forEach((structure) => this.placeStructure(structure));
     script.player.forEach((squad) => this.placeSquad('player', squad, false));
@@ -180,6 +197,7 @@ export class MissionDirector implements Director {
     this.hazards.destroy();
     this.cures.destroy();
     this.rubble.destroy();
+    this.watch.destroy();
     this.recruits.destroy();
     this.finale?.();
     this.finale = null;
@@ -198,6 +216,7 @@ export class MissionDirector implements Director {
     this.hazards.update(dt);
     this.cures.update(dt);
     this.rubble.update(dt);
+    this.spotted = this.watch.update(dt, this.runner.disguised);
     if (this.finale) return;
     this.recruits.update();
     this.handle(this.runner.step(dt, this.world()));
@@ -259,6 +278,7 @@ export class MissionDirector implements Director {
     this.hazards.relayout();
     this.cures.relayout();
     this.rubble.relayout();
+    this.watch.relayout();
     this.recruits.relayout();
   }
 
@@ -276,6 +296,8 @@ export class MissionDirector implements Director {
         this.collected(output.place);
       } else if (output.type === 'priceUp') {
         this.priceUp(output.level, output.value);
+      } else if (output.type === 'alarm') {
+        this.alarm(output.trips);
       } else if (output.type === 'stepDone') {
         this.celebrate();
         this.run(steps[output.index].onDone);
@@ -297,7 +319,9 @@ export class MissionDirector implements Director {
       this.hazards.clear(event.clear);
       this.cures.clear(event.clear);
       this.rubble.clear(event.clear);
+      this.watch.clear(event.clear);
     }
+    event.open?.forEach((tag) => this.open(tag));
     event.hazards?.forEach((hazard) => this.addHazard(hazard, true));
     event.structures?.forEach((structure) => this.placeStructure(structure));
     // Si el guion ya avisa con su propio cartel, no se pisa con el aviso genérico.
@@ -360,6 +384,27 @@ export class MissionDirector implements Director {
     this.deps.fx.shockwave(at.x, at.y, 0x9fe0ff);
     this.deps.fx.sparkle(at.x, at.y - 40, 0xbfefff, 1.2);
     this.deps.fx.floatingText(at.x, at.y - 70, '¡Listo!', '#bfefff');
+  }
+
+  /** Sonó la alarma: aviso fuerte, sacudón, los guardias salen a buscar y el guion manda gente. */
+  private alarm(trips: number): void {
+    const { actions, scene, store } = this.deps;
+    const limit = this.deps.script.alarm?.tripsToLose;
+    actions.alert(limit ? `¡Alarma! (${trips} de ${limit})` : '¡Alarma! Te vieron', 'bad');
+    actions.feel('alert');
+    if (!store.getState().preferences.reducedMotion) scene.cameras.main.shake(260, 0.006);
+    this.watch.chase();
+    this.run(this.deps.script.alarm?.onTrip);
+  }
+
+  /** La puerta se abre: la estructura se va sin pelea y libera la casilla. */
+  private open(tag: string): void {
+    for (const [id, owner] of this.tagOf) {
+      if (owner !== tag) continue;
+      this.tagOf.delete(id);
+      this.freeStructureCell(id);
+      this.deps.army.dismiss(id);
+    }
   }
 
   /** El cartel remarcó: rivales más fuertes, tropa propia más lenta, y todos se enteran. */
@@ -450,6 +495,7 @@ export class MissionDirector implements Director {
       if (squad.gear === 'hydrant') this.hazards.addHydrant(view.unitId);
       if (squad.gear === 'labeler' || squad.gear === 'retainer') this.hazards.addZapper(view.unitId, squad.gear);
       if (squad.gear === 'tractor') this.hazards.addTractor(view.unitId);
+      if (squad.watch) this.watch.addGuard(view.unitId);
       if (squad.elite && squad.elite > 1 && !entrance) view.markElite();
       if (!entrance) return;
       view.setVisible(false);
@@ -475,6 +521,7 @@ export class MissionDirector implements Director {
   private addHazard(hazard: MissionHazard, live: boolean): void {
     if (hazard.kind === 'cure') this.cures.add(hazard);
     else if (hazard.kind === 'rubble') this.rubble.add(hazard, live);
+    else if (hazard.kind === 'pass') this.watch.addPass(hazard);
     else this.hazards.add(hazard);
   }
 
@@ -557,6 +604,7 @@ export class MissionDirector implements Director {
       tagSpawned: (tag) => this.spawnedByTag.get(tag) ?? 0,
       tagArrived: (tag, at, radius) => this.arrive(tag, at, radius),
       joined: (tag) => this.recruits.joined(tag),
+      spotted: this.spotted,
     };
   }
 
