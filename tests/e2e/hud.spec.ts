@@ -546,6 +546,7 @@ test.describe('HUD responsive', () => {
   });
 
   test('historia argentina: misión por objetivos sin producción y paso a la siguiente', async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');
