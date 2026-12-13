@@ -1,5 +1,6 @@
 import { createRng } from '../../core/rng';
 import type { BlockStyle, CityBlock } from '../../maps/types';
+import { drawBarrio } from './city/barrioArt';
 import { ink } from './factionLooks';
 import { type IsoArt } from './groundArt';
 import { createIsoArt, isoBox, onFace, type BoxColors } from './mapArt';
@@ -35,6 +36,7 @@ function windows(pc: PixelCanvas, a: Vec, b: Vec, h: number, look: StyleLook, rn
 
 /** Manzana que encuadra el mapa: no se pisa, solo da contexto de ciudad. */
 export function drawBlockArt(block: CityBlock, seed: number): IsoArt {
+  if (block.style === 'colonial' || block.style === 'office') return drawBarrio(block, seed);
   const look = looks[block.style];
   const extra = block.style === 'church' ? 18 : 6;
   const { pc, north } = createIsoArt(block.w, block.d, block.h, extra);
@@ -56,7 +58,7 @@ export function drawBlockArt(block: CityBlock, seed: number): IsoArt {
   const roof = { x: north.x + ((block.w - block.d) * 16) / 2, y: north.y - block.h + ((block.w + block.d) * 8) / 2 };
   if (block.style === 'church') {
     pc.ellipse(roof.x, roof.y - 6, 8, 8, 0x7fa39a).ellipse(roof.x - 2, roof.y - 8, 3, 3, shade(0x7fa39a, 0.25)).rect(roof.x, roof.y - 18, 1, 5, 0xf6c445);
-  } else if (block.style === 'office' || block.style === 'tower') {
+  } else if (block.style === 'tower') {
     pc.rect(roof.x - 3, roof.y - 3, 6, 3, shade(look.walls.top, -0.2)).rect(roof.x + 4, roof.y - 1, 2, 2, shade(look.walls.top, 0.2));
   } else if (block.style === 'bank') {
     for (let t = 0.1; t < 1; t += 0.2) {
