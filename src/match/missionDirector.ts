@@ -654,6 +654,8 @@ export class MissionDirector implements Director {
       joined: (tag) => this.recruits.joined(tag),
       spotted: this.spotted,
       cheered: this.crowds.cheered,
+      crowdsClosed: this.crowds.closed,
+      enemyAlive: this.alive('enemy'),
     };
   }
 

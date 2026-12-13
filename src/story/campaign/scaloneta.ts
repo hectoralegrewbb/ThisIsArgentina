@@ -49,13 +49,13 @@ export const scaloneta: ChapterDef[] = [
       goal: 'Buscá a tu nieta, juntá a los vecinos y llegá al club antes de los penales. No hay rival: el problema es la gente.',
       cast: 'Rulo, abuelo, con el bombo. El barrio entero en la calle, con la camiseta.',
       briefing: [
-        { ...rulo, text: 'Diciembre de 2022. Vi caer gobiernos, precios y piedras. Hoy lo único que se cae es mi presión.' },
+        { ...rulo, text: 'Diciembre de 2022. Vi caer gobiernos, precios y piedras. Hoy lo único que se cae es mi presión. Y el sueldo, pero eso ya es costumbre.' },
         { ...nieta, text: '¡Abuelo! ¡Van a penales! ¿Llegamos al club?' },
-        { ...rulo, text: 'Hoy no hay a quién pelearle: la calle está llena. Si nos quedamos cantando con la gente, se corren.' },
+        { ...rulo, text: 'Hoy no hay a quién pelearle: la calle es del pueblo. Si nos quedamos cantando con la gente, se corren.' },
       ],
       victory: [
-        { ...relator, text: '¡Gooool! ¡Es campeón! ¡Es campeón el pueblo que esperó treinta y seis años!' },
-        { ...rulo, text: 'Lloré en 2001 de bronca. Hoy lloro de otra cosa. Vamos al Obelisco.' },
+        { ...relator, text: '¡Es campeón! ¡Es campeón el pueblo que esperó treinta y seis años! Con pibes que salieron de un potrero, no de una academia.' },
+        { ...rulo, text: 'Lloré en 2001 de bronca. Hoy lloro de otra cosa. Vamos al Obelisco: esta copa no la cotiza ningún banco.' },
       ],
       defeat: [{ ...nieta, text: 'Abuelo, lo vimos por la radio del colectivo... la próxima salimos antes y abrimos paso cantando.' }],
       script: {
@@ -83,9 +83,9 @@ export const scaloneta: ChapterDef[] = [
               { ...rulo, text: 'Subí. Pero agarrate del bombo, que esto se mueve.' },
             ],
           },
-          fans({ point: 'Cabecera' }, 'vecinos', [{ ...hinchada, text: '¡Vamos al club, que el televisor de la cantina es el más grande del barrio!' }]),
+          fans({ point: 'Cabecera' }, 'vecinos', [{ ...hinchada, text: '¡Vamos al club, que el televisor de la cantina es el más grande del barrio! Lo compramos con rifas. El club es de los socios.' }]),
           fans({ point: 'Estación' }, 'vecinos', [{ ...hinchada, text: '¡Paren el tren! ¡Nos bajamos todos!' }]),
-          fans({ point: 'Galpones' }, 'vecinos', [{ ...hinchada, text: 'Estábamos mirando en el celular con un cable. ¡Vamos con ustedes!' }]),
+          fans({ point: 'Galpones' }, 'vecinos', [{ ...hinchada, text: 'Estábamos mirando en el celular con un cable. El cable lo pagamos en doce cuotas. ¡Vamos con ustedes!' }]),
         ],
         steps: [
           {
@@ -110,7 +110,7 @@ export const scaloneta: ChapterDef[] = [
             hint: 'La puerta del club está tapada. Cantá con {n} amontonamientos más para pasar.',
             objective: { kind: 'cheer', count: 3 },
             onStart: {
-              say: [{ ...relator, text: 'Final del alargue. Vamos a los penales. ¡Que nadie se mueva de su casa!' }],
+              say: [{ ...relator, text: 'Final del alargue. Vamos a los penales. ¡Que nadie se mueva de su casa! Ni el patrón, que hoy los dejó salir temprano.' }],
               alert: 'Se llenó la puerta del club',
               hazards: [crowd({ u: 0.86, v: 0.66 }, 2.4, 8), crowd({ u: 0.92, v: 0.58 }, 2.2, 8)],
             },
@@ -142,13 +142,13 @@ export const scaloneta: ChapterDef[] = [
       goal: 'Sumá a la hinchada de todas las facciones, abrí paso por la avenida y llevá a la nieta al Obelisco.',
       cast: 'Rulo y la nieta. En la calle, gente de todos los capítulos con la misma camiseta.',
       briefing: [
-        { ...rulo, text: 'Cinco millones de personas en la calle y ninguna quiere pelear. Nunca vi la 9 de Julio así.' },
-        { ...comisario, text: 'Hoy estoy de franco. Si me ve un superior, decile que estoy en un operativo de abrazos.' },
+        { ...rulo, text: 'Cinco millones de personas en la calle y ninguna quiere pelear. Imaginate si un día se juntan por el salario.' },
+        { ...comisario, text: 'Hoy estoy de franco. Si me ve un superior, decile que estoy en un operativo de abrazos. Al final yo también cobro en pesos.' },
         { ...nieta, text: '¡Al Obelisco, abuelo! ¡Quiero ver la bandera gigante!' },
       ],
       victory: [
         { ...nieta, text: '¡Llegamos! Abuelo, ¿siempre es así la Argentina?' },
-        { ...rulo, text: 'Casi nunca. Por eso hay que acordarse de este día.' },
+        { ...rulo, text: 'Casi nunca. Por eso hay que acordarse de este día: cuando estamos todos juntos, no hay quien nos pare.' },
       ],
       defeat: [{ ...rulo, text: 'Nos tragó la marea. Juntá gente de todos lados primero: cuantos más cantan, más rápido se corren.' }],
       script: {
@@ -168,10 +168,10 @@ export const scaloneta: ChapterDef[] = [
           crowd({ u: 0.78, v: 0.6 }, 2.4, 8),
         ],
         recruits: [
-          recruit({ point: 'Corrientes' }, vendedoraUnit, 'hinchada', [{ ...vendedora, text: '¡Choripán gratis para el que cante más fuerte! Bueno, a mitad de precio.' }]),
-          recruit({ point: 'Retiro' }, patronaUnit, 'hinchada', [{ ...patronaSilo, text: 'Vine del campo en la camioneta. Hoy el mate se comparte con cualquiera.' }]),
+          recruit({ point: 'Corrientes' }, vendedoraUnit, 'hinchada', [{ ...vendedora, text: '¡Choripán gratis para el que cante más fuerte! Bueno, a mitad de precio. La carne no la regala ni el campeón del mundo.' }]),
+          recruit({ point: 'Retiro' }, patronaUnit, 'hinchada', [{ ...patronaSilo, text: 'Vine del campo en la camioneta. Hoy el mate se comparte con cualquiera. Hasta con el peón, mirá.' }]),
           recruit({ u: 0.36, v: 0.86 }, comisarioUnit, 'hinchada', [{ ...comisario, text: '¡Acá estoy! Sin el kepi no me reconoce nadie. Qué lindo.' }]),
-          recruit({ u: 0.88, v: 0.36 }, chelaUnit, 'hinchada', [{ ...donaChela, text: 'La misma cacerola de 2001, Rulo. Hoy suena distinto.' }]),
+          recruit({ u: 0.88, v: 0.36 }, chelaUnit, 'hinchada', [{ ...donaChela, text: 'La misma cacerola de 2001, Rulo. Hoy suena distinto. Esta vez no la golpeamos de hambre.' }]),
         ],
         steps: [
           {
@@ -224,13 +224,13 @@ export const scaloneta: ChapterDef[] = [
       goal: 'Reuní a los personajes de toda la historia, abrí paso en la Plaza y tené los tres rincones del festejo a la vez.',
       cast: 'Rulo y la nieta. Y todos los que se cruzaron en el camino, de todas las facciones.',
       briefing: [
-        { ...rulo, text: 'La misma Plaza donde empezó todo, en 2001. Ahora cantamos todos juntos.' },
-        { ...ajustador, text: 'Vine a recortar... la distancia. Bueno, a abrazar. No le digan a nadie.' },
+        { ...rulo, text: 'La misma Plaza donde empezó todo, en 2001. Ahí nos reprimieron; hoy la llenamos de alegría. La Plaza siempre fue nuestra.' },
+        { ...ajustador, text: 'Vine a recortar... la distancia. Bueno, a abrazar. No le digan a nadie, que me echan del directorio.' },
         { ...nieta, text: 'Abuelo, ¿la vuelta olímpica se da caminando o corriendo?' },
       ],
       victory: [
-        { ...rulo, text: 'Treinta y seis años, cinco crisis y un bombo. Valió la pena cada golpe.' },
-        { ...nieta, text: 'Abuelo, ¿me prestás el bombo? La próxima historia la cuento yo.' },
+        { ...rulo, text: 'Treinta y seis años, cinco crisis, tres ajustes y un bombo. Nos sacaron todo menos esto. Valió la pena cada golpe.' },
+        { ...nieta, text: 'Abuelo, ¿me prestás el bombo? La próxima historia la cuento yo. Y la ganamos sin que nadie se quede afuera.' },
       ],
       defeat: [{ ...rulo, text: 'Nos cansamos antes de la vuelta. Repartite en los tres rincones y pasá por el kiosco y la olla.' }],
       script: {
@@ -257,17 +257,17 @@ export const scaloneta: ChapterDef[] = [
           crowd({ u: 0.36, v: 0.8 }, 2.4, 9),
         ],
         recruits: [
-          recruit({ point: 'Catedral' }, pochaUnit, 'todos', [{ ...tiaPocha, text: 'Traje la olla grande. Hoy no se le niega guiso a nadie, ni al Ajustador.' }]),
-          recruit({ point: 'Banco Nación' }, ministroUnit, 'todos', [{ ...ministroRetencion, text: 'Hoy no retengo nada. Tomá, una banderita. Gratis, por esta vez.' }]),
-          recruit({ point: 'Cabildo' }, ajustadorUnit, 'todos', [{ ...ajustador, text: 'Dejé la motosierra en casa. ¿Ustedes también lloran? Yo no. Bueno, un poco.' }]),
-          recruit({ point: 'Parque Colón' }, vendedoraUnit, 'todos', [{ ...vendedora, text: '¡Choripán de campeón! Este lo pago yo.' }]),
+          recruit({ point: 'Catedral' }, pochaUnit, 'todos', [{ ...tiaPocha, text: 'Traje la olla grande. Hoy no se le niega guiso a nadie, ni al Ajustador. Así somos: el que tiene hambre come.' }]),
+          recruit({ point: 'Banco Nación' }, ministroUnit, 'todos', [{ ...ministroRetencion, text: 'Hoy no retengo nada. Tomá, una banderita. Gratis, por esta vez. Mañana vuelvo a cobrarle al que más tiene.' }]),
+          recruit({ point: 'Cabildo' }, ajustadorUnit, 'todos', [{ ...ajustador, text: 'Dejé la motosierra en casa. ¿Ustedes también lloran? Yo no. Bueno, un poco. La alegría no se puede privatizar, qué bronca.' }]),
+          recruit({ point: 'Parque Colón' }, vendedoraUnit, 'todos', [{ ...vendedora, text: '¡Choripán de campeón! Este lo pago yo. Con lo que me ahorré en el blanqueo, aclaro.' }]),
         ],
         steps: [
           {
             title: 'Reuní a todos',
             hint: 'Los de todas las historias están en la Plaza: buscá a {n} más.',
             objective: { kind: 'recruit', count: 4, tag: 'todos' },
-            onStart: { say: [{ ...rulo, text: 'Están todos en algún rincón de la Plaza. Hoy no queda nadie afuera.' }] },
+            onStart: { say: [{ ...rulo, text: 'Están todos en algún rincón de la Plaza. Hoy no queda nadie afuera. Ojalá fuera así todos los días.' }] },
             waves: [
               { after: 25, event: { alert: '¡Llegan columnas de todos los barrios!', hazards: [crowd({ u: 0.36, v: 0.36 }, 2.4, 9), crowd({ u: 0.66, v: 0.66 }, 2.4, 9)] } },
               { after: 70, event: { hazards: [crowd({ u: 0.2, v: 0.5 }, 2.4, 9), crowd({ u: 0.5, v: 0.2 }, 2.4, 9)] } },

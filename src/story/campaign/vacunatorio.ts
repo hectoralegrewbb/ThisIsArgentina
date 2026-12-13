@@ -52,7 +52,7 @@ export const vacunatorio: ChapterDef[] = [
     id: 'vac1',
     number: 1,
     title: 'La fila',
-    teaser: 'Cuatro horas de fila y una puerta al costado por la que entran otros.',
+    teaser: 'Cuatro horas de fila y una puerta al costado por la que entran los de siempre.',
     factionId: 'zurdos',
     mapId: 'ministerio',
     mission: {
@@ -61,13 +61,13 @@ export const vacunatorio: ChapterDef[] = [
       goal: 'Sumá gente de la fila y a la Enfermera Firme, cruzá el jardín sin que te vean y llegá a la puerta del ministerio.',
       cast: 'Tu grupo: Rulo y 3 vecinos. Enfrente: guardias que miran en un cono; si te ven, sube la alarma.',
       briefing: [
-        { ...rulo, text: 'Febrero de 2021. Cuatro horas de fila para la vacuna, y la fila no se mueve.' },
-        { ...rulo, text: 'Pero por la puerta del costado entran señores de traje sin hacer fila. Vamos a ver qué pasa ahí adentro.' },
+        { ...rulo, text: 'Febrero de 2021. Cuatro horas de fila para la vacuna. La pandemia era igual para todos, decían. La fila, no.' },
+        { ...rulo, text: 'Por la puerta del costado entran señores de traje sin hacer fila. Hay una sola cosa más vieja que la grieta: el acomodo. Vamos a ver.' },
         { ...rulo, text: 'Los guardias miran en un cono amarillo. Si te ve, se pone rojo y sube la alarma. Andá por detrás de los muros.' },
       ],
       victory: [
-        { ...enfermera, text: 'Pasen por acá, que yo tengo la llave de la guardia. Y pónganse bien el barbijo.' },
-        { ...rulo, text: 'Adentro. Ahora a buscar esa otra fila.' },
+        { ...enfermera, text: 'Pasen por acá, que yo tengo la llave de la guardia. Y pónganse bien el barbijo, que a ustedes nadie los vacuna por amigos.' },
+        { ...rulo, text: 'Adentro. Ahora a buscar esa otra fila. La que no tiene sillas de plástico ni sol en la nuca.' },
       ],
       defeat: [{ ...rulo, text: 'Nos sacaron a todos. Esperá a que el cono mire para otro lado y cruzá por detrás de los muros bajos.' }],
       script: {
@@ -87,8 +87,8 @@ export const vacunatorio: ChapterDef[] = [
           { kind: 'pass', at: { u: 0.78, v: 0.66 }, seconds: 18, tag: 'credencial' },
         ],
         recruits: [
-          { at: { point: 'La fila' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: vecino, tag: 'fila', say: [{ ...rulo, text: 'Los de la fila se suman. "Total, de acá no nos mueve nadie."' }] },
-          { at: { point: 'Fin de la fila' }, troops: [{ kind: 'melee', count: 2 }], unit: vecino, tag: 'fila', say: [{ ...rulo, text: 'Los del final también. Tenían número 412.' }] },
+          { at: { point: 'La fila' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: vecino, tag: 'fila', say: [{ ...rulo, text: 'Los de la fila se suman. Colectiveros, cajeras, albañiles: los esenciales. Esenciales para trabajar, no para vacunarse.' }] },
+          { at: { point: 'Fin de la fila' }, troops: [{ kind: 'melee', count: 2 }], unit: vecino, tag: 'fila', say: [{ ...rulo, text: 'Los del final también. Tenían número 412. El amigo del ministro tenía número cero.' }] },
           {
             at: { u: 0.88, v: 0.5 },
             troops: [{ kind: 'ranged', count: 1 }],
@@ -96,8 +96,8 @@ export const vacunatorio: ChapterDef[] = [
             tag: 'enfermera',
             radius: 3,
             say: [
-              { ...enfermera, text: 'Doce horas de guardia y ahora me piden turnos para amigos. Ni loca. ¿Ustedes van para adentro? Voy.' },
-              { ...rulo, text: 'Con usted adelante, hasta las puertas se abren.' },
+              { ...enfermera, text: 'Doce horas de guardia, sueldo de residente y ahora me piden turnos para amigos. Ni loca. ¿Ustedes van para adentro? Voy.' },
+              { ...rulo, text: 'Con usted adelante, hasta las puertas se abren. La salud pública la sostienen ustedes, no los que posan en la foto.' },
             ],
           },
         ],
@@ -106,14 +106,14 @@ export const vacunatorio: ChapterDef[] = [
             title: 'Hacé la fila',
             hint: 'Sumá a la gente de la fila de la vereda. Faltan {n}.',
             objective: { kind: 'recruit', count: 2, tag: 'fila' },
-            onStart: { say: [{ ...rulo, text: 'Primero la fila: solos no vamos a ningún lado.' }] },
+            onStart: { say: [{ ...rulo, text: 'Primero la fila: solos no vamos a ningún lado. El privilegio se organiza en secreto; nosotros, a la vista.' }] },
             waves: [{ after: 35, event: { alert: '¡Un guardia sale a mirar!', squads: [watcher({ point: 'Portón' }, 'patrol', { point: 'La fila' })] } }],
           },
           {
             title: 'Sumá a la Enfermera',
             hint: 'La Enfermera Firme sale del hospital por la calle de al lado.',
             objective: { kind: 'recruit', count: 1, tag: 'enfermera' },
-            onStart: { say: [{ ...rulo, text: 'En el hospital de la esquina hay una enfermera que sabe todo. Y tiene llaves.' }] },
+            onStart: { say: [{ ...rulo, text: 'En el hospital de la esquina hay una enfermera que sabe todo. Y tiene llaves. Las enfermeras siempre tienen las llaves y nunca el aumento.' }] },
             waves: [{ after: 25, event: { alert: '¡Otro guardia en la calle!', squads: [watcher({ u: 0.8, v: 0.2 }, 'patrol', { u: 0.82, v: 0.62 })] } }],
           },
           {
@@ -146,12 +146,12 @@ export const vacunatorio: ChapterDef[] = [
       goal: 'Recorré los pasillos sin que te vean, sacá la lista del archivo y del despacho y escapá por la puerta de atrás.',
       cast: 'Tu grupo: Rulo, la Enfermera Firme y 4 vecinos. Enfrente: guardias adentro y El Ministro Amigable en su despacho.',
       briefing: [
-        { ...rulo, text: 'Adentro huele a lavandina y a café caro. Los pasillos están llenos de guardias.' },
+        { ...rulo, text: 'Adentro huele a lavandina y a café importado. Los pasillos están llenos de guardias cuidando la heladera de las vacunas de los amigos.' },
         { ...enfermera, text: 'La lista tiene dos partes: una en el archivo y otra en el despacho. Si suena la alarma tres veces, nos echan.' },
       ],
       victory: [
-        { ...rulo, text: '¡La tenemos! Nombres, apellidos y "amigo de" al lado de cada uno.' },
-        { ...enfermera, text: 'Y yo que vacunaba por orden de llegada. Qué ingenua.' },
+        { ...rulo, text: '¡La tenemos! Nombres, apellidos y "amigo de" al lado de cada uno. Ni un colectivero. Qué casualidad.' },
+        { ...enfermera, text: 'Y yo que vacunaba por orden de llegada. Qué ingenua. Para algunos, el orden de llegada es el orden de apellido.' },
       ],
       defeat: [{ ...enfermera, text: 'Nos vieron demasiadas veces. Mirá hacia dónde apunta cada cono y pasá cuando barre para el otro lado.' }],
       script: {
@@ -179,7 +179,7 @@ export const vacunatorio: ChapterDef[] = [
             title: 'Buscá la oficina',
             hint: 'Recorré el pasillo sin que te vean.',
             objective: { kind: 'reach', at: { point: 'Pasillo' }, radius: 2.4 },
-            onStart: { say: [{ ...enfermera, text: 'Por la alfombra roja se llega a todos lados. Por eso la cuidan tanto.' }] },
+            onStart: { say: [{ ...enfermera, text: 'Por la alfombra roja se llega a todos lados. Por eso la cuidan tanto: es lo único en este ministerio que no tiene fila.' }] },
             waves: [{ after: 25, event: { alert: '¡Un guardia viene por el pasillo!', squads: [watcher({ u: 0.3, v: 0.12 }, 'patrol', { point: 'Pasillo' })] } }],
           },
           {
@@ -188,8 +188,8 @@ export const vacunatorio: ChapterDef[] = [
             objective: { kind: 'collect', at: [{ point: 'Archivo' }, { point: 'Despacho' }], radius: 1.8 },
             onStart: {
               say: [
-                { ...ministroAmigable, text: '¡Hola, hola! ¿Tienen turno? ¿Son amigos de alguien? Todos somos amigos de alguien.' },
-                { ...rulo, text: 'Somos de la fila de afuera, ministro. La larga.' },
+                { ...ministroAmigable, text: '¡Hola, hola! ¿Tienen turno? ¿Son amigos de alguien? Todos somos amigos de alguien. Unos más amigos que otros.' },
+                { ...rulo, text: 'Somos de la fila de afuera, ministro. La larga. La que vota y después espera.' },
               ],
               squads: [{ team: 'enemy', at: { point: 'Despacho' }, troops: [{ kind: 'melee', count: 1 }], unit: ministroUnit, stance: 'guard', watch: true, tag: 'ministro' }],
             },
@@ -206,7 +206,7 @@ export const vacunatorio: ChapterDef[] = [
               open: ['atras'],
               alert: '¡Se dieron cuenta!',
               say: [
-                { ...ministroAmigable, text: '¿Y la lista? ¿Alguien vio una carpeta que decía "AMIGOS"? Era para... vacunar amigos.' },
+                { ...ministroAmigable, text: '¿Y la lista? ¿Alguien vio una carpeta que decía "AMIGOS"? Era para... vacunar amigos. Los amigos también son pueblo, ¿no?' },
                 { ...enfermera, text: 'Abrí la de atrás. ¡Corran!' },
               ],
               squads: [{ team: 'enemy', at: { point: 'Puerta' }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 1 }], unit: seguridad, stance: 'advance', to: { point: 'Pasillo' } }],
@@ -221,7 +221,7 @@ export const vacunatorio: ChapterDef[] = [
     id: 'vac3',
     number: 3,
     title: 'Escándalo',
-    teaser: 'La lista va en un sobre y el móvil de la tele espera del otro lado de la calle.',
+    teaser: 'La lista va en un sobre y el móvil de la tele espera del otro lado. La misma tele que nunca filmó la fila.',
     factionId: 'zurdos',
     mapId: 'ministerio',
     mission: {
@@ -230,13 +230,13 @@ export const vacunatorio: ChapterDef[] = [
       goal: 'Juntá a los periodistas, bancá en la fila mientras te buscan y llevá a Rulo con la lista hasta el móvil de la tele.',
       cast: 'Tu grupo: Rulo con la lista, la Enfermera Firme y 5 vecinos. Enfrente: todo el ministerio y El Padrino de la Lista.',
       briefing: [
-        { ...padrino, text: 'Esa lista es mía. Tiene a mis amigos, a los amigos de mis amigos y a la tía de un amigo.' },
-        { ...rulo, text: 'Ahora es de todos. El móvil de la tele está del otro lado de la calle.' },
+        { ...padrino, text: 'Esa lista es mía. Tiene a mis amigos, a los amigos de mis amigos y a la tía de un amigo. Ningún pobre: no conozco ninguno.' },
+        { ...rulo, text: 'Ahora es de todos. El móvil de la tele está del otro lado de la calle. Por una vez, que filmen hacia arriba.' },
       ],
       victory: [
-        { ...rulo, text: 'En vivo y en directo: la lista entera, con los "amigos de" y todo. La otra fila se terminó.' },
-        { ...padrino, text: 'Yo no tengo nada que ver. Yo solamente tenía la lista. En la mano. Con mi letra.' },
-        { ...enfermera, text: 'Mañana sigo vacunando por orden de llegada. Como tiene que ser.' },
+        { ...rulo, text: 'En vivo y en directo: la lista entera, con los "amigos de" y todo. La otra fila se terminó. La de los privilegios, digo; esa no se termina nunca.' },
+        { ...padrino, text: 'Yo no tengo nada que ver. Yo solamente tenía la lista. En la mano. Con mi letra. Y mi firma. Pero es una operación de prensa.' },
+        { ...enfermera, text: 'Mañana sigo vacunando por orden de llegada. Como tiene que ser. Al que traiga una tarjeta, le doy turno para el año que viene.' },
       ],
       defeat: [{ ...enfermera, text: 'Agarraron a Rulo con la lista. Que vaya en el medio del grupo, y curalo al lado mío.' }],
       script: {
@@ -261,8 +261,8 @@ export const vacunatorio: ChapterDef[] = [
           { kind: 'pass', at: { u: 0.62, v: 0.8 }, seconds: 15, tag: 'credencial' },
         ],
         recruits: [
-          { at: { point: 'Fin de la fila' }, troops: [{ kind: 'ranged', count: 2 }], unit: periodista, tag: 'prensa', say: [{ ...rulo, text: 'Dos periodistas que hacían la nota de la fila. Ahora tienen otra nota.' }] },
-          { at: { u: 0.9, v: 0.7 }, troops: [{ kind: 'ranged', count: 2 }, { kind: 'melee', count: 1 }], unit: periodista, tag: 'prensa', say: [{ ...rulo, text: 'El camarógrafo y su asistente. "¿Esto sale en vivo?" Sale.' }] },
+          { at: { point: 'Fin de la fila' }, troops: [{ kind: 'ranged', count: 2 }], unit: periodista, tag: 'prensa', say: [{ ...rulo, text: 'Dos periodistas precarizados que hacían la nota de la fila. Cobran por nota; hoy cobran doble.' }] },
+          { at: { u: 0.9, v: 0.7 }, troops: [{ kind: 'ranged', count: 2 }, { kind: 'melee', count: 1 }], unit: periodista, tag: 'prensa', say: [{ ...rulo, text: 'El camarógrafo y su asistente. "¿Esto sale en vivo?" Sale. Por primera vez el noticiero muestra a los de arriba colándose.' }] },
         ],
         steps: [
           {
@@ -270,7 +270,7 @@ export const vacunatorio: ChapterDef[] = [
             hint: 'Sumá a los periodistas de la cuadra. Faltan {n}.',
             objective: { kind: 'recruit', count: 2, tag: 'prensa' },
             onStart: {
-              say: [{ ...padrino, text: 'Busquen al del bombo. El que tiene la carpeta.' }],
+              say: [{ ...padrino, text: 'Busquen al del bombo. El que tiene la carpeta. Los del bombo siempre terminan sabiendo demasiado.' }],
               squads: [{ team: 'enemy', at: { point: 'Puerta' }, troops: [{ kind: 'melee', count: 1 }], unit: padrinoUnit, stance: 'advance', to: { point: 'Fin de la fila' }, tag: 'padrino' }],
             },
             waves: [
@@ -281,7 +281,7 @@ export const vacunatorio: ChapterDef[] = [
             title: 'Bancá en la fila',
             hint: 'Metete en la fila: los vecinos te cubren mientras pasan los que te buscan.',
             objective: { kind: 'hold', at: { point: 'La fila' }, seconds: 45, radius: 3 },
-            onStart: { say: [{ ...rulo, text: 'En la fila nadie te encuentra: somos cuatrocientos con barbijo.' }] },
+            onStart: { say: [{ ...rulo, text: 'En la fila nadie te encuentra: somos cuatrocientos con barbijo. Para ellos todos los pobres somos iguales; hoy nos sirve.' }] },
             waves: [
               { after: 10, event: { alert: '¡Revisan la fila!', squads: [{ team: 'enemy', at: { point: 'Portón' }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 1 }], unit: seguridad, stance: 'advance', to: { point: 'La fila' } }] } },
               { after: 32, event: { squads: [{ team: 'enemy', at: { point: 'Esquina' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 2 }], unit: seguridad, stance: 'advance', to: { point: 'La fila' } }] } },
@@ -293,7 +293,7 @@ export const vacunatorio: ChapterDef[] = [
             objective: { kind: 'escort', tag: 'rulo', at: { point: 'Móvil' }, radius: 2.6 },
             onStart: {
               alert: '¡Vamos al móvil!',
-              say: [{ ...padrino, text: '¡Cierren la calle! ¡Que no llegue a la tele!' }],
+              say: [{ ...padrino, text: '¡Cierren la calle! ¡Que no llegue a la tele! ¡Llamen a algún amigo del canal!' }],
             },
             waves: [
               { after: 20, event: { alert: '¡Cortan la calle!', squads: [{ team: 'enemy', at: { point: 'Vereda de enfrente' }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 2 }], unit: seguridad, stance: 'advance', to: { u: 0.85, v: 0.4 } }] } },

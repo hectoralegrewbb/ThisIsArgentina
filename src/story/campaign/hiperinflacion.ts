@@ -28,7 +28,7 @@ export const hiperinflacion: ChapterDef[] = [
     id: 'hip1',
     number: 1,
     title: 'La olla',
-    teaser: 'Tres almacenes, una olla y un precio que no para de subir.',
+    teaser: 'Tres almacenes, una olla y un precio que sube mientras los sueldos miran.',
     factionId: 'zurdos',
     mapId: 'monumentoBandera',
     mission: {
@@ -37,15 +37,15 @@ export const hiperinflacion: ChapterDef[] = [
       goal: 'Sumá a la cuadra, juntá los ingredientes en los 3 almacenes, llevalos a la olla y aguantá hasta que esté el guiso.',
       cast: 'Tu columna: Rulito y 8 compañeros. Enfrente: la Seguridad Privada de los súper.',
       briefing: [
-        { ...rulo, text: 'Antes de las cacerolas hubo ollas. 1989, Rosario. Yo era Rulito y tenía un bombo nuevo y cero pesos.' },
-        { ...tiaPocha, text: 'Nene, el pan sale una cosa a la mañana y otra a la tarde. Traeme lo que haya antes de que remarquen.' },
+        { ...rulo, text: 'Antes de las cacerolas hubo ollas. 1989, Rosario. Yo era Rulito, tenía un bombo nuevo y cero australes. Los grandes, en cambio, tenían dólares.' },
+        { ...tiaPocha, text: 'Nene, el pan sale una cosa a la mañana y otra a la tarde. El sueldo, en cambio, sale lo mismo todo el mes. Traeme lo que haya.' },
         { ...rulito, text: 'Cada vez que sube el cartel, los de seguridad se ponen más bravos. Si pasa la raya roja, no alcanza para nada.' },
       ],
       victory: [
-        { ...tiaPocha, text: '¡Guiso para todo el barrio! Y el que quiera repetir, que haga la fila otra vez.' },
-        { ...rulito, text: 'La olla no baja los precios, pero llena la panza. Mañana vamos por los súper.' },
+        { ...tiaPocha, text: '¡Guiso para todo el barrio! Esto es la economía de verdad: lo que hay, se reparte. El que quiera repetir, a la fila.' },
+        { ...rulito, text: 'La olla no baja los precios, pero llena la panza. Mañana vamos por los súper, que esconden la mercadería para remarcarla.' },
       ],
-      defeat: [{ ...tiaPocha, text: 'Se nos fueron los precios a las nubes. Probá de nuevo, y pasá por los almacenes sin dar vueltas.' }],
+      defeat: [{ ...tiaPocha, text: 'Se nos fueron los precios a las nubes, y los formadores de precios a Punta del Este. Probá de nuevo, sin dar vueltas.' }],
       script: {
         level: 1,
         prices: { item: 'Kilo de pan', start: 1200, rise: 1.3, every: 40, limit: 12000, freezeOnCollect: 12 },
@@ -62,8 +62,8 @@ export const hiperinflacion: ChapterDef[] = [
           { at: { point: 'Plaza 25 de Mayo' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: seguridad, stance: 'guard' },
         ],
         recruits: [
-          { at: { u: 0.5, v: 0.8 }, troops: [{ kind: 'melee', count: 2 }], tag: 'vecinos', say: [{ ...rulito, text: 'Los de la cuadra se suman. Traen platos hondos, por las dudas.' }] },
-          { at: { u: 0.84, v: 0.5 }, troops: [{ kind: 'ranged', count: 2 }], tag: 'vecinos', say: [{ ...tiaPocha, text: 'Las chicas del centro vecinal traen ollas y gomeras. Para la sopa y para lo otro.' }] },
+          { at: { u: 0.5, v: 0.8 }, troops: [{ kind: 'melee', count: 2 }], tag: 'vecinos', say: [{ ...rulito, text: 'Los de la cuadra se suman. Traen platos hondos: con la inflación, el plato playo es un lujo.' }] },
+          { at: { u: 0.84, v: 0.5 }, troops: [{ kind: 'ranged', count: 2 }], tag: 'vecinos', say: [{ ...tiaPocha, text: 'Las chicas del centro vecinal traen ollas y gomeras. La olla es para los nuestros, la gomera para los que esconden el aceite.' }] },
         ],
         steps: [
           {
@@ -89,7 +89,7 @@ export const hiperinflacion: ChapterDef[] = [
             hint: 'Llevá la columna hasta la olla de la Tía Pocha.',
             objective: { kind: 'reach', at: ollaAt, radius: 2.2 },
             onDone: {
-              say: [{ ...tiaPocha, text: '¡Al fuego! El que está cerca de la olla se cura solo, con el olorcito nomás.' }],
+              say: [{ ...tiaPocha, text: '¡Al fuego! El que está cerca de la olla se cura solo. Lo que el mercado no da, lo da el barrio.' }],
               hazards: [{ kind: 'heal', at: ollaAt, radius: 2.6, perSecond: 0.04, tag: 'olla' }],
               squads: [{ team: 'player', ...pocha({ u: 0.7, v: 0.7 }) }],
               freezePrices: 20,
@@ -105,7 +105,7 @@ export const hiperinflacion: ChapterDef[] = [
                 after: 30,
                 event: {
                   alert: '¡Más seguridad desde la plaza!',
-                  say: [{ ...tiaPocha, text: 'Que vengan, que el cucharón también sirve para esto.' }],
+                  say: [{ ...tiaPocha, text: 'Que vengan, que el cucharón también sirve para esto. Cuidan el depósito como si fuera de ellos. Y no es ni de ellos.' }],
                   squads: [{ team: 'enemy', at: { point: 'Plaza 25 de Mayo' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 2 }], unit: analista, stance: 'advance', to: ollaAt }],
                 },
               },
@@ -128,15 +128,15 @@ export const hiperinflacion: ChapterDef[] = [
       goal: 'Abrí la calle, tomá los 3 supermercados y aguantalos juntos 75 segundos antes de que el precio pase la raya.',
       cast: 'Tu columna: Rulito, la Tía Pocha y 12 compañeros. Enfrente: Seguridad Privada y analistas.',
       briefing: [
-        { ...rulito, text: 'Córdoba. Acá los precios suben tan rápido que el cartel tiene ruedita.' },
+        { ...rulito, text: 'Córdoba. Acá los precios suben tan rápido que el cartel tiene ruedita. Los salarios vienen a pie.' },
         { ...tiaPocha, text: 'Cada súper que tengamos frena al cartel. Si tenemos los tres, no se mueve ni un austral.' },
-        { ...remarcador, text: '(desde lejos) ¡Remarcando! Uno ochenta, dos cuarenta, tres mil... ¿quién da más?' },
+        { ...remarcador, text: '(desde lejos) ¡Remarcando! Uno ochenta, dos cuarenta, tres mil... No es angurria, es el mercado. El mercado soy yo.' },
       ],
       victory: [
-        { ...rulito, text: '¡El cartel quedó clavado! Es la primera vez en el año que algo no sube.' },
-        { ...tiaPocha, text: 'Y ese de las etiquetas se fue para Buenos Aires. Vamos a buscarlo.' },
+        { ...rulito, text: '¡El cartel quedó clavado! Es la primera vez en el año que algo no sube y no es el sueldo.' },
+        { ...tiaPocha, text: 'Y ese de las etiquetas se fue para la City. Siempre se van para el mismo lado. Vamos a buscarlo.' },
       ],
-      defeat: [{ ...rulito, text: 'Remarcaron todo. Repartí la gente: un grupo por súper y la Tía cerca del que más aprieta.' }],
+      defeat: [{ ...rulito, text: 'Remarcaron todo, hasta la paciencia. Repartí la gente: un grupo por súper y la Tía cerca del que más aprieta.' }],
       script: {
         level: 2,
         prices: { item: 'Leche', start: 800, rise: 1.32, every: 34, limit: 9000, freezeOnCollect: 8, stores: supers, storeRadius: 2.6 },
@@ -161,7 +161,7 @@ export const hiperinflacion: ChapterDef[] = [
             title: 'Abrí la calle',
             hint: 'Sacá a la seguridad que corta la salida. Faltan {n}.',
             objective: { kind: 'defeat', count: 5 },
-            onStart: { say: [{ ...tiaPocha, text: 'Primero despejemos la salida, que con la seguridad en la esquina no llegamos ni al kiosco.' }] },
+            onStart: { say: [{ ...tiaPocha, text: 'Primero despejemos la salida. La seguridad privada cuida al súper del hambre. Del hambre de los que lo llenaron.' }] },
             waves: [
               { after: 20, event: { alert: '¡Salen de La Cañada!', squads: [{ team: 'enemy', at: { point: 'La Cañada' }, troops: [{ kind: 'melee', count: 3 }], unit: seguridad, stance: 'advance', to: { u: 0.72, v: 0.72 } }] } },
             ],
@@ -170,7 +170,7 @@ export const hiperinflacion: ChapterDef[] = [
             title: 'Tomá los supermercados',
             hint: 'Pasá por cada súper para tomarlo. Faltan {n}.',
             objective: { kind: 'collect', at: supers, radius: 2.4 },
-            onStart: { say: [{ ...rulito, text: 'Vos fijate el cartel: si va más lento, es porque tenemos súper.' }] },
+            onStart: { say: [{ ...rulito, text: 'Vos fijate el cartel: si va más lento, es porque tenemos súper. Resulta que los precios no los pone Dios.' }] },
             waves: [
               { after: 35, event: { alert: '¡Analistas por La Cañada!', squads: [{ team: 'enemy', at: { point: 'La Cañada' }, troops: [{ kind: 'ranged', count: 3 }], unit: analista, stance: 'advance', to: { point: 'Plaza Vélez Sarsfield' } }] } },
             ],
@@ -187,7 +187,7 @@ export const hiperinflacion: ChapterDef[] = [
                 after: 44,
                 event: {
                   alert: '¡Un tanque de inversión!',
-                  say: [{ ...remarcador, text: 'Les mando un tanque. Viene con precio sugerido.' }],
+                  say: [{ ...remarcador, text: 'Les mando un tanque. Viene con precio sugerido y ganancia extraordinaria.' }],
                   squads: [{ team: 'enemy', at: { u: 0.12, v: 0.12 }, troops: [{ kind: 'tank', count: 1 }], stance: 'advance', to: { u: 0.3, v: 0.3 } }],
                 },
               },
@@ -210,15 +210,15 @@ export const hiperinflacion: ChapterDef[] = [
       goal: 'Pará la imprenta, rompé el camión de etiquetas y ganale al Remarcador antes de que el precio pase la raya.',
       cast: 'Tu columna: Rulito, la Tía Pocha y 14 compañeros. Enfrente: El Remarcador y su custodia.',
       briefing: [
-        { ...rulito, text: 'La City porteña. Acá se decide cuánto vale el pan en Rosario, en Córdoba y en la luna.' },
-        { ...remarcador, text: '¡Bienvenidos! Pasen, pasen. La entrada costaba 500 cuando llegaron; ahora sale 900.' },
+        { ...rulito, text: 'La City porteña. Acá unos señores que nunca amasaron un pan deciden cuánto vale en Rosario, en Córdoba y en la luna.' },
+        { ...remarcador, text: '¡Bienvenidos! Pasen, pasen. La entrada costaba 500 cuando llegaron; ahora sale 900. Es la ley de la oferta y de mi demanda.' },
         { ...tiaPocha, text: 'Primero el camión de las etiquetas, que sin etiquetas no remarca. Después, a él. Yo los curo atrás.' },
       ],
       victory: [
-        { ...remarcador, text: 'Me quedé sin etiquetas... ¿Alguien tiene una birome? ¿No? Bueno, me voy. A precio de liquidación.' },
-        { ...rulo, text: 'Los precios no bajaron, eh. Pero esa noche aprendí que juntos se aguanta mejor. Doce años después lo iba a necesitar.' },
+        { ...remarcador, text: 'Me quedé sin etiquetas... ¿Alguien tiene una birome? ¿No? Bueno, me voy. Con la ganancia, eso sí: esa no se remarca para abajo.' },
+        { ...rulo, text: 'Los precios no bajaron, eh. Pero esa noche aprendí que la inflación no es mala suerte: alguien la cobra. Doce años después lo iba a necesitar.' },
       ],
-      defeat: [{ ...tiaPocha, text: 'Nos remarcó hasta los cordones. Cuidá a los tuyos de la pistola: separalos un poco cuando dispara.' }],
+      defeat: [{ ...tiaPocha, text: 'Nos remarcó hasta los cordones de las zapatillas. Cuidá a los tuyos de la pistola: separalos un poco cuando dispara.' }],
       script: {
         level: 3,
         prices: { item: 'Docena de huevos', start: 1500, rise: 1.3, every: 38, limit: 18000 },
@@ -251,7 +251,7 @@ export const hiperinflacion: ChapterDef[] = [
             waves: [
               { after: 25, event: { alert: '¡Custodia de la imprenta!', squads: [{ team: 'enemy', at: { point: 'San Martín' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: seguridad, stance: 'advance', to: { point: 'Casa de Moneda' } }] } },
             ],
-            onDone: { say: [{ ...remarcador, text: '¿Quién rompió la imprenta? Bueno, remarco a mano. Tengo buena letra.' }], freezePrices: 10 },
+            onDone: { say: [{ ...remarcador, text: '¿Quién rompió la imprenta? Bueno, remarco a mano. Tengo buena letra y nada de vergüenza.' }], freezePrices: 10 },
           },
           {
             title: 'Rompé el camión de etiquetas',
@@ -262,7 +262,7 @@ export const hiperinflacion: ChapterDef[] = [
               { after: 25, event: { alert: '¡Refuerzos por San Martín!', squads: [{ team: 'enemy', at: { point: 'San Martín' }, troops: [{ kind: 'melee', count: 3 }], unit: seguridad, stance: 'advance', to: { u: 0.42, v: 0.42 } }] } },
             ],
             onDone: {
-              say: [{ ...remarcador, text: '¡Mi camión! ¿Saben cuánto sale un camión hoy? Yo tampoco, cambió mientras hablaba.' }],
+              say: [{ ...remarcador, text: '¡Mi camión! ¿Saben cuánto sale un camión hoy? Yo tampoco, cambió mientras hablaba. Lo pago con lo que les saqué a ustedes.' }],
               freezePrices: 15,
             },
           },
@@ -277,7 +277,7 @@ export const hiperinflacion: ChapterDef[] = [
                 after: 45,
                 event: {
                   alert: '¡Más custodia desde la Basílica!',
-                  say: [{ ...remarcador, text: 'Seguridad, al doble de precio. Digo, ¡al doble de rápido!' }],
+                  say: [{ ...remarcador, text: 'Seguridad, al doble de precio. Digo, ¡al doble de rápido! Total, la seguridad también la pagan ellos en el precio del fideo.' }],
                   squads: [{ team: 'enemy', at: { point: 'Basílica' }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: seguridad, stance: 'advance', to: { u: 0.3, v: 0.3 } }],
                 },
               },
