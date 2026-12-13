@@ -3,6 +3,7 @@ import { hexToNumber } from '../factions/types';
 import { kindRole, type TroopKind } from '../units/troops';
 import { bodyTypes, drawTroopStrip } from '../world/pixel/personArt';
 import { drawHeroStrip } from '../world/pixel/heroArt';
+import { drawLeaderPortrait } from '../world/pixel/leaderArt';
 import type { HeroId } from '../world/pixel/heroLooks';
 import { resolveLook } from '../world/pixel/troopLooks';
 import type { Vehicle } from '../world/pixel/factionLooks';
@@ -38,6 +39,17 @@ export function unitPortrait(factionId: FactionId, kind: TroopKind | 'structure'
         ? cropCanvas(drawVehicleStrip(factionId, palette, vehicle ?? look.vehicle), 1, 2, vehicleFrame.width - 2, vehicleFrame.height - 3)
         : cropCanvas(drawTroopStrip(look, prop, shirt, bodyTypes[bodies?.[0] ?? 0]), 3, 2, personFrame.width - 4, personFrame.height - 2);
     markup = pixelCanvasToSvg(art, `portrait portrait--${role === 'tank' ? 'wide' : 'tall'}`);
+    cache.set(key, markup);
+  }
+  return svgNode(markup);
+}
+
+/** Caricatura pixel de un líder del modo libre (GDD §6.10), cacheada como SVG. */
+export function leaderPortrait(factionId: FactionId, leaderId: string): Element {
+  const key = `leader:${factionId}:${leaderId}`;
+  let markup = cache.get(key);
+  if (!markup) {
+    markup = pixelCanvasToSvg(drawLeaderPortrait(factionId, leaderId), 'portrait portrait--leader');
     cache.set(key, markup);
   }
   return svgNode(markup);

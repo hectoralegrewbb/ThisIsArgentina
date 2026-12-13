@@ -1,5 +1,6 @@
 import type { FactionId } from '../factions/types';
 import { jitterPitch, VoiceGate, volumeCurve } from './mixing';
+import { MenuTrack } from './menuTrack';
 import { MusicPlayer, type MusicMode } from './musicPlayer';
 import { musicThemes } from './musicThemes';
 import { recipeLength, sfxRecipes, type SfxId } from './sfxRecipes';
@@ -15,6 +16,8 @@ export interface PlayOptions {
 export interface SoundEngine {
   play(id: SfxId, options?: PlayOptions): void;
   playMusic(factionId: FactionId, mode: MusicMode): void;
+  /** Tema grabado del menú de inicio, en loop. */
+  playMenuMusic(): void;
   stopMusic(): void;
   setVolumes(sfx: number, music: number): void;
   /** Baja la música (pausa) sin cortarla. */
@@ -41,7 +44,10 @@ interface Graph {
   sfx: GainNode;
   music: GainNode;
   player: MusicPlayer;
+  menu: MenuTrack | null;
 }
+
+type WantedMusic = { kind: 'theme'; factionId: FactionId; mode: MusicMode } | { kind: 'menu' };
 
 /** Motor de sonido 8-bit generado por código. Sin contexto (o sin gesto todavía) todo es no-op. */
 export function createSoundEngine(volumes: { sfx: number; music: number }, factory: ContextFactory = defaultFactory): SoundEngine {
@@ -49,7 +55,7 @@ export function createSoundEngine(volumes: { sfx: number; music: number }, facto
   let sfxVolume = volumes.sfx;
   let musicVolume = volumes.music;
   let ducked = false;
-  let wantedMusic: { factionId: FactionId; mode: MusicMode } | null = null;
+  let wantedMusic: WantedMusic | null = null;
   const gate = new VoiceGate(20);
 
   const musicLevel = (): number => volumeCurve(musicVolume) * (ducked ? 0.35 : 1) * 0.8;
@@ -69,13 +75,21 @@ export function createSoundEngine(volumes: { sfx: number; music: number }, facto
     const music = ctx.createGain();
     music.gain.value = musicLevel();
     music.connect(master);
-    graph = { kit, sfx, music, player: new MusicPlayer(kit, music) };
+    graph = { kit, sfx, music, player: new MusicPlayer(kit, music), menu: createMenu(ctx, music) };
     return graph;
   };
 
   const startWantedMusic = (): void => {
     if (!graph || !wantedMusic) return;
-    graph.player.play(musicThemes[wantedMusic.factionId], wantedMusic.mode);
+    if (wantedMusic.kind === 'menu' && graph.menu) {
+      graph.player.stop();
+      graph.menu.play();
+      return;
+    }
+    graph.menu?.stop();
+    // Sin pista grabada (navegador viejo), el menú usa el tema tranquilo de siempre.
+    if (wantedMusic.kind === 'menu') graph.player.play(musicThemes.peronismo, 'calm');
+    else graph.player.play(musicThemes[wantedMusic.factionId], wantedMusic.mode);
   };
 
   const ramp = (param: AudioParam, ctx: AudioContext, value: number): void => {
@@ -101,12 +115,18 @@ export function createSoundEngine(volumes: { sfx: number; music: number }, facto
       setTimeout(() => panner.disconnect(), length * 1000 + 200);
     },
     playMusic(factionId, mode) {
-      wantedMusic = { factionId, mode };
+      wantedMusic = { kind: 'theme', factionId, mode };
+      startWantedMusic();
+    },
+    playMenuMusic() {
+      if (wantedMusic?.kind === 'menu') return;
+      wantedMusic = { kind: 'menu' };
       startWantedMusic();
     },
     stopMusic() {
       wantedMusic = null;
       graph?.player.stop();
+      graph?.menu?.stop(0.6);
     },
     setVolumes(sfx, music) {
       sfxVolume = sfx;
@@ -134,4 +154,12 @@ export function createSoundEngine(volumes: { sfx: number; music: number }, facto
       ['pointerdown', 'keydown', 'touchend'].forEach((type) => target.addEventListener(type, unlock, true));
     },
   };
+}
+
+function createMenu(ctx: AudioContext, dest: AudioNode): MenuTrack | null {
+  try {
+    return typeof Audio === 'undefined' ? null : new MenuTrack(ctx, dest);
+  } catch {
+    return null;
+  }
 }

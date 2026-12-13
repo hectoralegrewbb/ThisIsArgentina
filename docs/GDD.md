@@ -207,6 +207,18 @@ En el modo libre, el paso del mapa suma una fila **Modo**: 1 vs 1 (el de siempre
 - **Lectura**: anillo verde lo tuyo, celeste tu aliado, rojo los rivales. En el minimapa tu aliado va celeste y, con varios rivales, cada uno con el color de su facción. La barra de arriba muestra "Rivales" con el promedio de sus bases.
 - **Economía del aliado**: juega con la economía pareja; los rivales usan la de la dificultad elegida.
 
+### 6.10 Caricaturas de los líderes y música del menú
+
+**Líderes.** Cada uno de los 15 líderes del modo libre tiene una caricatura pixel art dibujada por código (`src/world/pixel/leaderLooks.ts`, `leaderHead.ts`, `leaderProps.ts`, `leaderArt.ts`). Criterio aprobado por Hector:
+
+- **Rasgos marca:** se exagera lo que todos asocian con la figura (peinado, bigote, barba, patillas, anteojos, banda presidencial). Nunca se copia una cara real y el nombre sigue siendo paródico.
+- **Objeto y gesto:** cada uno lleva un objeto típico (volante de camión, megáfono, cartel del 4%, micrófono, birome, planilla, bastón, linterna, handy, motosierra, globo amarillo, tablet con el Excel, habano) y una pose (brazos en alto, saludo, puño, dedo arriba, sosteniendo, al costado).
+- **Proporciones de juego:** lienzo de 32×40, cabeza grande (radio 8) y cuerpo chico, ropa en la paleta de su facción salvo uniformes y trajes que lo identifican.
+
+Se ven en el paso "Elegí tu líder": grande en la ficha (con un respiro suave y un salto al cambiar) y chico en cada tarjeta. Un test exige que cada líder tenga su caricatura, que todas sean distintas y que cada una tenga un rasgo marca.
+
+**Música del menú.** El menú de inicio y la elección de partida suenan con "Boleta de Pixel" (versión B, murga 8-bit) en loop (`public/music/boletaDePixel.mp3`, `src/audio/menuTrack.ts`). Sale por el bus de música, así que respeta el volumen de música de Ajustes; entra con un fundido de 1,2 s y se apaga con otro fundido al empezar la partida, donde vuelve el tema chiptune de la facción.
+
 ## 7. Modo historia: "Historia argentina" (diciembre 2026)
 
 Campaña de siete capítulos sobre momentos que el país vivió en la calle. Cada capítulo tiene 3 o 4
