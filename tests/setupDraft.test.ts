@@ -34,6 +34,9 @@ describe('setupDraft', () => {
     expect(stepAfter('map')).toBeNull();
     expect(stepBefore('map')).toBe('leader');
     expect(stepBefore('faction')).toBe('home');
+    expect(stepAfter('settings')).toBeNull();
+    expect(stepAfter('about')).toBeNull();
+    expect(stepBefore('settings')).toBe('home');
   });
 
   it('el resumen nombra bando, rival, líder, mapa y dificultad', () => {

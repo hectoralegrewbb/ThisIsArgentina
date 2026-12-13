@@ -1,6 +1,6 @@
-import type { VolumeChannel } from '../../core/preferences';
 import { attachRipple, h, replayClass } from '../dom';
 import { pixelIcon, type PixelIcon } from '../pixelIcons';
+import { createVolumeSlider } from '../volumeSlider';
 import type { HudComponent, HudContext } from './context';
 
 const touchHelp: Array<[string, string]> = [
@@ -58,26 +58,8 @@ export function createPauseMenu(ctx: HudContext): HudComponent {
   const guide = option('check', 'Cómo jugar', 'guide', () => ctx.actions.openHelp());
   const vibration = option('vibrate', 'Vibración', 'vibration', () => ctx.actions.setHapticsEnabled(!ctx.store.getState().preferences.haptics));
 
-  const volume = (channel: VolumeChannel, label: string): { el: HTMLElement; sync: () => void } => {
-    const input = h('input', { class: 'pauseVolume__range', type: 'range', min: '0', max: '100', step: '5', 'aria-label': `Volumen de ${label.toLowerCase()}` });
-    const value = h('span', { class: 'pauseVolume__value' });
-    const sync = (): void => {
-      const percent = Math.round(ctx.store.getState().preferences[channel] * 100);
-      input.value = String(percent);
-      value.textContent = percent ? `${percent}%` : 'muda';
-      input.style.setProperty('--fill', `${percent}%`);
-    };
-    input.addEventListener('input', () => ctx.actions.setVolume(channel, Number(input.value) / 100));
-    input.addEventListener('change', () => ctx.actions.setVolume(channel, Number(input.value) / 100, true));
-    const el = h('label', { class: `pauseVolume pauseVolume--${channel}` }, [
-      h('span', { class: 'pauseVolume__head' }, [h('span', { text: label }), value]),
-      input,
-    ]);
-    sync();
-    return { el, sync };
-  };
-  const sfxVolume = volume('sfxVolume', 'Efectos');
-  const musicVolume = volume('musicVolume', 'Música');
+  const sfxVolume = createVolumeSlider(ctx.store, ctx.actions, 'sfxVolume', 'Efectos');
+  const musicVolume = createVolumeSlider(ctx.store, ctx.actions, 'musicVolume', 'Música');
 
   const help = h('details', { class: 'pauseMenu__help' }, [
     h('summary', { text: 'Controles' }),

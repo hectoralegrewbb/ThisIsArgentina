@@ -8,6 +8,7 @@ import './ui/styles/pixelTheme.css';
 import './ui/styles/match.css';
 import './ui/styles/picker.css';
 import './ui/styles/pickerSteps.css';
+import './ui/styles/homeMenu.css';
 import './ui/styles/shop.css';
 import './ui/styles/hudPlus.css';
 import './ui/styles/story.css';

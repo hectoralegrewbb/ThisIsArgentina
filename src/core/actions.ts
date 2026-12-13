@@ -540,6 +540,14 @@ export class GameActions {
     if (enabled) this.haptics.play('confirm');
   }
 
+  /** Menos movimiento: el mundo achica sacudidas, partículas y giros. */
+  setReducedMotion(reduced: boolean): void {
+    const preferences = { ...this.store.getState().preferences, reducedMotion: reduced };
+    this.store.setState({ preferences });
+    savePreferences(safeStorage(), preferences);
+    this.haptics.play('tap');
+  }
+
   deny(reason: string): void {
     this.haptics.play('denied');
     this.events.emit('denied', { reason });

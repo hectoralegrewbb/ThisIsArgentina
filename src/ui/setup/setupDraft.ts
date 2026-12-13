@@ -4,8 +4,8 @@ import { factions, getLeader, type FactionId } from '../../factions';
 import { allMaps, getMap } from '../../maps';
 import { difficulties, type Difficulty } from '../../match/rules';
 
-/** Inicio por pasos: portada, después una decisión por pantalla. */
-export type SetupStep = 'home' | 'faction' | 'leader' | 'map';
+/** Inicio por pasos: portada, después una decisión por pantalla; ajustes y acerca de cuelgan de la portada. */
+export type SetupStep = 'home' | 'faction' | 'leader' | 'map' | 'settings' | 'about';
 export const wizardSteps: SetupStep[] = ['faction', 'leader', 'map'];
 export const factionOrder: FactionId[] = ['peronismo', 'zurdos', 'liberales', 'derecha', 'k'];
 
@@ -40,7 +40,8 @@ export const hasLastSetup = (last: Partial<LastSetup>): boolean => isFaction(las
 
 export function stepAfter(step: SetupStep): SetupStep | null {
   if (step === 'home') return wizardSteps[0];
-  return wizardSteps[wizardSteps.indexOf(step) + 1] ?? null;
+  const index = wizardSteps.indexOf(step);
+  return index < 0 ? null : (wizardSteps[index + 1] ?? null);
 }
 
 export function stepBefore(step: SetupStep): SetupStep {
