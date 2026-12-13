@@ -760,17 +760,11 @@ body[data-input='touch'] .hud__joystick {
 }
 
 @keyframes minimapTurnLeft {
-  from {
-    transform: rotate(28deg) scale(0.82);
-    opacity: 0.4;
-  }
+  from { transform: translateX(calc(var(--px) * -3)); opacity: 0.4; animation-timing-function: steps(3, end); }
 }
 
 @keyframes minimapTurnRight {
-  from {
-    transform: rotate(-28deg) scale(0.82);
-    opacity: 0.4;
-  }
+  from { transform: translateX(calc(var(--px) * 3)); opacity: 0.4; animation-timing-function: steps(3, end); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -797,10 +791,7 @@ body[data-input='touch'] .hud__joystick {
 }
 
 @keyframes idleIn {
-  from {
-    transform: scale(0.4);
-    opacity: 0;
-  }
+  from { transform: translateY(calc(var(--px) * 2)); opacity: 0; animation-timing-function: steps(2, end); }
 }
 
 @media (prefers-reduced-motion: reduce) {

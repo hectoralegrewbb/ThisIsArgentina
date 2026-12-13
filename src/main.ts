@@ -25,6 +25,7 @@ import './ui/styles/unitSheet.css';
 import './ui/styles/touchControls.css';
 import './ui/styles/mission.css';
 import './ui/styles/bronzeTheme.css';
+import './ui/styles/hudBronze.css';
 import Phaser from 'phaser';
 import { createFeedback } from './audio/feedback';
 import { bindSound } from './audio/soundBindings';

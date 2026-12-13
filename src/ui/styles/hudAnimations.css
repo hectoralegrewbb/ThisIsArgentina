@@ -7,40 +7,28 @@
 }
 
 @keyframes bump {
-  40% {
-    transform: scale(1.22);
-    color: #ffffff;
-  }
+  0% { animation-timing-function: steps(2, end); }
+  40% { transform: translateY(calc(var(--px) * -1)); color: #ffffff; animation-timing-function: steps(2, end); }
 }
 
 @keyframes spend {
-  30% {
-    transform: translateX(-3px);
-    background: rgba(255, 107, 107, 0.22);
-  }
-  60% {
-    transform: translateX(3px);
-  }
+  0% { animation-timing-function: steps(1, end); }
+  30% { transform: translateX(calc(var(--px) * -1)); background: rgba(255, 107, 107, 0.22); animation-timing-function: steps(1, end); }
+  60% { transform: translateX(var(--px)); animation-timing-function: steps(1, end); }
 }
 
 @keyframes levelPop {
-  30% {
-    transform: scale(1.35);
-    box-shadow: 0 0 0 10px rgba(116, 172, 223, 0.35);
-  }
+  0% { animation-timing-function: steps(2, end); }
+  30% { transform: translateY(calc(var(--px) * -1)); filter: brightness(1.5); box-shadow: 0 0 0 var(--px) var(--celeste); animation-timing-function: steps(3, end); }
 }
 
 @keyframes ping {
-  40% {
-    transform: scale(1.06);
-  }
+  0% { animation-timing-function: steps(2, end); }
+  40% { transform: translateY(calc(var(--px) * -1)); animation-timing-function: steps(2, end); }
 }
 
 @keyframes swapIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+  from { opacity: 0; transform: translateY(calc(var(--px) * 2)); animation-timing-function: steps(2, end); }
 }
 
 @keyframes fillIn {
@@ -50,95 +38,64 @@
 }
 
 @keyframes press {
-  40% {
-    transform: scale(0.9);
-  }
+  0% { animation-timing-function: steps(1, end); }
+  40% { transform: translateY(var(--px)); animation-timing-function: steps(1, end); }
 }
 
 @keyframes shake {
+  0% { animation-timing-function: steps(1, end); }
   20%,
-  60% {
-    transform: translateX(-5px);
-  }
+  60% { transform: translateX(calc(var(--px) * -2)); animation-timing-function: steps(1, end); }
   40%,
-  80% {
-    transform: translateX(5px);
-  }
+  80% { transform: translateX(calc(var(--px) * 2)); animation-timing-function: steps(1, end); }
 }
 
 @keyframes breathe {
-  50% {
-    box-shadow: var(--shadow), 0 0 18px color-mix(in srgb, var(--factionAccent) 45%, transparent), inset 0 1px 0 var(--panelHighlight);
-  }
+  0% { animation-timing-function: steps(1, end); }
+  50% { filter: brightness(1.15); animation-timing-function: steps(1, end); }
 }
 
 @keyframes cast {
-  30% {
-    transform: scale(0.82) rotate(-4deg);
-  }
-  70% {
-    transform: scale(1.08) rotate(2deg);
-  }
+  0% { animation-timing-function: steps(1, end); }
+  30% { transform: translateY(var(--px)); filter: brightness(1.4); animation-timing-function: steps(1, end); }
+  70% { transform: translateY(calc(var(--px) * -1)); animation-timing-function: steps(1, end); }
 }
 
 @keyframes readyFlash {
-  30% {
-    filter: brightness(1.6);
-    transform: scale(1.08);
-  }
+  0% { animation-timing-function: steps(1, end); }
+  30% { filter: brightness(1.6); transform: translateY(calc(var(--px) * -1)); animation-timing-function: steps(2, end); }
 }
 
 @keyframes unlock {
-  0% {
-    transform: scale(0.6) rotate(-10deg);
-    filter: brightness(2);
-  }
-  60% {
-    transform: scale(1.18) rotate(4deg);
-  }
-  100% {
-    transform: none;
-  }
+  0% { transform: translateY(calc(var(--px) * 3)); filter: brightness(2); animation-timing-function: steps(3, end); }
+  60% { transform: translateY(calc(var(--px) * -1)); animation-timing-function: steps(1, end); }
+  100% { transform: none; }
 }
 
 @keyframes ringOut {
-  to {
-    transform: scale(1.7);
-    opacity: 0;
-  }
+  0% { animation-timing-function: steps(3, end); }
+  to { inset: calc(var(--px) * -4); opacity: 0; }
 }
 
 /* Los avisos suben desde abajo y se van hacia abajo: nunca pasan por encima de lo que tienen arriba
    (barra de partida, objetivo). Solo se desplazan en píxeles enteros, sin escalar. */
 @keyframes toastIn {
-  from {
-    opacity: 0;
-    transform: translateY(9px);
-  }
+  from { opacity: 0; transform: translateY(calc(var(--px) * 3)); animation-timing-function: steps(3, end); }
 }
 
 @keyframes toastOut {
-  to {
-    opacity: 0;
-    transform: translateY(6px);
-  }
+  0% { animation-timing-function: steps(2, end); }
+  to { opacity: 0; transform: translateY(calc(var(--px) * 2)); }
 }
 
 @keyframes bannerIn {
-  0% {
-    opacity: 0;
-    transform: translateY(-40px) scale(0.6) rotate(-4deg);
-  }
-  60% {
-    transform: translateY(4px) scale(1.06) rotate(1deg);
-  }
+  0% { opacity: 0; transform: translateY(calc(var(--px) * -4)); animation-timing-function: steps(4, end); }
+  60% { transform: translateY(var(--px)); animation-timing-function: steps(1, end); }
 }
 
 @keyframes ripple {
-  to {
-    transform: scale(14);
-    opacity: 0;
-  }
+  0% { animation-timing-function: steps(4, end); }
+  to { outline-offset: calc(var(--px) * 6); opacity: 0; }
 }
 
 @keyframes spin {
