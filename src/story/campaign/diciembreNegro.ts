@@ -1,6 +1,7 @@
 import type { ChapterDef } from '../chapters';
 import type { MissionSquad, SquadUnit } from '../missionScript';
 import { comisario, donaChela, donLentisimo, rulo } from './cast';
+import { neighborsJoin } from './reinforce';
 
 /**
  * Capítulo 1 · Diciembre negro (2001). Rulo y su columna cruzan el Puente Pueyrredón, llevan a
@@ -100,7 +101,8 @@ export const diciembreNegro: ChapterDef[] = [
           {
             title: 'Aguantá en la cabecera',
             hint: 'Quedate en la cabecera mientras llega más gente. Faltan {n} s.',
-            objective: { kind: 'hold', at: { point: 'Cabecera' }, seconds: 45, radius: 3.2 },
+            objective: { kind: 'hold', at: { point: 'Cabecera' }, seconds: 40, radius: 3.2 },
+            reinforce: neighborsJoin({ every: 12, max: 3, at: { point: 'Hospital' }, to: { point: 'Cabecera' }, alert: '¡Bajan vecinos a dar una mano!' }),
             onStart: { say: [{ ...rulo, text: 'Esperemos a los que vienen de atrás. Si nos movemos ahora, nos cortan en dos.' }] },
             waves: [
               {
@@ -116,6 +118,21 @@ export const diciembreNegro: ChapterDef[] = [
                 event: {
                   alert: '¡Vienen por el costado!',
                   squads: [{ team: 'enemy', at: { point: 'Estación' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 2 }], unit: agente, stance: 'advance', to: { point: 'Cabecera' } }],
+                },
+              },
+              {
+                after: 16,
+                event: {
+                  alert: '¡Una patrulla suelta!',
+                  squads: [{ team: 'enemy', at: { u: 0.4, v: 0.4 }, troops: [{ kind: 'melee', count: 2 }], unit: agente, stance: 'advance', to: { point: 'Cabecera' } }],
+                },
+              },
+              {
+                after: 34,
+                event: {
+                  alert: '¡El cordón empuja otra vez!',
+                  say: [{ ...comisario, text: 'Otro pasito. Si no retroceden, es porque no entienden. Si entienden, es porque son subversivos.' }],
+                  squads: [{ team: 'enemy', at: { u: 0.4, v: 0.4 }, troops: [{ kind: 'meleeAlt', count: 2 }, { kind: 'ranged', count: 1 }], unit: cordon, stance: 'advance', to: { point: 'Cabecera' } }],
                 },
               },
             ],
@@ -264,6 +281,7 @@ export const diciembreNegro: ChapterDef[] = [
             title: 'Aguantá en el Obelisco',
             hint: 'Quedate al pie del Obelisco. Faltan {n} s.',
             objective: { kind: 'hold', at: { objective: true }, seconds: 50, radius: 3 },
+            reinforce: neighborsJoin({ every: 14, max: 3, at: { u: 0.86, v: 0.78 }, to: { objective: true }, alert: '¡Llegan más vecinos al Obelisco!' }),
             waves: [
               {
                 after: 8,
@@ -281,6 +299,20 @@ export const diciembreNegro: ChapterDef[] = [
                   alert: '¡La Montada por el Colón!',
                   say: [{ ...comisario, text: 'Que salga la Montada. Los caballos comen mejor que la mitad del país, que se ganen el pasto.' }],
                   squads: [{ team: 'enemy', at: { point: 'Teatro Colón' }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: montada, stance: 'advance', to: { objective: true } }],
+                },
+              },
+              {
+                after: 20,
+                event: {
+                  alert: '¡Agentes por Corrientes!',
+                  squads: [{ team: 'enemy', at: { point: 'Corrientes' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: agente, stance: 'advance', to: { objective: true } }],
+                },
+              },
+              {
+                after: 40,
+                event: {
+                  alert: '¡Último empujón desde Retiro!',
+                  squads: [{ team: 'enemy', at: { point: 'Retiro' }, troops: [{ kind: 'meleeAlt', count: 2 }, { kind: 'ranged', count: 1 }], unit: cordon, stance: 'advance', to: { objective: true } }],
                 },
               },
             ],
@@ -359,7 +391,8 @@ export const diciembreNegro: ChapterDef[] = [
           {
             title: 'Tomá los tres lugares',
             hint: 'Pirámide, Catedral y Cabildo a la vez, sin policías adentro. Quedan {n}.',
-            objective: { kind: 'holdAll', at: [{ u: 0.6, v: 0.6 }, { u: 0.3, v: 0.55 }, { u: 0.62, v: 0.88 }], seconds: 90 },
+            objective: { kind: 'holdAll', at: [{ u: 0.6, v: 0.6 }, { u: 0.3, v: 0.55 }, { u: 0.62, v: 0.88 }], seconds: 80 },
+            reinforce: neighborsJoin({ every: 18, max: 4, at: { u: 0.86, v: 0.86 }, to: { u: 0.6, v: 0.6 }, alert: '¡Bajan más vecinos a la Plaza!' }),
             onStart: { say: [{ ...rulo, text: 'Un grupo por lugar. Si aprietan uno, mandá ayuda, pero no lo dejes vacío.' }] },
             waves: [
               {
@@ -455,6 +488,7 @@ export const diciembreNegro: ChapterDef[] = [
             title: 'Rompé las vallas',
             hint: 'Tirá abajo el vallado. Quedan {n}.',
             objective: { kind: 'destroy', tag: 'vallas' },
+            reinforce: neighborsJoin({ every: 25, max: 2, at: { u: 0.74, v: 0.74 }, to: { u: 0.62, v: 0.62 }, alert: '¡Los de Avenida de Mayo se suman!' }),
             onStart: { say: [{ ...rulo, text: 'El camión rompe vallas como si fueran de cartón. Bueno, son de cartón.' }] },
             waves: [
               { after: 20, event: { alert: '¡Refuerzos por la Catedral!', squads: [{ team: 'enemy', at: { u: 0.12, v: 0.45 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'advance', to: { u: 0.6, v: 0.6 } }] } },

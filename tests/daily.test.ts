@@ -78,7 +78,7 @@ describe('desafío del día', () => {
     actions.startDaily(today);
     const challenge = dailyChallenge('2026-12-12');
     // Partida "perfecta" para cualquier condición: rápida, sin bajas, con banderas y edificios.
-    store.setState((s) => ({ match: { ...s.match, elapsed: 300, stats: { kills: 10, losses: 0, produced: 10, captured: 5, built: 3, destroyed: 2 } } }));
+    store.setState((s) => ({ match: { ...s.match, elapsed: 300, stats: { kills: 10, losses: 0, produced: 10, captured: 5, built: 3, destroyed: 2, specials: 0 } } }));
     expect(challenge.goal.met({ ...store.getState() })).toBe(true);
     actions.endMatch('won', 'base');
     expect(loadProgress(fake as unknown as Storage).daily).toEqual({ last: '2026-12-12', streak: 1, best: 1 });

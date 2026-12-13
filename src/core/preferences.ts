@@ -89,6 +89,18 @@ export interface Progress {
   chapters: string[];
   /** Desafío del día: último cumplido y racha. */
   daily: DailyRecord;
+  /** Mejores estrellas por misión del modo historia (id → 1..3). */
+  stars: Record<string, number>;
+}
+
+function parseStars(raw: unknown): Record<string, number> {
+  if (!raw || typeof raw !== 'object') return {};
+  const stars: Record<string, number> = {};
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    const n = Math.floor(Number(value));
+    if (n >= 1 && n <= 3) stars[id] = n;
+  }
+  return stars;
 }
 
 function parseDaily(raw: unknown): DailyRecord {
@@ -104,9 +116,9 @@ export function loadProgress(storage: Storage | undefined): Progress {
     const raw = storage?.getItem(progressKey);
     const parsed = raw ? (JSON.parse(raw) as Partial<Progress>) : {};
     const chapters = Array.isArray(parsed.chapters) ? parsed.chapters.filter((id): id is string => typeof id === 'string') : [];
-    return { wins: Math.max(0, Number(parsed.wins) || 0), chapters, daily: parseDaily(parsed.daily) };
+    return { wins: Math.max(0, Number(parsed.wins) || 0), chapters, daily: parseDaily(parsed.daily), stars: parseStars(parsed.stars) };
   } catch {
-    return { wins: 0, chapters: [], daily: emptyDaily() };
+    return { wins: 0, chapters: [], daily: emptyDaily(), stars: {} };
   }
 }
 

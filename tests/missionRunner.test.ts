@@ -55,6 +55,18 @@ describe('MissionRunner', () => {
     expect(types(runner.step(8, world))).toContain('won');
   });
 
+  it('reinforce: bajan refuerzos cada tanto, hasta el máximo, y se reinicia con el paso', () => {
+    const event = { alert: 'Vecinos' };
+    const hold = step({ kind: 'hold', at: { u: 0.5, v: 0.5 }, seconds: 100 }, { reinforce: { every: 10, max: 2, event } });
+    const runner = new MissionRunner(script([hold]));
+    runner.start();
+    const count = (outputs: { type: string }[]) => types(outputs).filter((type) => type === 'reinforce').length;
+    expect(count(runner.step(9, fakeWorld()))).toBe(0);
+    expect(count(runner.step(1, fakeWorld()))).toBe(1);
+    expect(count(runner.step(25, fakeWorld()))).toBe(1);
+    expect(count(runner.step(30, fakeWorld()))).toBe(0);
+  });
+
   it('holdAll: cuenta solo si todos los lugares están tomados', () => {
     const places = [{ u: 0.2, v: 0.2 }, { u: 0.8, v: 0.8 }];
     const runner = new MissionRunner(script([step({ kind: 'holdAll', at: places, seconds: 5 })]));

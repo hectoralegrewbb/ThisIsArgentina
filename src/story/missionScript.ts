@@ -192,6 +192,11 @@ export interface MissionStep {
   onStart?: MissionEvent;
   onDone?: MissionEvent;
   waves?: MissionWave[];
+  /**
+   * Refuerzos propios mientras dura el paso: cada `every` segundos baja a ayudar `event`
+   * (vecinos, compañeras), hasta `max` veces. Así perder tropas en una espera larga no es injusto.
+   */
+  reinforce?: { every: number; max: number; event: MissionEvent };
 }
 
 /**

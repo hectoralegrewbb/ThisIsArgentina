@@ -42,6 +42,8 @@ export type MissionOutput =
   | { type: 'stepStarted'; index: number }
   | { type: 'stepDone'; index: number }
   | { type: 'wave'; index: number; wave: number }
+  /** Bajan refuerzos propios (el `reinforce` del paso). */
+  | { type: 'reinforce'; index: number }
   /** Pasó por uno de los lugares de un paso "juntá" (`place` es su índice). */
   | { type: 'collected'; index: number; place: number }
   /** El cartel remarcó: `level` subas en total. */
@@ -102,6 +104,7 @@ export class MissionRunner {
   private elapsed = 0;
   private done = false;
   private wavesFired = 0;
+  private reinforced = 0;
   private visited = new Set<number>();
   /** Amontonamientos ya abiertos cuando empezó el paso (abrir paso cuenta desde ahí). */
   private cheerBase: number | null = null;
@@ -180,7 +183,7 @@ export class MissionRunner {
     }
     // Las oleadas que salen en este cuadro todavía no pusieron a su gente en el mapa.
     this.wavesSettled = !this.wavesPending(step);
-    const waves = [...this.dueWaves(step), ...this.trackCollect(step, world)];
+    const waves = [...this.dueWaves(step), ...this.dueReinforce(step), ...this.trackCollect(step, world)];
     const priced = this.stepPrices(dt, world);
     if (priced === 'over') {
       this.done = true;
@@ -231,6 +234,7 @@ export class MissionRunner {
     this.held = 0;
     this.kills = 0;
     this.wavesFired = 0;
+    this.reinforced = 0;
     this.wavesSettled = false;
     this.visited = new Set();
     this.cheerBase = null;
@@ -244,6 +248,18 @@ export class MissionRunner {
     while (this.wavesFired < waves.length && waves[this.wavesFired].after <= this.stepTime) {
       out.push({ type: 'wave', index: this.index, wave: this.wavesFired });
       this.wavesFired += 1;
+    }
+    return out;
+  }
+
+  /** Refuerzos propios del paso: uno cada `every` segundos, hasta `max`. */
+  private dueReinforce(step: MissionStep): MissionOutput[] {
+    const rule = step.reinforce;
+    if (!rule) return [];
+    const out: MissionOutput[] = [];
+    while (this.reinforced < rule.max && (this.reinforced + 1) * rule.every <= this.stepTime) {
+      this.reinforced += 1;
+      out.push({ type: 'reinforce', index: this.index });
     }
     return out;
   }
