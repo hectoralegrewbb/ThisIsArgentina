@@ -437,6 +437,9 @@ test.describe('HUD responsive', () => {
     await expect(picker.locator('.picker__leader')).toHaveCount(3);
     await picker.locator('[data-leader="elCandidato"]').click();
     await expect(picker.locator('[data-leader="elCandidato"]')).toHaveAttribute('aria-checked', 'true');
+    // Ficha del líder: quién es y qué ventaja da
+    await expect(picker.locator('.picker__leaderBlurb')).not.toBeEmpty();
+    await expect(picker.locator('.picker__leaderBuff .picker__buffTag')).toHaveText('Ventaja');
     await picker.locator('.picker__back').click();
     await expect(picker.locator('[data-faction="zurdos"]')).toHaveAttribute('aria-checked', 'true');
     await picker.locator('.picker__next').click();
@@ -453,6 +456,7 @@ test.describe('HUD responsive', () => {
     await picker.locator('[data-rival="k"]').click();
     await picker.locator('[data-difficulty="easy"]').click();
     await expect(picker.locator('.picker__next')).toBeHidden();
+    await expect(picker.locator('.picker__play')).toContainText('Comenzar');
     expect(await audit()).toEqual([]);
     await testInfo.attach(`picker-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     await picker.locator('.picker__play').click();
