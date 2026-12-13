@@ -13,9 +13,9 @@ export const k: FactionDef = {
   identity: 'Comunicación, redes y movilización digital.',
   palette: { primary: '#5fb4e8', secondary: '#ffffff', accent: '#f6c445' },
   units: {
-    melee: makeUnit('melee', 'militanteDeRed', 'Militante de Red', 'Se fortalece cerca de estructuras'),
+    melee: makeUnit('melee', 'militanteDeRed', 'Militante de Red', 'Se fortalece cerca de estructuras', { hp: 130 }),
     ranged: makeUnit('ranged', 'vocero', 'Vocero', 'Cura aliados y debuffea enemigos', { dmg: 10 }),
-    tank: makeUnit('tank', 'movilDeComunicaciones', 'Móvil de Comunicaciones', 'Buffea unidades cercanas', { dmg: 26 }),
+    tank: makeUnit('tank', 'movilDeComunicaciones', 'Móvil de Comunicaciones', 'Buffea unidades cercanas', { dmg: 34 }),
     structure: buildings[0],
   },
   extras: {

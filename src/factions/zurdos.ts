@@ -15,7 +15,7 @@ export const zurdos: FactionDef = {
   units: {
     melee: makeUnit('melee', 'piquetero', 'Piquetero', 'Rápido, bonus al atacar en grupo', { speed: 1.5 }),
     ranged: makeUnit('ranged', 'militanteDeOrganizacion', 'Militante de Organización', 'Daño en área'),
-    tank: makeUnit('tank', 'camionDeLogistica', 'Camión de Logística Blindado', 'Rápido, poca armadura', { hp: 300, speed: 1 }),
+    tank: makeUnit('tank', 'camionDeLogistica', 'Camión de Logística Blindado', 'Rápido, poca armadura', { hp: 420, speed: 1 }),
     structure: buildings[0],
   },
   extras: {

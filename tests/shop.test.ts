@@ -77,7 +77,8 @@ describe('tienda: simulación e IA', () => {
       return sim.get('p')!.maxHp - sim.get('p')!.hp;
     };
     expect(fight(1)).toBeGreaterThan(0);
-    expect(fight(0.5)).toBeCloseTo(fight(1) / 2, 0);
+    // Cada golpe se redondea a entero: con tres golpes la mitad puede correrse hasta un punto y medio.
+    expect(Math.abs(fight(0.5) - fight(1) / 2)).toBeLessThanOrEqual(1.5);
   });
 
   const world = (overrides: Partial<AiWorld>): AiWorld => ({

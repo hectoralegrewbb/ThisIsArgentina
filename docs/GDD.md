@@ -231,6 +231,24 @@ Cada edificio de facción y cada Centro de Mando tiene su diseño propio, inspir
 - Tres estados de daño dibujados en píxeles (bien, golpeado con grietas y vidrios rotos, por caerse con hollín, silueta mordida y escombro).
 - Al terminar la obra o cambiar de dueño da un saltito de a píxel; al caer se hunde de a píxel. Nada de escalas libres.
 
+### 6.12 Balance entre facciones (13 dic 2026)
+
+Medido con `tests/factionBalance.test.ts`: ejércitos espejo de igual costo (solo melee, solo distancia, solo vehículos, mixto, grande e infantería) en campo abierto, todas contra todas, 5 peleas por cruce. Antes: Derecha 100%, Liberales 75%, K 38%, Peronismo 27%, Zurdos 10%. Después: Liberales 62%, Peronismo 56%, Derecha 51%, K 44%, Zurdos 37%. El test exige que cada facción quede entre 30% y 70%.
+
+| Tropa | Antes | Ahora | Por qué |
+|---|---|---|---|
+| Agitador de Tribuna (Peronismo) | 70 vida / 10 daño | 80 / 14 | Era la tropa de distancia más floja del juego y perdía todos los cruces de su rol |
+| Militante de Base (Peronismo) | 120 vida | 130 | Aguanta un poco más mientras se arma el grupo |
+| Infantería de Línea (Derecha) | 160 vida | 120 | Con blindaje 0,8 sigue siendo la más dura (150 efectiva) |
+| Francotirador de Elite (Derecha) | 30 daño | 18 | Hacía el doble de daño por peso que cualquier otra tropa de distancia |
+| Tanque de Asalto (Derecha) | 600 vida | 450 | Ganaba todas las peleas de vehículos |
+| Seguridad Privada (Liberales) | 150 vida | 130 | Con blindaje 0,9 sigue arriba del promedio |
+| Camión de Logística (Zurdos) | 300 vida | 420 | Llegaba primero por rápido y caía solo |
+| Militante de Red (K) | 120 vida | 130 | Su bonus solo vale cerca de edificios |
+| Móvil de Comunicaciones (K) | 26 daño | 34 | Casi no pegaba; el aura sigue igual |
+
+No mide habilidades, líderes ni tienda: esos se suman encima y son parejos entre facciones.
+
 ## 7. Modo historia: "Historia argentina" (diciembre 2026)
 
 Campaña de siete capítulos sobre momentos que el país vivió en la calle. Cada capítulo tiene 3 o 4
