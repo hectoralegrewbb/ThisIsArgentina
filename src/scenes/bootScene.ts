@@ -9,7 +9,9 @@ import { hexToNumber, type FactionDef } from '../factions/types';
 import { propKinds } from '../maps/types';
 import { drawDot, drawMarkerArrow, drawMarkerCross, drawMarkerRing, drawPaper, drawProjectile, drawSelectionRing, drawShadow, drawShieldBubble, drawSpark } from '../world/pixel/fxArt';
 import { drawBuildingArt } from '../world/pixel/buildingArt';
-import { drawBarricadeArt, drawBaseArt, drawPointFlag } from '../world/pixel/mapArt';
+import { drawBarricadeArt, drawBaseArt, drawPointFlag, type IsoArt } from '../world/pixel/mapArt';
+import { drawStructure, structureSpec } from '../world/pixel/structures';
+import { registerStructureTextures } from '../world/structureTextures';
 import { drawProp } from '../world/pixel/propArt';
 import { PixelCanvas } from '../world/pixel/pixelCanvas';
 import { statusIcons, weaponTextures } from '../world/pixel/weaponArt';
@@ -113,13 +115,22 @@ export class BootScene extends Phaser.Scene {
       registerUnitAnims(this, key);
     });
 
-    const base = drawBaseArt(palette.primary, palette.accent);
-    registerCanvas(this, textureKeys.base(faction.id), base.canvas).customData = { anchor: base.anchor };
+    this.makeStructure(faction.id, 'base', textureKeys.base(faction.id), palette, () => drawBaseArt(palette.primary, palette.accent));
     faction.buildings.forEach((building) => {
-      const art = drawBuildingArt(building.shape, palette.primary, palette.accent, building.dmg > 0);
-      registerCanvas(this, textureKeys.building(building.id), art.canvas).customData = { anchor: art.anchor };
+      this.makeStructure(faction.id, building.id, textureKeys.building(building.id), palette, () => drawBuildingArt(building.shape, palette.primary, palette.accent, building.dmg > 0));
     });
     this.makeFlag(faction.id, palette.primary);
+  }
+
+  /** Edificio con diseño propio (calma animada y estados de daño) o, si no tiene, el arte genérico de antes. */
+  private makeStructure(factionId: FactionDef['id'], id: string, key: string, look: UnitPalette, fallback: () => IsoArt): void {
+    const spec = structureSpec(factionId, id);
+    if (spec) {
+      registerStructureTextures(this, key, (frame, damage, seed) => drawStructure(spec, look, frame, damage, seed));
+      return;
+    }
+    const art = fallback();
+    registerCanvas(this, key, art.canvas).customData = { anchor: art.anchor };
   }
 
   /** Bandera ondeando de 2 frames por dueño (facción o neutral). */

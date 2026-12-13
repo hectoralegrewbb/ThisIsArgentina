@@ -221,6 +221,16 @@ Se ven en el paso "Elegí tu líder": grande en la ficha (con un respiro suave y
 
 **Efectos grabados.** Los 20 efectos que más suenan (golpes, disparos, caídas, explosiones, derrumbes, agua, Influencia, recolectables, curación, banderas, subir de nivel y los botones y órdenes) son grabaciones 8-bit de SunoBoard en `public/sfx/<id>.mp3`, recortadas y niveladas a -16 dBFS. `src/audio/sampleDefs.ts` fija cuánto pesa cada una en la mezcla (lo frecuente bajito, lo raro grande) y `src/audio/sampleBank.ts` las carga después del primer gesto. El jitter de cada receta se vuelve variación de tono. Si un archivo falta o no carga, suena la receta por código de `sfxRecipes.ts`. Levantar o entregar un recolectable propio tiene sonido propio (`relicPickup`), y las explosiones de proyectiles y artillería ahora suenan (`WorldFx.boom`). Las obras, la reparación, el giro, los avisos y los jingles de ganar y perder siguen por código.
 
+### 6.11 Edificios con personalidad
+
+Cada edificio de facción y cada Centro de Mando tiene su diseño propio, inspirado en la arquitectura porteña (casa chorizo, PH, edificio de departamentos, fábrica recuperada, ministerio con columnas, canal de tele), sin copiar referencias. Se dibujan por código en `src/world/pixel/structures`, uno por facción, con piezas comunes en `facadeKit.ts` (rejas, persianas, toldos a rayas, tanques de agua, aires, ropa tendida, parrillas, grafitis, banderines).
+
+- La huella no cambia (Centro de Mando 2×2, edificios 1×1): colisiones y selección siguen igual.
+- Sin letras en las fachadas: el arte se espeja al girar la vista, así que los carteles son pictogramas.
+- Dos cuadros en calma: bandera que flamea, humo de olla o parrilla, luces que titilan, pantallas LED.
+- Tres estados de daño dibujados en píxeles (bien, golpeado con grietas y vidrios rotos, por caerse con hollín, silueta mordida y escombro).
+- Al terminar la obra o cambiar de dueño da un saltito de a píxel; al caer se hunde de a píxel. Nada de escalas libres.
+
 ## 7. Modo historia: "Historia argentina" (diciembre 2026)
 
 Campaña de siete capítulos sobre momentos que el país vivió en la calle. Cada capítulo tiene 3 o 4

@@ -4,6 +4,7 @@ import type { Footprint } from '../maps/layout';
 import type { WorldEntity } from './entity';
 import { HpTrail, hpTrailColor } from './hpTrail';
 import { gridToWorld } from './isoMath';
+import { structureDamageKey, structureIdleKey } from './structureTextures';
 import { pixelScale } from './textureFactory';
 import { anchoredSize, footprintDepth, isoArtPose } from './worldBuilder';
 import { ringTintOf, targetTint } from './teamTint';
@@ -45,7 +46,12 @@ export class StructureView extends Phaser.GameObjects.Container implements World
   private progress: number;
   private teamColor: number;
   private selected = false;
-  private readonly image: Phaser.GameObjects.Image;
+  private readonly image: Phaser.GameObjects.Sprite;
+  /** Alto de reposo del dibujo dentro del contenedor (los saltos se miden desde acá). */
+  private restY = 0;
+  /** Tiene diseño propio: calma animada y texturas de daño. */
+  private readonly hasLook: boolean;
+  private bump: Phaser.Tweens.Tween | null = null;
   private readonly scaffold: Phaser.GameObjects.Graphics;
   private readonly hpBar: Phaser.GameObjects.Graphics;
   private readonly hpTrail: HpTrail;
@@ -59,7 +65,6 @@ export class StructureView extends Phaser.GameObjects.Container implements World
   private damage: DamageLevel = 'ok';
   private smoke: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private dust: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
-  private idleTween: Phaser.Tweens.Tween | null = null;
   private fallen = false;
   /** Tinte de quemado con mucho daño (no pisa sabotaje ni privatización mientras no cambie). */
   private scorched = false;
@@ -77,11 +82,13 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     const size = anchoredSize(scene, config.textureKey);
     const pose = isoArtPose(size, f);
     this.sourceHeight = size.height;
+    this.hasLook = scene.textures.exists(structureDamageKey(config.textureKey, 'critical')) && scene.anims.exists(structureIdleKey(config.textureKey));
     this.image = scene.add
-      .image(pose.x - center.x, pose.y - center.y, config.textureKey)
+      .sprite(pose.x - center.x, pose.y - center.y, config.textureKey)
       .setOrigin(pose.originX, pose.originY)
       .setFlipX(pose.flip)
       .setScale(pixelScale);
+    this.restY = pose.y - center.y;
     this.top = pose.y - center.y - size.anchor.y * pixelScale;
     this.halfWidth = (size.width * pixelScale) / 2;
     this.fullHeight = -this.top;
@@ -105,7 +112,8 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     const center = gridToWorld(f.col + f.w / 2, f.row + f.d / 2);
     const pose = isoArtPose(anchoredSize(this.scene, this.config.textureKey), f);
     this.setPosition(center.x, center.y).setDepth(footprintDepth(f));
-    this.image.setPosition(pose.x - center.x, pose.y - center.y).setOrigin(pose.originX, pose.originY).setFlipX(pose.flip);
+    this.restY = pose.y - center.y;
+    this.image.setPosition(pose.x - center.x, this.restY).setOrigin(pose.originX, pose.originY).setFlipX(pose.flip);
   }
 
   get bodyCenter(): { x: number; y: number } {
@@ -135,8 +143,7 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     if (was < 1 && this.progress >= 1) {
       this.image.setTintFill(0xffffff);
       this.scene.time.delayedCall(90, () => this.image.clearTint());
-      this.stopIdle();
-      if (!this.config.reducedMotion) this.scene.tweens.add({ targets: this.image, scaleY: { from: pixelScale * 1.12, to: pixelScale }, duration: 360, ease: 'Back.easeOut', onComplete: () => this.syncLife() });
+      if (!this.config.reducedMotion) this.hop(3, 320);
     }
     this.syncLife();
   }
@@ -159,8 +166,10 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.drawHp();
     this.image.setTint(0xffb0a0);
     this.scene.time.delayedCall(80, () => this.image.active && this.image.clearTint());
-    if (this.config.reducedMotion) return;
-    this.scene.tweens.add({ targets: this.image, x: { from: this.image.x + pixelScale, to: this.image.x }, duration: 90, ease: 'Sine.easeOut' });
+    if (this.config.reducedMotion || this.bump) return;
+    const restX = this.image.x;
+    this.image.x = restX + pixelScale;
+    this.scene.time.delayedCall(90, () => this.image.active && (this.image.x = restX));
   }
 
   setHp(hpRatio: number): void {
@@ -192,8 +201,7 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.image.setTint(flipped ? 0xc8ffd9 : 0xffffff);
     if (!flipped) this.image.clearTint();
     this.drawHp();
-    if (this.config.reducedMotion) return;
-    this.scene.tweens.add({ targets: this.image, scaleX: { from: pixelScale * 0.85, to: pixelScale }, duration: 260, ease: 'Back.easeOut' });
+    if (!this.config.reducedMotion) this.hop(2, 260);
   }
 
   /** Sabotaje: gris y con chispas un rato. */
@@ -216,26 +224,50 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     });
   }
 
-  /** Se hunde en escombros oscuros: queda como recuerdo en el mapa. */
+  /** Se hunde en escombros oscuros de a píxel de arte: queda como recuerdo en el mapa. */
   collapse(onDone: () => void): void {
     this.fallen = true;
-    this.stopIdle();
+    this.bump?.stop();
+    this.image.stop();
+    if (this.hasLook) this.image.setTexture(structureDamageKey(this.config.textureKey, 'critical'));
     this.showIcon(null);
     this.dust?.stop();
     this.smoke?.stop();
     this.hpBar.setVisible(false);
     this.scaffold.clear();
-    this.image.setTint(0x6b6b75);
-    this.scene.tweens.add({
-      targets: this.image,
-      scaleY: pixelScale * 0.35,
-      scaleX: pixelScale * 1.06,
-      alpha: 0.75,
+    this.image.setTint(0x6b6b75).setAlpha(0.85);
+    const sink = Math.round(this.sourceHeight * 0.6);
+    this.scene.tweens.addCounter({
+      from: 0,
+      to: sink,
       duration: this.config.reducedMotion ? 200 : 650,
-      ease: 'Bounce.easeOut',
+      ease: 'Quad.easeIn',
+      onUpdate: (tween) => {
+        const rows = Math.round(tween.getValue() ?? sink);
+        this.image.y = this.restY + rows * pixelScale;
+        this.image.setCrop(0, 0, this.image.width, this.sourceHeight - rows);
+      },
       onComplete: () => {
         this.image.setTint(0x3a4155);
         onDone();
+      },
+    });
+  }
+
+  /** Saltito de a píxel de arte (al terminar la obra o cambiar de dueño). */
+  private hop(artPixels: number, duration: number): void {
+    this.bump?.stop();
+    this.bump = this.scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration,
+      onUpdate: (tween) => {
+        const t = tween.getValue() ?? 1;
+        this.image.y = this.restY - Math.round(Math.sin(t * Math.PI) * artPixels) * pixelScale;
+      },
+      onComplete: () => {
+        this.image.y = this.restY;
+        this.bump = null;
       },
     });
   }
@@ -260,10 +292,7 @@ export class StructureView extends Phaser.GameObjects.Container implements World
   private syncLife(): void {
     if (this.fallen) return;
     const building = this.progress < 1;
-    const calm = !building && this.damage === 'ok' && !this.config.reducedMotion;
-    if (calm && !this.idleTween) {
-      this.idleTween = this.scene.tweens.add({ targets: this.image, scaleY: pixelScale * 1.015, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    } else if (!calm) this.stopIdle();
+    this.syncLook(!building && this.damage === 'ok' && !this.config.reducedMotion);
 
     if (building && !this.dust) {
       this.dust = this.scene.add.particles(0, -pixelScale * 2, 'softDot', {
@@ -283,7 +312,7 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     }
 
     const critical = this.damage === 'critical';
-    if (critical !== this.scorched) {
+    if (!this.hasLook && critical !== this.scorched) {
       this.scorched = critical;
       if (critical) this.image.setTint(0xd8c2b8);
       else this.image.clearTint();
@@ -307,10 +336,17 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.add(this.smoke);
   }
 
-  private stopIdle(): void {
-    this.idleTween?.stop();
-    this.idleTween = null;
-    if (!this.fallen) this.image.setScale(pixelScale);
+  /** Dibujo según el estado: animado en calma, golpeado o por caerse (si el edificio tiene diseño propio). */
+  private syncLook(calm: boolean): void {
+    if (!this.hasLook) return;
+    const idle = structureIdleKey(this.config.textureKey);
+    if (calm) {
+      if (!this.image.anims.isPlaying) this.image.play({ key: idle, startFrame: Math.floor(Math.random() * 2) });
+      return;
+    }
+    this.image.stop();
+    const key = structureDamageKey(this.config.textureKey, this.damage);
+    if (this.image.texture.key !== key) this.image.setTexture(key);
   }
 
   private drawProgress(): void {
