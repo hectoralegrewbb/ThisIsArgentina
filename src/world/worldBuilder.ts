@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { Footprint, MapLayout } from '../maps/layout';
+import { mapArtId } from '../maps/artId';
 import type { MapDef, PropKind } from '../maps/types';
 import { gridToWorld, isoRaw } from './isoMath';
 import { drawBlockArt } from './pixel/cityArt';
@@ -74,7 +75,7 @@ export interface BuiltWorld {
 /** Suelo girado: se dibuja una vez por cuarto de vuelta y queda en caché. */
 function groundKey(scene: Phaser.Scene, map: MapDef): { key: string; anchor: { x: number; y: number } } {
   const quarter = viewQuarter();
-  const key = `ground:${map.id}:q${quarter}`;
+  const key = `ground:${mapArtId(map)}:q${quarter}`;
   const anchor = { x: map.rows * 16, y: 0 };
   if (!scene.textures.exists(key)) registerCanvas(scene, key, drawGroundArt(map, quarter).canvas);
   return { key, anchor };
@@ -105,7 +106,7 @@ export function buildWorld(scene: Phaser.Scene, map: MapDef, layout: MapLayout):
 
   map.blocks.forEach((block, i) => {
     const art = drawBlockArt(block, map.seed + i);
-    const key = `block:${map.id}:${i}`;
+    const key = `block:${mapArtId(map)}:${i}`;
     registerCanvas(scene, key, art.canvas);
     placeStatic(key, sizeOf(art), block);
   });
