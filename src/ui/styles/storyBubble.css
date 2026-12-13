@@ -1,0 +1,211 @@
+/*
+ * Burbuja de diálogo durante la partida. El texto aparece letra por letra con la voz de quien
+ * habla (ver src/story/voices.ts). En celular va arriba, debajo del objetivo y chiquita: el
+ * centro de la pantalla queda para las peleas.
+ */
+.storyBubble {
+  position: fixed;
+  top: 38%;
+  left: max(var(--edge), env(safe-area-inset-left));
+  z-index: 20;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: min(72vw, 340px);
+  min-height: 44px;
+  padding: 8px 10px 10px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: linear-gradient(180deg, var(--panelTop) 0 50%, var(--panelBottom) 50% 100%);
+  box-shadow: var(--pixelFrame), inset calc(var(--px) * 2) 0 0 0 var(--faction), var(--pixelDrop);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateX(-24px);
+  transition: opacity 220ms var(--easeOut), transform 360ms var(--easeOutBack);
+}
+
+.storyBubble.is-open {
+  opacity: 1;
+  transform: none;
+}
+
+.storyBubble__icon {
+  flex: none;
+  font-size: 1.4rem;
+  line-height: 1;
+}
+
+.storyBubble.is-open .storyBubble__icon {
+  animation: talkBob 360ms steps(2) infinite;
+}
+
+.storyBubble.is-done .storyBubble__icon {
+  animation: none;
+}
+
+.storyBubble__body {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.storyBubble__speaker {
+  color: color-mix(in srgb, var(--faction) 50%, white);
+  font-size: var(--textXs);
+}
+
+.storyBubble__text {
+  margin: 0;
+  font-size: var(--textSm);
+  line-height: 1.3;
+}
+
+/* Texto para lectores de pantalla: entero y de una. */
+.storyBubble__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.storyBubble__word {
+  display: inline-block;
+}
+
+.storyBubble__ch {
+  display: inline-block;
+  opacity: 0;
+}
+
+.storyBubble__ch.is-on {
+  opacity: 1;
+}
+
+/* Gritos: la palabra entra grande y tiembla un toque. */
+.storyBubble__word.is-shout {
+  color: color-mix(in srgb, var(--sol) 80%, white);
+}
+
+.storyBubble__word.is-shout.is-on {
+  animation: shoutShake 260ms steps(3) 2;
+}
+
+/* Sueño: cada palabra aparece despacito y cae medio pixel, como bostezando. */
+.storyBubble[data-mood='sleepy'] .storyBubble__ch.is-on {
+  transition: opacity 360ms var(--easeOut);
+}
+
+.storyBubble[data-mood='sleepy'] .storyBubble__word.is-on {
+  animation: yawn 700ms var(--easeOut);
+}
+
+/* Apurados: las letras llegan con un saltito. */
+.storyBubble[data-mood='fast'] .storyBubble__ch.is-on {
+  animation: zip 120ms var(--easeOut);
+}
+
+.storyBubble__more {
+  position: absolute;
+  right: 6px;
+  bottom: 2px;
+  color: var(--sol);
+  font-size: 0.55rem;
+  opacity: 0;
+}
+
+.storyBubble.is-done .storyBubble__more {
+  opacity: 1;
+  animation: moreBlink 900ms steps(2) infinite;
+}
+
+/* ---------- Pantallas táctiles y celulares: arriba, debajo del objetivo, compacta ---------- */
+body[data-bp='xs'] .storyBubble,
+body[data-bp='sm'] .storyBubble,
+body[data-input='touch'] .storyBubble {
+  top: var(--bubbleTop, calc(env(safe-area-inset-top) + 132px));
+  width: min(calc(100vw - var(--edge) * 2), 380px);
+  min-height: 0;
+  gap: 6px;
+  padding: 5px 8px 7px;
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+body[data-bp='xs'] .storyBubble.is-open,
+body[data-bp='sm'] .storyBubble.is-open,
+body[data-input='touch'] .storyBubble.is-open {
+  opacity: 0.94;
+  transform: none;
+}
+
+body[data-bp='xs'] .storyBubble__icon,
+body[data-bp='sm'] .storyBubble__icon,
+body[data-input='touch'] .storyBubble__icon {
+  font-size: 1.05rem;
+}
+
+body[data-bp='xs'] .storyBubble__text,
+body[data-bp='sm'] .storyBubble__text,
+body[data-input='touch'] .storyBubble__text {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--textXs);
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+@keyframes talkBob {
+  50% {
+    transform: translateY(calc(var(--px) * -1));
+  }
+}
+
+@keyframes shoutShake {
+  0% {
+    transform: translateX(-1px) scale(1.12);
+  }
+  50% {
+    transform: translateX(1px) rotate(-2deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes yawn {
+  from {
+    transform: translateY(-2px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes zip {
+  from {
+    transform: translateY(-2px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes moreBlink {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storyBubble,
+  .storyBubble * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

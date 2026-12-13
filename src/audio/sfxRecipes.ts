@@ -33,7 +33,11 @@ export type SfxId =
   | 'splash'
   | 'coin'
   | 'build'
-  | 'turn';
+  | 'turn'
+  | 'voiceLow'
+  | 'voiceMid'
+  | 'voiceHigh'
+  | 'clipping';
 
 /** Una nota corta de jingle. */
 const note = (wave: Layer['wave'], hz: number, delay: number, dur: number, gain: number): Layer => ({ wave, from: hz, dur, delay, gain });
@@ -202,6 +206,19 @@ export const sfxRecipes: Record<SfxId, SfxRecipe> = {
   turn: {
     layers: [{ wave: 'triangle', from: 260, to: 880, dur: 0.24, gain: 0.13 }, { wave: 'pulse', from: 520, to: 1040, dur: 0.18, gain: 0.05 }, note('square', 1175, 0.24, 0.07, 0.1)],
     minGapMs: 200,
+  },
+  /** Voces de la burbuja: un "bip" cortito por sílaba, más grave o más agudo según quién habla. */
+  voiceLow: { layers: [{ wave: 'triangle', from: 180, to: 160, dur: 0.045, gain: 0.07 }], jitter: 0.6, minGapMs: 55 },
+  voiceMid: { layers: [{ wave: 'pulse', from: 420, to: 390, dur: 0.035, gain: 0.05 }], jitter: 0.6, minGapMs: 50 },
+  voiceHigh: { layers: [{ wave: 'pulse', from: 760, to: 700, dur: 0.03, gain: 0.045 }], jitter: 0.6, minGapMs: 45 },
+  /** Recorte de diario: papel que se da vuelta y cae sobre la mesa. */
+  clipping: {
+    layers: [
+      { wave: 'noise', from: 3000, dur: 0.22, gain: 0.12, filter: { type: 'bandpass', freq: 3200, to: 1400, q: 0.8 } },
+      { wave: 'noise', from: 600, dur: 0.08, delay: 0.24, gain: 0.16, filter: { type: 'lowpass', freq: 900 } },
+      note('triangle', 392, 0.26, 0.12, 0.08),
+    ],
+    minGapMs: 400,
   },
 };
 

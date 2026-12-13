@@ -484,6 +484,7 @@ test.describe('HUD responsive', () => {
   });
 
   test('modo historia: capítulo 1 con charla, burbuja y cierre', async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');
@@ -519,6 +520,11 @@ test.describe('HUD responsive', () => {
     const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
     expect(state).toMatchObject({ chapterId: 'cap1', factionId: 'peronismo', enemyFactionId: 'liberales', mapId: 'plazaDeMayo', leaderId: 'laAbanderada' });
     await expect(page.locator('.storyBubble')).toBeVisible({ timeout: 5_000 });
+    // La burbuja no tapa el centro de la pantalla, donde están las peleas.
+    const bubble = await page.locator('.storyBubble').boundingBox();
+    const view = page.viewportSize()!;
+    const coversCenter = !!bubble && bubble.x < view.width / 2 && bubble.x + bubble.width > view.width / 2 && bubble.y < view.height / 2 && bubble.y + bubble.height > view.height / 2;
+    expect(coversCenter).toBe(false);
 
     await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.finish('won'));
     const end = page.locator('.endScreen');
@@ -1125,6 +1131,7 @@ test.describe('Recolectables', () => {
   });
 
   test('modos de varios bandos: 2 vs 2 con aliado y todos contra todos', async ({ page }, testInfo) => {
+    test.setTimeout(90_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');

@@ -186,9 +186,9 @@ export const diciembreNegro: ChapterDef[] = [
           { at: { u: 0.9, v: 0.84 }, troops: [{ kind: 'ranged', count: 1 }], unit: chelaUnit, tag: 'caceroleras' },
         ],
         enemy: [
-          { at: { u: 0.6, v: 0.62 }, troops: [{ kind: 'tankAlt', count: 1 }], unit: hidrante, gear: 'hydrant', stance: 'guard', tag: 'hidrante' },
+          { at: { u: 0.54, v: 0.58 }, troops: [{ kind: 'tankAlt', count: 1 }], unit: hidrante, gear: 'hydrant', stance: 'guard', tag: 'hidrante' },
           { at: { u: 0.64, v: 0.56 }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: cordon, stance: 'guard' },
-          { at: { u: 0.55, v: 0.7 }, troops: [{ kind: 'melee', count: 2 }], unit: agente, stance: 'guard' },
+          { at: { u: 0.5, v: 0.68 }, troops: [{ kind: 'melee', count: 2 }], unit: agente, stance: 'guard' },
         ],
         hazards: [
           { kind: 'cure', cure: 'kiosk', at: { u: 0.74, v: 0.7 } },
@@ -325,7 +325,7 @@ export const diciembreNegro: ChapterDef[] = [
         enemy: [
           { at: { u: 0.6, v: 0.6 }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 1 }], unit: agente, stance: 'guard' },
           { at: { u: 0.3, v: 0.55 }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: cordon, stance: 'guard' },
-          { at: { u: 0.62, v: 0.88 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: agente, stance: 'guard' },
+          { at: { u: 0.56, v: 0.7 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: agente, stance: 'guard' },
         ],
         recruits: [
           { at: { u: 0.5, v: 0.86 }, troops: [{ kind: 'melee', count: 2 }], tag: 'vecinos', say: [{ ...donaChela, text: 'Los del edificio de la esquina bajaron en pantuflas. Ayer decían que los piqueteros eran vagos. Hoy les tocaron el plazo fijo.' }] },
@@ -431,8 +431,8 @@ export const diciembreNegro: ChapterDef[] = [
           { at: { u: 0.47, v: 0.52 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'hold', tag: 'ultimoCordon' },
           { at: { u: 0.52, v: 0.47 }, troops: [{ kind: 'meleeAlt', count: 2 }, { kind: 'melee', count: 1 }], unit: cordon, stance: 'hold', tag: 'ultimoCordon' },
           { at: { u: 0.46, v: 0.46 }, troops: [{ kind: 'melee', count: 1 }], unit: comisarioUnit, stance: 'hold', tag: 'ultimoCordon' },
-          { at: { u: 0.4, v: 0.56 }, troops: [{ kind: 'tankAlt', count: 1 }], unit: hidrante, gear: 'hydrant', stance: 'guard', tag: 'hidrante' },
-          { at: { u: 0.62, v: 0.4 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 2 }], unit: agente, stance: 'guard' },
+          { at: { u: 0.34, v: 0.52 }, troops: [{ kind: 'tankAlt', count: 1 }], unit: hidrante, gear: 'hydrant', stance: 'guard', tag: 'hidrante' },
+          { at: { u: 0.58, v: 0.3 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 2 }], unit: agente, stance: 'guard' },
         ],
         structures: [
           { team: 'enemy', at: { u: 0.5, v: 0.58 }, name: 'Valla de la Rosada', hp: 280, tag: 'vallas' },

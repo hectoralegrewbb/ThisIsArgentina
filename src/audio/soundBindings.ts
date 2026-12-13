@@ -37,6 +37,8 @@ export function bindSound(sound: SoundEngine, store: Store<GameState>, events: E
       if (playing()) sound.play('coin', { gain: 0.7 });
     }),
     events.on('buildRequested', () => sound.play('build')),
+    events.on('voiceBlip', ({ pitch }) => sound.play(pitch === 'low' ? 'voiceLow' : pitch === 'high' ? 'voiceHigh' : 'voiceMid')),
+    events.on('uiSound', ({ id }) => sound.play(id)),
   ];
   return () => unsubs.forEach((unsub) => unsub());
 }

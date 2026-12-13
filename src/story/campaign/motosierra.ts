@@ -143,9 +143,9 @@ export const motosierra: ChapterDef[] = [
         timeLimit: 840,
         cuts: { every: 40, order: ['damage', 'armor', 'speed'], offices: [{ point: 'Basílica' }, { point: 'Casa de Moneda' }, { u: 0.5, v: 0.85 }], officeSeconds: 5 },
         player: [
-          rulos({ u: 0.86, v: 0.6 }),
-          { at: { u: 0.88, v: 0.62 }, troops: [{ kind: 'ranged', count: 1 }], unit: chelaUnit, tag: 'chela' },
-          { at: { u: 0.88, v: 0.58 }, troops: [{ kind: 'melee', count: 4 }, { kind: 'ranged', count: 3 }], unit: jubilado },
+          rulos({ u: 0.88, v: 0.36 }),
+          { at: { u: 0.9, v: 0.38 }, troops: [{ kind: 'ranged', count: 1 }], unit: chelaUnit, tag: 'chela' },
+          { at: { u: 0.9, v: 0.34 }, troops: [{ kind: 'melee', count: 4 }, { kind: 'ranged', count: 3 }], unit: jubilado },
         ],
         enemy: [guards({ point: 'Reconquista' }), guards({ point: 'Basílica' }), guards({ point: 'Casa de Moneda' }, 3)],
         hazards: [
