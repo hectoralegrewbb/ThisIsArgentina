@@ -32,6 +32,7 @@ export type SfxId =
   | 'repaired'
   | 'splash'
   | 'coin'
+  | 'relicPickup'
   | 'build'
   | 'turn'
   | 'voiceLow'
@@ -193,6 +194,17 @@ export const sfxRecipes: Record<SfxId, SfxRecipe> = {
     minGapMs: 90,
   },
   coin: { layers: [note('square', 988, 0, 0.05, 0.12), note('square', 1319, 0.05, 0.12, 0.12)], minGapMs: 120 },
+  /** Levantar o entregar un recolectable propio: arpegio que sube y brilla. */
+  relicPickup: {
+    layers: [
+      note('pulse', 784, 0, 0.06, 0.16),
+      note('pulse', 988, 0.06, 0.06, 0.16),
+      note('pulse', 1175, 0.12, 0.06, 0.16),
+      note('square', 1568, 0.18, 0.2, 0.14),
+      { wave: 'noise', from: 6000, dur: 0.25, delay: 0.18, gain: 0.05, filter: { type: 'highpass', freq: 5000 } },
+    ],
+    minGapMs: 300,
+  },
   build: {
     layers: [
       { wave: 'noise', from: 2500, dur: 0.035, gain: 0.16, filter: { type: 'bandpass', freq: 2500, q: 3 } },
@@ -234,6 +246,7 @@ export const hapticSfx: Record<HapticKind, SfxId> = {
   order: 'uiOrder',
   attack: 'uiAttackOrder',
   capture: 'capture',
+  relic: 'relicPickup',
   alert: 'alert',
   victory: 'victory',
   defeat: 'defeat',

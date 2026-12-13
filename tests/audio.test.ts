@@ -141,3 +141,33 @@ describe('pausa de impacto', () => {
     expect(stop.trigger(2000, 0)).toBe(false);
   });
 });
+
+describe('efectos grabados', () => {
+  it('cada efecto grabado tiene su archivo, su receta de respaldo y un volumen sano', async () => {
+    const { existsSync } = await import('node:fs');
+    const { sampledIds, sampleGains, sampleUrl } = await import('../src/audio/sampleDefs');
+    expect(sampledIds.length).toBeGreaterThanOrEqual(20);
+    sampledIds.forEach((id) => {
+      expect(sfxRecipes[id], id).toBeDefined();
+      expect(existsSync(`public${sampleUrl(id, '/')}`), id).toBe(true);
+      expect(sampleGains[id], id).toBeGreaterThan(0);
+      expect(sampleGains[id], id).toBeLessThanOrEqual(2);
+    });
+  });
+
+  it('si un archivo falla, ese efecto queda con la receta y los demás cargan', async () => {
+    const { SampleBank } = await import('../src/audio/sampleBank');
+    const fake = { decodeAudioData: (_data: ArrayBuffer, ok: (b: AudioBuffer) => void) => ok({ duration: 0.3 } as AudioBuffer) };
+    const loader = vi.fn(async (url: string) => {
+      if (url.includes('hit')) throw new Error('404');
+      return new ArrayBuffer(8);
+    });
+    const bank = new SampleBank(fake as unknown as BaseAudioContext, [['hit', '/sfx/hit.mp3'], ['coin', '/sfx/coin.mp3']], loader);
+    await bank.load();
+    await bank.load();
+    expect(loader).toHaveBeenCalledTimes(2);
+    expect(bank.get('hit')).toBeUndefined();
+    expect(bank.get('coin')?.duration).toBe(0.3);
+    expect(bank.size).toBe(1);
+  });
+});

@@ -8,6 +8,8 @@ const argentinaColors = [0x74acdf, 0xffffff, 0xf6b40e];
 export class WorldFx {
   /** Avisa cada explosión (power 1 = grande) para que el mapa rompa lo que tenga cerca. */
   onExplosion: ((x: number, y: number, power: number) => void) | null = null;
+  /** Explosiones que no traen sonido propio (proyectiles, artillería): la escena las hace sonar. */
+  onBoom: ((x: number, y: number, power: number) => void) | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -147,7 +149,7 @@ export class WorldFx {
       onComplete: () => {
         shell.destroy();
         this.shockwave(x, y, 0xf6c445);
-        this.explosion(x, y, pixelScale * 0.7);
+        this.boom(x, y, pixelScale * 0.7);
         this.debris(x, y - 6, 6);
         this.shake(0.006);
         onImpact();
@@ -194,6 +196,12 @@ export class WorldFx {
     smoke.explode(this.reducedMotion() ? 4 : 10);
     this.scene.time.delayedCall(1800, () => smoke.destroy());
     this.shake(0.012);
+  }
+
+  /** Explosión que suena: para las que no vienen con un sonido de caída o derrumbe. */
+  boom(x: number, y: number, scale = pixelScale): void {
+    this.explosion(x, y, scale);
+    this.onBoom?.(x, y, scale / pixelScale);
   }
 
   /** Explosión con fuego y humo; el humo se desvanece antes de tocar el borde de la tira. */

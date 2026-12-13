@@ -142,11 +142,11 @@ export class WeaponFx {
   private impact(kind: ShotImpact, at: Point, teamColor: number, main: boolean): void {
     switch (kind) {
       case 'boom':
-        this.fx.explosion(at.x, at.y + 14, pixelScale * 0.45);
+        this.fx.boom(at.x, at.y + 14, pixelScale * 0.45);
         this.fx.debris(at.x, at.y, 4);
         break;
       case 'fire':
-        this.fx.explosion(at.x, at.y + 14, pixelScale * 0.35);
+        this.fx.boom(at.x, at.y + 14, pixelScale * 0.35);
         if (main) this.fx.burst(at.x, at.y, [0xffffff], 4, 'iconFlame');
         break;
       case 'splash':

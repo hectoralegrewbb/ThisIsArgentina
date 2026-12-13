@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { spatialize } from '../audio/mixing';
+import type { SfxId } from '../audio/sfxRecipes';
 import type { SoundEngine } from '../audio/soundEngine';
 import type { GameActions } from '../core/actions';
 import type { EventBus, GameEvents } from '../core/events';
@@ -211,6 +212,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       onBreak: (x, y, vehicle) => this.playCue(vehicle ? 'vehicleDeath' : 'structureHit', x, y),
     });
     this.fx.onExplosion = (x, y, power) => this.life.blast(x, y, power);
+    this.fx.onBoom = (x, y, power) => this.playSfx('explosion', x, y, Math.min(1, 0.5 + power * 0.7));
     const rules = {
       scene: this,
       army: this.army,
@@ -331,8 +333,12 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   }
 
   private playCue(cue: WorldCue, x: number, y: number): void {
+    this.playSfx(cue, x, y);
+  }
+
+  private playSfx(id: SfxId, x: number, y: number, level = 1): void {
     const { pan, gain } = spatialize({ x, y }, this.cameras.main.worldView);
-    this.services.sound?.play(cue, { pan, gain });
+    this.services.sound?.play(id, { pan, gain: gain * level });
   }
 
   private freeze(durationMs: number): void {

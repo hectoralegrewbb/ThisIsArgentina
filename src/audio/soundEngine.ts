@@ -3,6 +3,8 @@ import { jitterPitch, VoiceGate, volumeCurve } from './mixing';
 import { MenuTrack } from './menuTrack';
 import { MusicPlayer, type MusicMode } from './musicPlayer';
 import { musicThemes } from './musicThemes';
+import { SampleBank } from './sampleBank';
+import { sampledIds, sampleGains, sampleUrl } from './sampleDefs';
 import { recipeLength, sfxRecipes, type SfxId } from './sfxRecipes';
 import { createSynthKit, playLayer, type SynthKit } from './synth';
 
@@ -45,6 +47,7 @@ interface Graph {
   music: GainNode;
   player: MusicPlayer;
   menu: MenuTrack | null;
+  samples: SampleBank;
 }
 
 type WantedMusic = { kind: 'theme'; factionId: FactionId; mode: MusicMode } | { kind: 'menu' };
@@ -75,7 +78,9 @@ export function createSoundEngine(volumes: { sfx: number; music: number }, facto
     const music = ctx.createGain();
     music.gain.value = musicLevel();
     music.connect(master);
-    graph = { kit, sfx, music, player: new MusicPlayer(kit, music), menu: createMenu(ctx, music) };
+    const samples = new SampleBank(ctx, sampledIds.map((id) => [id, sampleUrl(id)] as const));
+    void samples.load();
+    graph = { kit, sfx, music, player: new MusicPlayer(kit, music), menu: createMenu(ctx, music), samples };
     return graph;
   };
 
@@ -109,8 +114,11 @@ export function createSoundEngine(volumes: { sfx: number; music: number }, facto
       panner.connect(graph.sfx);
       const pitch = jitterPitch(recipe.jitter ?? 0);
       const when = ctx.currentTime + 0.005;
-      recipe.layers.forEach((layer) => playLayer(graph!.kit, layer, when, panner, pitch, options.gain ?? 1));
-      const length = recipeLength(recipe);
+      const level = options.gain ?? 1;
+      const buffer = graph.samples.get(id);
+      const length = buffer
+        ? playSample(ctx, buffer, when, panner, pitch, level * (sampleGains[id] ?? 1))
+        : playRecipe(graph.kit, id, when, panner, pitch, level);
       gate.hold(nowMs + length * 1000);
       setTimeout(() => panner.disconnect(), length * 1000 + 200);
     },
@@ -154,6 +162,25 @@ export function createSoundEngine(volumes: { sfx: number; music: number }, facto
       ['pointerdown', 'keydown', 'touchend'].forEach((type) => target.addEventListener(type, unlock, true));
     },
   };
+}
+
+/** Efecto grabado; el jitter de la receta se vuelve velocidad de reproducción (cambia el tono). */
+function playSample(ctx: AudioContext, buffer: AudioBuffer, when: number, dest: AudioNode, pitch: number, level: number): number {
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.playbackRate.value = pitch;
+  const amp = ctx.createGain();
+  amp.gain.value = level;
+  source.connect(amp).connect(dest);
+  source.onended = () => amp.disconnect();
+  source.start(when);
+  return buffer.duration / pitch;
+}
+
+function playRecipe(kit: SynthKit, id: SfxId, when: number, dest: AudioNode, pitch: number, level: number): number {
+  const recipe = sfxRecipes[id];
+  recipe.layers.forEach((layer) => playLayer(kit, layer, when, dest, pitch, level));
+  return recipeLength(recipe);
 }
 
 function createMenu(ctx: AudioContext, dest: AudioNode): MenuTrack | null {
