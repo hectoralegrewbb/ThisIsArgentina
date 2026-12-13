@@ -1,0 +1,73 @@
+/* ---------- Caricaturas de los líderes (GDD §6.10) ---------- */
+.portrait--leader {
+  width: auto;
+  margin-inline: auto;
+}
+
+.picker__step--leader .picker__leaderHero {
+  grid-template-columns: 84px 1fr;
+}
+
+.picker__leaderArt .portrait--leader {
+  height: 104px;
+  transform-origin: 50% 100%;
+  animation: leaderIdle 1.6s ease-in-out infinite;
+}
+
+.picker__leaderArt.is-swapped .portrait--leader {
+  animation:
+    leaderPop 420ms var(--easeOut),
+    leaderIdle 1.6s ease-in-out 420ms infinite;
+}
+
+.picker__step--leader .picker__leaderIcon {
+  display: grid;
+  place-items: end center;
+  width: 44px;
+  height: 56px;
+}
+
+.picker__leaderIcon .portrait--leader {
+  height: 56px;
+}
+
+.picker__leader[aria-checked='true'] .picker__leaderIcon .portrait--leader {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--pickAccent) 70%, transparent));
+}
+
+@media (min-width: 640px) {
+  .picker__step--leader .picker__leaderIcon {
+    width: auto;
+    height: 72px;
+  }
+
+  .picker__leaderIcon .portrait--leader {
+    height: 72px;
+  }
+}
+
+@keyframes leaderIdle {
+  50% {
+    transform: translateY(-2px) scale(1.02, 0.98);
+  }
+}
+
+@keyframes leaderPop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.8, 1.15);
+  }
+
+  60% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.08, 0.94);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker__leaderArt .portrait--leader,
+  .picker__leaderArt.is-swapped .portrait--leader,
+  .picker__leader[aria-checked='true'] .picker__leaderIcon {
+    animation: none;
+  }
+}
