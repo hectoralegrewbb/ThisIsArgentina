@@ -72,7 +72,8 @@ export function playHelicopterFinale(deps: FinaleDeps): () => void {
     tweens.push(scene.tweens.add({ targets: heli, angle: { from: -4, to: 4 }, duration: 380, yoyo: true, repeat: 3, ease: 'Sine.easeInOut' }));
   });
   at(3500, () => {
-    tweens.push(scene.tweens.add({ targets: heli, x: roof.x + 520, y: roof.y - 420, scale: 0.35, angle: -10, duration: 1600, ease: 'Cubic.easeIn' }));
+    // La trompa (la cabina) mira a la izquierda: se va hacia ese lado, de punta y con la nariz un poco baja.
+    tweens.push(scene.tweens.add({ targets: heli, x: roof.x - 520, y: roof.y - 420, scale: 0.35, angle: -10, duration: 1600, ease: 'Cubic.easeIn' }));
   });
   at(5100, () => {
     deps.beat('gone');

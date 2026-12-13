@@ -454,11 +454,11 @@ export const diciembreNegro: ChapterDef[] = [
           { kind: 'cure', cure: 'choripan', at: { u: 0.52, v: 0.62 } },
         ],
         player: [
-          rulos({ u: 0.7, v: 0.7 }),
-          { at: { u: 0.72, v: 0.62 }, troops: [{ kind: 'melee', count: 5 }, { kind: 'ranged', count: 3 }] },
-          { at: { u: 0.62, v: 0.72 }, troops: [{ kind: 'meleeAlt', count: 3 }, { kind: 'ranged', count: 3 }] },
-          { at: { u: 0.74, v: 0.74 }, troops: [{ kind: 'tank', count: 1 }] },
-          { at: { u: 0.78, v: 0.7 }, troops: [{ kind: 'ranged', count: 4 }], unit: cacerolera, tag: 'caceroleras' },
+          rulos({ u: 0.84, v: 0.84 }),
+          { at: { u: 0.88, v: 0.76 }, troops: [{ kind: 'melee', count: 5 }, { kind: 'ranged', count: 3 }] },
+          { at: { u: 0.76, v: 0.88 }, troops: [{ kind: 'meleeAlt', count: 3 }, { kind: 'ranged', count: 3 }] },
+          { at: { u: 0.88, v: 0.88 }, troops: [{ kind: 'tank', count: 1 }] },
+          { at: { u: 0.92, v: 0.84 }, troops: [{ kind: 'ranged', count: 4 }], unit: cacerolera, tag: 'caceroleras' },
         ],
         enemy: [
           { at: { u: 0.47, v: 0.52 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'hold', tag: 'ultimoCordon' },
@@ -488,7 +488,7 @@ export const diciembreNegro: ChapterDef[] = [
             title: 'Rompé las vallas',
             hint: 'Tirá abajo el vallado. Quedan {n}.',
             objective: { kind: 'destroy', tag: 'vallas' },
-            reinforce: neighborsJoin({ every: 25, max: 2, at: { u: 0.74, v: 0.74 }, to: { u: 0.62, v: 0.62 }, alert: '¡Los de Avenida de Mayo se suman!' }),
+            reinforce: neighborsJoin({ every: 25, max: 2, at: { u: 0.88, v: 0.88 }, to: { u: 0.62, v: 0.62 }, alert: '¡Los de Avenida de Mayo se suman!' }),
             onStart: { say: [{ ...rulo, text: 'El camión rompe vallas como si fueran de cartón. Bueno, son de cartón.' }] },
             waves: [
               { after: 20, event: { alert: '¡Refuerzos por la Catedral!', squads: [{ team: 'enemy', at: { u: 0.12, v: 0.45 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'advance', to: { u: 0.6, v: 0.6 } }] } },
