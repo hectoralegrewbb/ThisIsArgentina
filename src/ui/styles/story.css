@@ -236,11 +236,11 @@
   font-size: clamp(1.8rem, 1.4rem + 2vw, 2.6rem);
   font-weight: 800;
   letter-spacing: 0.04em;
-  text-shadow: 0 var(--px) 0 var(--frame), 0 0 18px color-mix(in srgb, var(--chapterColor) 40%, transparent);
+  text-shadow: 0 var(--px) 0 var(--frame);
 }
 
 .story__chapter[data-status='open'] .story__year {
-  animation: yearPulse 2.6s ease-in-out infinite;
+  animation: yearPulse 2.6s steps(2, end) infinite;
 }
 
 .story__progress {
@@ -265,7 +265,7 @@
     transform: none;
   }
   50% {
-    transform: scale(1.06);
+    transform: translateY(calc(var(--px) * -1));
   }
 }
 
@@ -305,14 +305,17 @@
 }
 
 .story__lineIcon {
+  --speakerPx: 2px;
   display: grid;
   flex: none;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  font-size: 1.3rem;
+  place-items: end center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px 4px 0;
+  line-height: 0;
   background: #232a4b;
   box-shadow: var(--pixelFrame);
+  overflow: hidden;
 }
 
 .story__lineBody {
@@ -378,7 +381,41 @@
 }
 
 .endScreen__lineIcon {
+  --speakerPx: 1px;
+  display: inline-block;
   margin-right: 6px;
+  vertical-align: middle;
+  line-height: 0;
+}
+
+/* Retrato de quien habla en el modo historia: busto pixel en escala entera, nunca emoji. */
+.speakerPortrait {
+  display: block;
+  width: calc(18 * var(--speakerPx, 2px));
+  height: calc(18 * var(--speakerPx, 2px));
+  image-rendering: pixelated;
+}
+
+.speakerPortrait--leader {
+  width: calc(26 * var(--speakerPx, 2px));
+  height: calc(26 * var(--speakerPx, 2px));
+}
+
+/* Íconos pixel de la historia dentro de un texto (alarma, recortes, insignias). */
+.story__badge .pixelIcon,
+.alarm__label .storyIcon,
+.cuts__label .storyIcon,
+.cuts__icon .storyIcon {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  vertical-align: -4px;
+}
+
+.story__year--icon .storyIcon {
+  width: 54px;
+  height: 54px;
 }
 
 /* ---------- Estados comunes ---------- */

@@ -1,5 +1,6 @@
 import { allCuts, cutLabels, type CutSnapshot } from '../../story/cutLedger';
 import { h, replayClass } from '../dom';
+import { storyIcon } from '../pixel/storyIcons';
 
 /** Lo que dice la línea de abajo del cartel. */
 export function cutStatus(cuts: CutSnapshot): string {
@@ -16,11 +17,11 @@ export function createCutBoard(): { el: HTMLElement; render(cuts: CutSnapshot | 
   const chips = new Map(
     allCuts.map((kind) => [
       kind,
-      h('span', { class: 'cuts__chip', 'data-kind': kind }, [h('span', { class: 'cuts__icon', 'aria-hidden': 'true', text: cutLabels[kind].icon }), h('span', { class: 'cuts__name', text: cutLabels[kind].name })]),
+      h('span', { class: 'cuts__chip', 'data-kind': kind }, [h('span', { class: 'cuts__icon', 'aria-hidden': 'true' }, [storyIcon(cutLabels[kind].icon)]), h('span', { class: 'cuts__name', text: cutLabels[kind].name })]),
     ]),
   );
   const status = h('span', { class: 'cuts__status', text: '' });
-  const el = h('span', { class: 'goal__cuts cuts', hidden: true }, [h('span', { class: 'cuts__row' }, [h('span', { class: 'cuts__label', text: '🪚 Recortes' }), status]), h('span', { class: 'cuts__chips' }, [...chips.values()])]);
+  const el = h('span', { class: 'goal__cuts cuts', hidden: true }, [h('span', { class: 'cuts__row' }, [h('span', { class: 'cuts__label' }, [storyIcon('saw'), 'Recortes']), status]), h('span', { class: 'cuts__chips' }, [...chips.values()])]);
   let shown = '';
 
   const render = (cuts: CutSnapshot | null): void => {

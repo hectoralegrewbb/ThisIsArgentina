@@ -10,6 +10,7 @@ import { attachRipple, h, replayClass } from '../dom';
 import type { HudComponent, HudContext } from './context';
 import { formatClock } from './matchBar';
 import { showClipping } from './clippingView';
+import { speakerPortrait } from '../speakerPortrait';
 import { playSummary, type SummaryRow } from './missionSummary';
 
 const headlines: Record<EndPhase, Record<MatchReason, (objective: string) => string>> = {
@@ -79,7 +80,7 @@ export function createEndScreen(ctx: HudContext): HudComponent {
   const syncChips = (): void => chips.forEach((chip) => chip.setAttribute('aria-checked', String(chip.dataset.difficulty === difficulty)));
   const difficultyRow = h('div', { class: 'endScreen__difficulty', role: 'radiogroup', 'aria-label': 'Dificultad de la revancha' }, chips);
   const storyLine = (line: StoryLine): HTMLElement =>
-    h('p', { class: 'endScreen__line' }, [h('span', { class: 'endScreen__lineIcon', 'aria-hidden': 'true', text: line.icon }), h('strong', { text: `${line.speaker}: ` }), line.text]);
+    h('p', { class: 'endScreen__line' }, [h('span', { class: 'endScreen__lineIcon', 'aria-hidden': 'true' }, [speakerPortrait(line.icon)]), h('strong', { text: `${line.speaker}: ` }), line.text]);
   const card = h('div', { class: 'endScreen__card' }, [
     eyebrow,
     title,

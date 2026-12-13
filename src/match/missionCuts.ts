@@ -59,7 +59,7 @@ export class MissionCuts {
       .slice(0, 8)
       .forEach((unit) => {
         const p = gridToWorld(unit.pos.col, unit.pos.row);
-        fx.floatingText(p.x, p.y - pixelScale * 26, '✂', '#ff6b6b');
+        fx.floatingText(p.x, p.y - pixelScale * 26, '¡Recorte!', '#ff6b6b');
         fx.burst(p.x, p.y - pixelScale * 14, [0xff4a4a, 0xffffff], 6);
       });
   }

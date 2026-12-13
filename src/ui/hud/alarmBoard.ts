@@ -1,5 +1,6 @@
 import type { AlarmSnapshot } from '../../story/alarmMeter';
 import { h, replayClass } from '../dom';
+import { storyIcon } from '../pixel/storyIcons';
 
 /** Lo que dice el cartel según cómo viene la cosa. */
 export function alarmStatus(alarm: AlarmSnapshot): { state: 'disguised' | 'calm' | 'seen' | 'quiet'; text: string } {
@@ -14,7 +15,7 @@ export function alarmStatus(alarm: AlarmSnapshot): { state: 'disguised' | 'calm'
  * viene la cosa en una palabra. Late en rojo cuando suena y se pone dorada con la credencial.
  */
 export function createAlarmBoard(): { el: HTMLElement; render(alarm: AlarmSnapshot | null): void } {
-  const label = h('span', { class: 'alarm__label', text: '👁 Alarma' });
+  const label = h('span', { class: 'alarm__label' }, [storyIcon('eye'), 'Alarma']);
   const status = h('span', { class: 'alarm__status', text: '' });
   const fill = h('span', { class: 'alarm__fill' });
   const el = h('span', { class: 'goal__alarm alarm', hidden: true }, [h('span', { class: 'alarm__row' }, [label, status]), h('span', { class: 'alarm__meter', 'aria-hidden': 'true' }, [fill])]);

@@ -1,12 +1,16 @@
 import type { Team } from '../core/gameState';
 import type { PropKind } from '../maps/types';
 import type { MissionVehicle } from '../units/customUnits';
+import type { FactionId } from '../factions/types';
 import type { HeroId } from '../world/pixel/heroLooks';
 import type { TroopKind } from '../units/troops';
 import type { CureKind } from './cureField';
 import type { AlarmRules } from './alarmMeter';
 import type { CutKind, CutRules } from './cutLedger';
 import type { PriceRules } from './priceMeter';
+
+/** Retrato del que habla: un héroe del modo historia o un líder de facción, siempre en pixel art. */
+export type SpeakerIcon = `hero:${HeroId}` | `leader:${FactionId}:${string}`;
 
 /**
  * Misiones por objetivos (GDD §7): tropas fijas, pasos en orden y eventos con diálogo y
@@ -17,7 +21,7 @@ import type { PriceRules } from './priceMeter';
 /** Una línea de diálogo: quién habla (personaje parodia, nunca un nombre real) y qué dice. */
 export interface StoryLine {
   speaker: string;
-  icon: string;
+  icon: SpeakerIcon;
   text: string;
 }
 
