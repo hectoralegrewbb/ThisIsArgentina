@@ -4,17 +4,28 @@ import { h } from '../dom';
 import type { HudComponent, HudContext } from './context';
 import { placeToasts } from './toastPlacement';
 
+const replaceEveryMs = 200;
+
 /** Avisos: banner de nivel, habilidad lanzada, alertas de la partida y aviso corto cuando algo no se puede. */
 export function createToasts(ctx: HudContext): HudComponent {
   const el = h('div', { class: 'hud__toasts toasts', 'aria-live': 'assertive' });
 
+  // El HUD de arriba puede crecer o aparecer después del aviso (objetivo, barra de partida):
+  // mientras haya avisos se vuelve a medir cada tanto para que nunca queden encima.
+  let replaceTimer = 0;
+  const keepPlaced = (): void => {
+    placeToasts(el);
+    replaceTimer = el.children.length > 0 ? window.setTimeout(keepPlaced, replaceEveryMs) : 0;
+  };
+
   const show = (className: string, children: Array<Node | string>, lifeMs: number): void => {
     // Detrás del menú de inicio, de la historia o del final no se avisa nada: no se vería y ensucia.
     if (ctx.store.getState().match.phase !== 'playing') return;
-    placeToasts(el);
     const toast = h('div', { class: `toast ${className}` }, children);
     el.append(toast);
     while (el.children.length > 3) el.firstElementChild?.remove();
+    window.clearTimeout(replaceTimer);
+    keepPlaced();
     window.setTimeout(() => {
       toast.classList.add('is-leaving');
       toast.addEventListener('animationend', () => toast.remove(), { once: true });
@@ -50,5 +61,11 @@ export function createToasts(ctx: HudContext): HudComponent {
     }),
   ];
 
-  return { el, destroy: () => unsubs.forEach((unsub) => unsub()) };
+  return {
+    el,
+    destroy: () => {
+      window.clearTimeout(replaceTimer);
+      unsubs.forEach((unsub) => unsub());
+    },
+  };
 }
