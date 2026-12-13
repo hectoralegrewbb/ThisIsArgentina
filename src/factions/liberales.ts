@@ -27,9 +27,9 @@ export const liberales: FactionDef = {
   aiMix: { melee: 0.35, ranged: 0.35, tank: 0.3 },
   buildings,
   leaders: [
-    { id: 'elEconomista', name: 'El Economista Despeinado', icon: '🦁', perk: 'Tropas y edificios 15% más baratos', quote: '¡Afuera el gasto!', bonus: { cost: 0.85 } },
-    { id: 'elIngeniero', name: 'El Ingeniero', icon: '🏗', perk: '+2 de Influencia por segundo', quote: 'Sí, se puede.', bonus: { income: 2 } },
-    { id: 'laJefaDeCampana', name: 'La Jefa de Campaña', icon: '📊', perk: 'Habilidades con 20% menos de recarga', quote: 'Todo está en el Excel.', bonus: { cooldown: 0.8 } },
+    { id: 'elEconomista', name: 'El Economista Despeinado', icon: '🦁', blurb: 'Despeinado, a los gritos y con una motosierra imaginaria. Para él el Estado es el problema, salvo cuando paga su sueldo.', perk: 'Tropas y edificios 15% más baratos', quote: '¡Afuera el gasto!', bonus: { cost: 0.85 } },
+    { id: 'elIngeniero', name: 'El Ingeniero', icon: '🏗', blurb: 'Ingeniero y heredero de la patria contratista. Prometió pobreza cero y repartió globos amarillos.', perk: '+2 de Influencia por segundo', quote: 'Sí, se puede.', bonus: { income: 2 } },
+    { id: 'laJefaDeCampana', name: 'La Jefa de Campaña', icon: '📊', blurb: 'Vive en el Excel y habla en focus group. Lo que no está en la planilla no existe; lo que está, se recorta.', perk: 'Habilidades con 20% menos de recarga', quote: 'Todo está en el Excel.', bonus: { cooldown: 0.8 } },
   ],
   abilities: [
     { id: 'ajuste', name: 'Ajuste', description: 'Todo cuesta 40% menos durante 10 s.', level: 1, cooldownMs: 14000, icon: '✂', aiUse: 'anytime' },

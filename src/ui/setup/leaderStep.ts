@@ -3,12 +3,16 @@ import { h, replayClass } from '../dom';
 import { unitPortrait } from '../portraits';
 import { choice, cycleIn, type PickerStep, type StepContext } from './pickerKit';
 
-/** Paso 2: el líder de tu bando, con su ventaja y su frase. */
+/** Paso 2: el líder de tu bando: quién es, la ventaja que da y su frase. */
 export function createLeaderStep(ctx: StepContext): PickerStep {
   const art = h('span', { class: 'picker__leaderArt', 'aria-hidden': 'true' });
-  const quote = h('p', { class: 'picker__quote', 'aria-live': 'polite' });
+  const heroName = h('h3', { class: 'picker__leaderTitle' });
+  const blurb = h('p', { class: 'picker__leaderBlurb' });
+  const perk = h('p', { class: 'picker__leaderBuff' });
+  const quote = h('p', { class: 'picker__quote' });
+  const about = h('div', { class: 'picker__leaderAbout', 'aria-live': 'polite' }, [heroName, blurb, perk, quote]);
   const leaders = h('div', { class: 'picker__leaders', role: 'radiogroup', 'aria-label': 'Tu líder' });
-  const el = h('section', { class: 'picker__step picker__step--leader', 'data-step': 'leader' }, [h('div', { class: 'picker__leaderHero' }, [art, quote]), leaders]);
+  const el = h('section', { class: 'picker__step picker__step--leader', 'data-step': 'leader' }, [h('div', { class: 'picker__leaderHero' }, [art, about]), leaders]);
 
   let shownFaction = '';
   let shownLeader = '';
@@ -32,8 +36,12 @@ export function createLeaderStep(ctx: StepContext): PickerStep {
     }
     leaders.querySelectorAll<HTMLElement>('[data-leader]').forEach((card) => card.setAttribute('aria-checked', String(card.dataset.leader === leaderId)));
     if (shownLeader === leaderId) return;
-    quote.textContent = `“${getLeader(factionId, leaderId).quote}”`;
-    if (shownLeader) replayClass(quote, 'is-swapped');
+    const leader = getLeader(factionId, leaderId);
+    heroName.textContent = `${leader.icon} ${leader.name}`;
+    blurb.textContent = leader.blurb;
+    perk.replaceChildren(h('span', { class: 'picker__buffTag', text: 'Ventaja' }), h('span', { text: leader.perk }));
+    quote.textContent = `“${leader.quote}”`;
+    if (shownLeader) replayClass(about, 'is-swapped');
     shownLeader = leaderId;
   };
 

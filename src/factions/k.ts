@@ -27,9 +27,9 @@ export const k: FactionDef = {
   aiMix: { melee: 0.5, ranged: 0.3, tank: 0.2 },
   buildings,
   leaders: [
-    { id: 'laPresidenta', name: 'La Presidenta', icon: '🎙', perk: 'Habilidades con 25% menos de recarga', quote: 'Vamos por todo.', bonus: { cooldown: 0.75 } },
-    { id: 'elPinguino', name: 'El Pingüino', icon: '🐧', perk: '+2 de Influencia por segundo', quote: 'No vine a dejar mis convicciones en la puerta.', bonus: { income: 2 } },
-    { id: 'elDePatillas', name: 'El Economista de Patillas', icon: '📈', perk: 'Tropas y edificios 12% más baratos', quote: 'Con el Estado presente, todo cierra.', bonus: { cost: 0.88 } },
+    { id: 'laPresidenta', name: 'La Presidenta', icon: '🎙', blurb: 'Abogada exitosa y oradora incansable. Da una clase magistral hasta cuando inaugura una plaza.', perk: 'Habilidades con 25% menos de recarga', quote: 'Vamos por todo.', bonus: { cooldown: 0.75 } },
+    { id: 'elPinguino', name: 'El Pingüino', icon: '🐧', blurb: 'Llegó del sur con el veintidós por ciento y un mocasín. Desendeudó, bajó cuadros y nunca dejó de mirar la caja.', perk: '+2 de Influencia por segundo', quote: 'No vine a dejar mis convicciones en la puerta.', bonus: { income: 2 } },
+    { id: 'elDePatillas', name: 'El Economista de Patillas', icon: '📈', blurb: 'Patillas de prócer y planillas de Keynes. Controla precios, el dólar y el humor del mercado, en ese orden.', perk: 'Tropas y edificios 12% más baratos', quote: 'Con el Estado presente, todo cierra.', bonus: { cost: 0.88 } },
   ],
   abilities: [
     { id: 'cadenaNacional', name: 'Cadena Nacional', description: 'Expone al rival 10 s: recibe 25% más de daño y va más lento.', level: 1, cooldownMs: 14000, icon: '📡', aiUse: 'combat' },
