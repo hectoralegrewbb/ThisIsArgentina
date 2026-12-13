@@ -1,6 +1,7 @@
 import { getChapter, type StoryLine, type StoryTrigger } from '../../story/chapters';
 import { holdMs, isShout, revealPlan, voiceFor, type Voice } from '../../story/voices';
 import { h } from '../dom';
+import { speakerPortrait } from '../speakerPortrait';
 import type { HudComponent, HudContext } from './context';
 
 const startDelayMs = 1400;
@@ -123,7 +124,7 @@ export function createStoryBubble(ctx: HudContext): HudComponent {
       return;
     }
     const voice = voiceFor(line.speaker);
-    icon.textContent = line.icon;
+    icon.replaceChildren(speakerPortrait(line.icon));
     speaker.textContent = line.speaker;
     spoken.textContent = `${line.speaker}: ${line.text}`;
     el.dataset.mood = voice.mood;

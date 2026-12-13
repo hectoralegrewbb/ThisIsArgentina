@@ -304,6 +304,15 @@ Rosada" (escaramuzas contra la IA) sigue disponible como "Más historias".
    vecinos propios que bajan a dar una mano (`reinforce` del paso: un grupito cada `every` segundos
    hasta `max`, armado con `neighborsJoin` en `src/story/campaign/reinforce.ts`). Aplicado a los
    capítulos 1 y 2; los refuerzos cuentan en "Se sumaron".
+6. **Todo es pixel art, sin excepciones.** Pilar del sistema de arte: no se mezcla arte 2D liso con
+   pixel art. Letras dentro de un arte, diarios, retratos, íconos y cinemáticas se dibujan pixel a
+   pixel, sin suavizado, y se agrandan solo en escalas enteras. Nada de emojis ni fuentes del
+   sistema; nada de rotaciones interpoladas (si algo gira, va por cuadros con vecino más cercano).
+   La letra bitmap propia está en `src/ui/pixel/pixelFont.ts` (glifos 5×7 con tildes, eñe y signos
+   de apertura en `pixelGlyphs.ts`; la versión grande pasa por Scale2x, no por un estirón). Quien
+   habla se muestra con su busto pixel (`src/ui/speakerPortrait.ts`: héroes recortados de su dibujo
+   del juego, líderes de su caricatura) y los carteles de misión usan íconos propios
+   (`src/ui/pixel/storyIcons.ts`). Un test chequea que no queden emojis en los datos de la historia.
 
 ### 7.2.2 Cómo se cuenta la historia
 
@@ -316,7 +325,11 @@ Rosada" (escaramuzas contra la IA) sigue disponible como "Más historias".
 - **Recortes de diario.** Al ganar una misión entra girando un recorte en pixel art que cuenta lo
   que pasó (por ejemplo "DON LENTÍSIMO SE FUE EN HELICÓPTERO"), de diarios con nombre de parodia
   (El Clarinete, La Noción, Página/13, Crónica Roja, Ámbito Gris). Textos en
-  `src/story/clippings.ts`, dibujo a trama en `src/ui/hud/clippingArt.ts`.
+  `src/story/clippings.ts`, dibujo a trama en `src/ui/hud/clippingArt.ts`. La tapa entera es un
+  canvas de 160 pixeles de ancho armado en `src/ui/hud/clippingPaper.ts` (nombre y título en letra
+  grande, bordes rotos y sombra en pixeles) que se agranda ×2 en celular y ×3 en escritorio. Entra
+  girando dos vueltas a 12 cuadros por segundo con vecino más cercano (`pixelTransform.ts`), cae con
+  un golpe por pasos y queda derecho para leerse bien.
 - **Resumen con estrellas.** Después del recorte, el cierre cuenta de a una fila: tiempo, gente
   que se sumó, tropas perdidas, bajas rivales, ayudas encontradas y puntaje. Tres estrellas: ganar,
   rápido (dentro del tiempo par) y cuidadoso (pocas pérdidas). Los botones "Siguiente misión" y

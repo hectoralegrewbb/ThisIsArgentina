@@ -24,7 +24,15 @@ export type HeroId =
   | 'padrino'
   | 'ajustador'
   | 'contadora'
-  | 'nieta';
+  | 'nieta'
+  | 'lentisimo'
+  | 'cosecha'
+  | 'desempatador'
+  | 'hinchada'
+  | 'relator'
+  | 'cronista'
+  | 'cordobes'
+  | 'mayordomo';
 
 /** Detalles que se dibujan encima del cuerpo. */
 export type HeroExtra = 'curls' | 'mustache' | 'bun' | 'apron' | 'rollers' | 'strawHat' | 'kepi' | 'visor' | 'tie' | 'glasses' | 'freckles' | 'tags' | 'poncho' | 'bandana' | 'nightcap' | 'nurseCap' | 'grin' | 'sunglasses' | 'mane' | 'jersey' | 'pigtails';
@@ -68,6 +76,14 @@ export const heroLooks: Record<HeroId, HeroLook> = {
   ajustador: { faction: 'liberales', headgear: 'hair', hair: 0x5a3a22, pants: 0x1f1f26, prop: 'fist', body: 6, shirt: 0x2a2420, extras: ['mane'], item: 'chainsaw', role: 'corta todo lo que ve' },
   nieta: { faction: 'zurdos', headgear: 'hair', hair: 0x3a2418, pants: 0x1f2a44, prop: 'fist', body: 7, shirt: 0x74acdf, extras: ['jersey', 'pigtails'], item: 'flag', role: 'la nieta de Rulo, en hombros' },
   contadora: { faction: 'liberales', headgear: 'hair', hair: 0x2a1a14, pants: 0x2e3340, prop: 'fist', body: 3, shirt: 0x3a5a4a, extras: ['bun', 'glasses'], item: 'calculator', role: 'licúa todo en el Excel' },
+  lentisimo: { faction: 'derecha', headgear: 'hair', hair: 0xe8e4dc, pants: 0x262b3a, prop: 'fist', body: 2, shirt: 0x2e3340, extras: ['glasses', 'tie'], role: 'el presidente que no se entera' },
+  cosecha: { faction: 'liberales', headgear: 'hair', hair: 0x6b4a2c, pants: 0x4a5a8a, prop: 'fist', body: 2, shirt: 0x8a6a3a, extras: ['strawHat', 'mustache', 'bandana'], item: 'flag', role: 'arriba del tractor' },
+  desempatador: { faction: 'derecha', headgear: 'hair', hair: 0x8a8278, pants: 0x262b3a, prop: 'fist', body: 0, shirt: 0x3a3f52, extras: ['tie', 'glasses', 'mustache'], role: 'el voto que desempata' },
+  hinchada: { faction: 'peronismo', headgear: 'hair', hair: 0x2a1a12, pants: 0x1f1f26, prop: 'fist', body: 0, extras: ['jersey', 'bandana'], item: 'flag', role: 'canta los noventa minutos' },
+  relator: { faction: 'k', headgear: 'hair', hair: 0x3a2a20, pants: 0x2e3340, prop: 'fist', body: 6, shirt: 0x8a3a2a, extras: ['glasses', 'mustache'], role: 'grita el gol como nadie' },
+  cronista: { faction: 'peronismo', headgear: 'hair', hair: 0x9a958c, pants: 0x3d3d46, prop: 'fist', body: 4, shirt: 0x5a4a3a, extras: ['glasses', 'tie'], item: 'clipboard', role: 'cuenta el camino por la radio' },
+  cordobes: { faction: 'liberales', headgear: 'hair', hair: 0x3a2418, pants: 0x4a3a2c, prop: 'fist', body: 0, extras: ['curls', 'mustache'], item: 'mate', role: 'vecino del Cabildo, con tonada' },
+  mayordomo: { faction: 'peronismo', headgear: 'hair', hair: 0xd8d4cc, pants: 0x1f1f26, prop: 'fist', body: 6, shirt: 0x1f1f26, extras: ['tie', 'mustache'], role: 'abre las puertas de la Rosada' },
 };
 
 export const heroIds = Object.keys(heroLooks) as HeroId[];

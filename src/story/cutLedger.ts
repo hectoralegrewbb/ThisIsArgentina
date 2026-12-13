@@ -21,10 +21,10 @@ export const cutEffects: Record<CutKind, { dmg: number; taken: number; speed: nu
 };
 
 /** Cómo se cuenta cada recorte en el cartel y en el aviso. */
-export const cutLabels: Record<CutKind, { icon: string; name: string; cut: string; back: string }> = {
-  speed: { icon: '🚌', name: 'Boleto', cut: 'Te sacaron el boleto: todos más lentos', back: 'Volvió el boleto' },
-  damage: { icon: '📦', name: 'Presupuesto', cut: 'Te licuaron el presupuesto: menos daño', back: 'Volvió el presupuesto' },
-  armor: { icon: '🏥', name: 'Salita', cut: 'Cerraron la salita: te lastiman más', back: 'Reabrió la salita' },
+export const cutLabels: Record<CutKind, { icon: 'bus' | 'box' | 'clinic'; name: string; cut: string; back: string }> = {
+  speed: { icon: 'bus', name: 'Boleto', cut: 'Te sacaron el boleto: todos más lentos', back: 'Volvió el boleto' },
+  damage: { icon: 'box', name: 'Presupuesto', cut: 'Te licuaron el presupuesto: menos daño', back: 'Volvió el presupuesto' },
+  armor: { icon: 'clinic', name: 'Salita', cut: 'Cerraron la salita: te lastiman más', back: 'Reabrió la salita' },
 };
 
 export const allCuts: CutKind[] = ['speed', 'damage', 'armor'];

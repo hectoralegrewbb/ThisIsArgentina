@@ -39,19 +39,19 @@ export interface ChapterDef {
   mission?: StoryMission;
 }
 
-const cronista = { speaker: 'El Cronista', icon: '📻' };
-const abanderada = { speaker: 'La Abanderada', icon: '🌹' };
-const ingeniero = { speaker: 'El Ingeniero', icon: '🏗' };
-const delegada = { speaker: 'La Delegada', icon: '📣' };
-const comisario = { speaker: 'El Comisario', icon: '🔦' };
-const jefaDeCampana = { speaker: 'La Jefa de Campaña', icon: '📊' };
-const dePatillas = { speaker: 'El Economista de Patillas', icon: '📈' };
-const cordobes = { speaker: 'El Vecino del Cabildo', icon: '🧉' };
-const ministra = { speaker: 'La Ministra del Orden', icon: '🚓' };
-const comandante = { speaker: 'El Comandante', icon: '⭐' };
-const presidenta = { speaker: 'La Presidenta', icon: '🎙' };
-const general = { speaker: 'El General', icon: '🎖' };
-const mayordomo = { speaker: 'El Mayordomo de la Rosada', icon: '🛎' };
+const cronista = { speaker: 'El Cronista', icon: 'hero:cronista' } as const;
+const abanderada = { speaker: 'La Abanderada', icon: 'leader:peronismo:laAbanderada' } as const;
+const ingeniero = { speaker: 'El Ingeniero', icon: 'leader:liberales:elIngeniero' } as const;
+const delegada = { speaker: 'La Delegada', icon: 'leader:zurdos:laDelegada' } as const;
+const comisario = { speaker: 'El Comisario', icon: 'hero:comisario' } as const;
+const jefaDeCampana = { speaker: 'La Jefa de Campaña', icon: 'leader:liberales:laJefaDeCampana' } as const;
+const dePatillas = { speaker: 'El Economista de Patillas', icon: 'leader:k:elDePatillas' } as const;
+const cordobes = { speaker: 'El Vecino del Cabildo', icon: 'hero:cordobes' } as const;
+const ministra = { speaker: 'La Ministra del Orden', icon: 'leader:derecha:laMinistra' } as const;
+const comandante = { speaker: 'El Comandante', icon: 'leader:zurdos:elComandante' } as const;
+const presidenta = { speaker: 'La Presidenta', icon: 'leader:k:laPresidenta' } as const;
+const general = { speaker: 'El General', icon: 'leader:peronismo:elGeneral' } as const;
+const mayordomo = { speaker: 'El Mayordomo de la Rosada', icon: 'hero:mayordomo' } as const;
 
 /** "Camino a la Rosada": un capítulo por plaza, cada uno con otra facción. */
 export const chapters: ChapterDef[] = [
