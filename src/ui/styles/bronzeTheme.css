@@ -1,0 +1,152 @@
+/*
+ * Tema bronce: marcos de bronce con remaches y adentro gris pizarra, inspirado en el pack
+ * "Golden UI - Bigger Than Ever Edition" de Michele "Buch" Bucelli (CC BY-SA), dibujado acá por código.
+ * Regla del arte: todo pixel art. Sin sombras difusas, sin esquinas redondeadas, sin degradés suaves,
+ * sin escalas que no sean enteras. Va último: pisa a pixelTheme y a las hojas de cada pantalla.
+ */
+:root {
+  --bronzeShine: #ffe3a0;
+  --bronzeLight: #f2a541;
+  --bronze: #d17a24;
+  --bronzeDeep: #8a4513;
+  --bronzeDark: #24120a;
+  --frame: #1a0c06;
+  --panelTop: #363546;
+  --panelBottom: #2f2e3e;
+  --panelLight: #56546c;
+  --slate: #2a2937;
+  --slateDeep: #1d1c27;
+  --shadow: 0 calc(var(--px) * 3) 0 0 rgba(6, 6, 14, 0.45);
+  /* Anillo de 1 "píxel" (3 px) y marco grande de 2 con línea oscura adentro, en 9 partes. */
+  --bronzeRingImg: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%203%203%27%20width%3D%273%27%20height%3D%273%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20x%3D%270%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23f2a541%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23f2a541%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23f2a541%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d17a24%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d17a24%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d17a24%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a4513%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a4513%27%2F%3E%3C%2Fsvg%3E");
+  --bronzeBigImg: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%206%206%27%20width%3D%276%27%20height%3D%276%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20x%3D%270%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23f2a541%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23f2a541%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23f2a541%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23f2a541%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23f2a541%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23f2a541%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23f2a541%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%2324120a%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%2324120a%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%2324120a%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%2324120a%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d17a24%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d17a24%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%2324120a%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%2324120a%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d17a24%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d17a24%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%2324120a%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%2324120a%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d17a24%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%274%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d17a24%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%274%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%2324120a%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%274%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%2324120a%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%274%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%2324120a%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%274%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%2324120a%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%274%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a4513%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d17a24%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a4513%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a4513%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a4513%27%2F%3E%3Crect%20x%3D%274%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a4513%27%2F%3E%3Crect%20x%3D%275%27%20y%3D%275%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a4513%27%2F%3E%3C%2Fsvg%3E");
+  --rivetImg: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%204%204%27%20width%3D%274%27%20height%3D%274%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20x%3D%271%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%231a0c06%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%270%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%231a0c06%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%231a0c06%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23ffe3a0%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d17a24%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%231a0c06%27%2F%3E%3Crect%20x%3D%270%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%231a0c06%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23d17a24%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%238a4513%27%2F%3E%3Crect%20x%3D%273%27%20y%3D%272%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%231a0c06%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%231a0c06%27%2F%3E%3Crect%20x%3D%272%27%20y%3D%273%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%231a0c06%27%2F%3E%3C%2Fsvg%3E");
+  --ditherImg: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%202%202%27%20width%3D%272%27%20height%3D%272%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23000%27%20fill-opacity%3D%27.22%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23000%27%20fill-opacity%3D%27.22%27%2F%3E%3C%2Fsvg%3E");
+  --bandStep: 72px;
+}
+
+/* ---------- Botones y opciones: anillo de bronce (el borde no cambia el tamaño: border-box) ---------- */
+.picker__menu,
+.picker__back,
+.picker__next,
+.picker__play,
+.picker__again,
+.daily__play,
+.about__guide,
+.settings__toggle,
+.picker [role='radio'],
+.story__back,
+.story__chapter,
+.story__play,
+.endScreen__rematch,
+.endScreen__chip,
+.endScreen__change,
+.pauseOption,
+.howTo__nav,
+.howTo__next,
+.howTo__close,
+.shop__close,
+.shopItem {
+  border: var(--px) solid transparent;
+  border-image: var(--bronzeRingImg) 1 / var(--px) stretch;
+}
+
+/* Sin escalas fraccionarias: apretar hunde un píxel. */
+.picker__menu:active,
+.picker__menu.is-pressed {
+  transform: translateY(var(--px));
+}
+
+/* ---------- Tarjetas grandes: marco doble y remaches en las esquinas ---------- */
+.picker__card,
+.story__card,
+.endScreen__card,
+.howTo__card,
+.pauseMenu__card,
+.shop__card {
+  border: calc(var(--px) * 2) solid transparent;
+  border-image: var(--bronzeBigImg) 2 / calc(var(--px) * 2) stretch;
+  background: linear-gradient(180deg, var(--panelTop), var(--panelTop) calc(var(--px) * 2), var(--panelBottom) calc(var(--px) * 2));
+}
+
+.picker__card,
+.story__card,
+.endScreen__card {
+  position: relative;
+}
+
+.picker__card::before,
+.story__card::before,
+.endScreen__card::before,
+.howTo__card::before {
+  content: '';
+  position: absolute;
+  inset: calc(var(--px) * -3);
+  pointer-events: none;
+  background:
+    var(--rivetImg) left top / 12px 12px no-repeat,
+    var(--rivetImg) right top / 12px 12px no-repeat,
+    var(--rivetImg) left bottom / 12px 12px no-repeat,
+    var(--rivetImg) right bottom / 12px 12px no-repeat;
+  image-rendering: pixelated;
+}
+
+/* Entradas sin escalar (las escalas fraccionarias ensucian el píxel): solo suben. */
+.picker__card,
+.story__card {
+  transform: translateY(18px);
+}
+
+.endScreen__card {
+  transform: translateY(24px);
+}
+
+/* En celular la elección va a pantalla completa, sin tarjeta. */
+@media (max-width: 639px) {
+  .picker__card {
+    border: 0;
+    border-image: none;
+    background: transparent;
+  }
+
+  .picker__card::before {
+    display: none;
+  }
+
+  /* El pie corta en seco, sin fundido. */
+  .picker__foot {
+    background: linear-gradient(180deg, transparent 0 var(--px), #0b0e1c var(--px));
+  }
+}
+
+/* ---------- Fondos de menú: bandas y trama, nada difuminado ---------- */
+.picker,
+.story,
+.howTo__backdrop {
+  background:
+    var(--ditherImg) 0 0 / calc(var(--px) * 2) calc(var(--px) * 2) repeat,
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--pickColor, var(--sol)) 34%, #0b0e1c) 0 var(--bandStep),
+      color-mix(in srgb, var(--pickColor, var(--sol)) 24%, #0b0e1c) var(--bandStep) calc(var(--bandStep) * 2),
+      color-mix(in srgb, var(--pickColor, var(--sol)) 15%, #0b0e1c) calc(var(--bandStep) * 2) calc(var(--bandStep) * 3),
+      color-mix(in srgb, var(--pickColor, var(--sol)) 8%, #0b0e1c) calc(var(--bandStep) * 3) calc(var(--bandStep) * 4),
+      #0b0e1c calc(var(--bandStep) * 4)
+    );
+}
+
+/* Viñeta del mundo en escalones rectos, sin difuminar. */
+.vignette {
+  background: none;
+  box-shadow:
+    inset 0 0 0 calc(var(--px) * 3) rgba(6, 10, 22, 0.32),
+    inset 0 0 0 calc(var(--px) * 6) rgba(6, 10, 22, 0.18);
+}
+
+/* ---------- Avisos: cartel recto con borde, sin píldora ---------- */
+.toast {
+  border-radius: 0;
+  border: var(--px) solid transparent;
+  border-image: var(--bronzeRingImg) 1 / var(--px) stretch;
+  box-shadow: 0 0 0 var(--px) var(--frame), var(--shadow);
+}

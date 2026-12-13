@@ -1,44 +1,5 @@
 /* Modo historia: botón en la elección, lista de capítulos, charla previa, burbuja en partida y cierre. */
 
-/* ---------- Botón en la pantalla de elección ---------- */
-.picker__story {
-  position: relative;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  justify-self: center;
-  min-height: 52px;
-  padding: 6px 16px 6px 10px;
-  border: 0;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  background: linear-gradient(180deg, var(--gold) 0 50%, var(--sol) 50% 100%);
-  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 rgba(255, 255, 255, 0.5), var(--pixelDrop);
-  cursor: pointer;
-  transition: transform var(--fast) var(--easeOut), filter var(--fast);
-}
-
-.picker__storyIcon {
-  font-size: 1.5rem;
-  animation: storyNudge 2.4s var(--easeOut) infinite;
-}
-
-.picker__storyText {
-  display: grid;
-  line-height: 1.1;
-}
-
-.picker__storyText strong {
-  font-size: var(--textMd);
-}
-
-.picker__storyText span {
-  font-size: var(--textXs);
-  opacity: 0.8;
-}
-
 /* ---------- Pantalla de capítulos ---------- */
 .story {
   position: fixed;
