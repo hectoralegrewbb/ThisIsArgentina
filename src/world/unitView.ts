@@ -195,6 +195,11 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
   }
 
   /** Flechita pixel que sube (buff) o baja (debuff) sobre la cabeza. */
+  /** Altura de la coronilla en el mundo (para globos y avisos sobre la cabeza). */
+  get headY(): number {
+    return this.y - this.bodyHeight;
+  }
+
   showBuff(up: boolean, color: number): void {
     if (!this.active) return;
     const arrow = this.scene.add.graphics().setDepth(this.depth + 1);

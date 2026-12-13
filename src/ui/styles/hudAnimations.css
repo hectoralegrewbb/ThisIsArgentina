@@ -108,17 +108,19 @@
   }
 }
 
+/* Los avisos suben desde abajo y se van hacia abajo: nunca pasan por encima de lo que tienen arriba
+   (barra de partida, objetivo). Solo se desplazan en píxeles enteros, sin escalar. */
 @keyframes toastIn {
   from {
     opacity: 0;
-    transform: translateY(-14px) scale(0.9);
+    transform: translateY(9px);
   }
 }
 
 @keyframes toastOut {
   to {
     opacity: 0;
-    transform: translateY(-10px) scale(0.95);
+    transform: translateY(6px);
   }
 }
 

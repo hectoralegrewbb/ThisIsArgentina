@@ -43,15 +43,24 @@ test.describe('tema de la interfaz', () => {
     await page.goto('/');
     await play(page);
     await page.keyboard.press('q');
-    const toast = page.locator('.toast').last();
-    await expect(toast).toBeVisible();
-    await page.waitForTimeout(450);
-    const toastBox = await box(toast);
-    for (const selector of ['.hud__match', '.hud__top']) {
-      const blocker = page.locator(selector).first();
-      if (!(await blocker.isVisible())) continue;
-      expect(overlaps(toastBox, await box(blocker)), selector).toBe(false);
-    }
+    await expect(page.locator('.toast').last()).toBeVisible();
+    // Se mide todo de una vez, con la entrada del aviso terminada, para no depender del ritmo del runner.
+    const boxes = await page.evaluate(async () => {
+      const toast = Array.from(document.querySelectorAll<HTMLElement>('.toast')).pop();
+      if (!toast) return null;
+      await Promise.all(toast.getAnimations().map((animation) => animation.finished.catch(() => undefined)));
+      const rect = (el: Element): Box => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, width: r.width, height: r.height };
+      };
+      const blockers = ['.hud__match', '.hud__top']
+        .map((selector) => document.querySelector<HTMLElement>(selector))
+        .filter((el): el is HTMLElement => Boolean(el && el.offsetParent !== null))
+        .map((el) => ({ name: el.className, box: rect(el) }));
+      return { toast: rect(toast), blockers };
+    });
+    expect(boxes).not.toBeNull();
+    for (const blocker of boxes!.blockers) expect(overlaps(boxes!.toast, blocker.box), blocker.name).toBe(false);
     await page.screenshot({ path: testInfo.outputPath('aviso.png') });
   });
 });
