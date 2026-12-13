@@ -448,7 +448,9 @@ test.describe('HUD responsive', () => {
 
     // Paso 3: mapa, rival y dificultad
     await picker.locator('.picker__next').click();
-    await expect(picker.locator('.picker__title')).toHaveText('Mapa y rival');
+    await expect(picker.locator('.picker__title')).toHaveText('Mapa, modo y rival');
+    await expect(picker.locator('.picker__chip--mode')).toHaveCount(5);
+    await expect(picker.locator('[data-mode="duel"]')).toHaveAttribute('aria-checked', 'true');
     await expect(picker.locator('[data-rival="zurdos"]')).toBeHidden();
     await expect(picker.locator('[data-map="bancoCentral"]')).toHaveAttribute('aria-disabled', 'true');
     await picker.locator('[data-map="cordoba"]').click();
@@ -1118,6 +1120,49 @@ test.describe('Recolectables', () => {
     await expect(page.locator('#hud .goal__title')).toHaveText('Buscá a tu nieta', { timeout: 5_000 });
     await page.waitForTimeout(1_500);
     await testInfo.attach(`scaloneta-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    expect(errors).toEqual([]);
+  });
+
+  test('modos de varios bandos: 2 vs 2 con aliado y todos contra todos', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    const picker = page.locator('.picker');
+    await picker.locator('.picker__start').click();
+    await picker.locator('.picker__next').click();
+    await picker.locator('.picker__next').click();
+    await picker.locator('[data-mode="twoVsTwo"]').click();
+    await expect(picker.locator('[data-mode="twoVsTwo"]')).toHaveAttribute('aria-checked', 'true');
+    await expect(picker.locator('.picker__eyebrow')).toContainText('2 vs 2');
+    await expect(picker.locator('.picker__modeHint')).toContainText('aliado');
+    await picker.locator('.picker__play').click();
+    await expect(picker).toBeHidden();
+
+    type Tia = { getState(): { mode: string; seats: Record<string, { factionId: string }>; match: { phase: string; bases: Record<string, number> } }; finish(phase: 'won' | 'lost'): void };
+    const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
+    expect(state.mode).toBe('twoVsTwo');
+    expect(Object.keys(state.match.bases).sort()).toEqual(['enemy', 'fourth', 'player', 'third']);
+    expect(state.seats.third?.factionId).toBeTruthy();
+    await expect(page.locator('#hud .matchBar__label').last()).toHaveText('Rivales');
+    await page.waitForTimeout(3_000);
+    expect(await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState().match.phase)).toBe('playing');
+    await testInfo.attach(`dosVsDos-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+
+    // Todos contra todos desde "Cambiar" en la pantalla final: cuatro bases y la partida sigue.
+    await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.finish('lost'));
+    await page.locator('.endScreen__change').click();
+    await picker.locator('.picker__start').click();
+    await picker.locator('.picker__next').click();
+    await picker.locator('.picker__next').click();
+    await picker.locator('[data-mode="freeForAll"]').click();
+    await picker.locator('.picker__play').click();
+    await expect(picker).toBeHidden();
+    await page.waitForTimeout(3_000);
+    const ffa = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
+    expect(ffa.mode).toBe('freeForAll');
+    expect(ffa.match.phase).toBe('playing');
+    await testInfo.attach(`todosContraTodos-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     expect(errors).toEqual([]);
   });
 });

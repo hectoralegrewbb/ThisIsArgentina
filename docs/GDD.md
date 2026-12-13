@@ -186,6 +186,27 @@ En el medio del mapa aparecen cosas que cualquier bando quiere llevarse a su bas
 - **La IA** manda a su tropa a pie más cercana (hasta 14 casillas) a buscar cada uno, y quien lo levanta vuelve a su base. Se puede cortarle el paso y quedárselo.
 - **Cómo se ve:** cada uno tiene su ícono pixel art que flota con un brillo dorado y sombra; cuando alguien lo lleva, viaja sobre su cabeza. En el minimapa es un rombo dorado (con borde blanco si va cargado). Aparecer, levantarlo y entregarlo avisan con un cartel, vibración y sonido; al entregarlo saltan chispas en la base y sube la Influencia.
 
+### 6.9 Modos de varios bandos
+
+En el modo libre, el paso del mapa suma una fila **Modo**: 1 vs 1 (el de siempre), 1 vs 2, 1 vs 3, 2 vs 2 y todos contra todos. El modo historia sigue siempre mano a mano.
+
+| Modo | Asientos | Bandos |
+|---|---|---|
+| 1 vs 1 | vos, rival | cada uno por su lado |
+| 1 vs 2 | vos, dos rivales | ellos dos juntos |
+| 1 vs 3 | vos, tres rivales | ellos tres juntos |
+| 2 vs 2 | vos y un aliado, dos rivales | dos contra dos |
+| Todos contra todos | cuatro | cada uno por su lado |
+
+- **Mapa**: con más de dos bandos se juega la versión grande del mismo mapa (×1,5, 36×36 casillas), con una base en cada esquina y de 8 a 10 banderas (antes 4). Las banderas nuevas van en espejo y entre bases vecinas, para que ninguna esquina arranque con ventaja (`src/maps/crowded.ts`).
+- **Facciones**: elegís la tuya y un rival; los bots extra salen al azar sin repetir color mientras alcancen las cinco (`src/core/seats.ts`).
+- **Bandos** (`src/core/teams.ts`, clase `Alliances`): el combate, la captura, las habilidades y los recolectables preguntan "¿es hostil?" en lugar de "¿es el otro color?". Las tropas de tu aliado no te pegan y suman para tomar una bandera.
+- **Banderas**: el que la tiene la recupera; un rival primero la neutraliza y después la llena. Si hay dos bandos rivales encima, nadie avanza. La Casa Rosada cuenta para tu lado aunque la sostenga tu aliado.
+- **IA**: cada bot tiene su propia IA. Primero cuida su base; si está tranquila y a su aliado (vos incluido) lo aprietan dos o más, manda hasta el 60% de su gente a ayudar. Apunta a la base rival más cercana y, si alguien le pega, se la agarra con ese (`src/match/rivalry.ts`). Así en todos contra todos los bots se pelean entre ellos y no solo con vos.
+- **Fin**: si cae tu Centro de Mando, perdés. Si cae el de un bot, ese bando se rinde (sus tropas se retiran y sus obras se desarman). Ganás cuando no queda ningún rival en pie, o tomando la Casa Rosada.
+- **Lectura**: anillo verde lo tuyo, celeste tu aliado, rojo los rivales. En el minimapa tu aliado va celeste y, con varios rivales, cada uno con el color de su facción. La barra de arriba muestra "Rivales" con el promedio de sus bases.
+- **Economía del aliado**: juega con la economía pareja; los rivales usan la de la dificultad elegida.
+
 ## 7. Modo historia: "Historia argentina" (diciembre 2026)
 
 Campaña de siete capítulos sobre momentos que el país vivió en la calle. Cada capítulo tiene 3 o 4
