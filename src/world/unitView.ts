@@ -10,6 +10,7 @@ import { pixelScale, textureKeys, unitAnimKey } from './textureFactory';
 import { tweenArtPixels, type ArtPixelTween } from './pixelTween';
 import { bodyPose, MotionClock } from './unitMotion';
 import { ringTintOf, targetTint } from './teamTint';
+import { TemporaryTimer } from './temporaryTimer';
 
 export interface UnitViewConfig {
   id: string;
@@ -62,6 +63,8 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
   private dying = false;
   /** Saltitos en curso (contadores: killTweensOf no los alcanza). */
   private hops: Phaser.Tweens.Tween[] = [];
+  /** Refuerzo de habilidad: reloj de puntitos a los pies (null en las tropas de siempre). */
+  private timer: TemporaryTimer | null = null;
 
   constructor(scene: Phaser.Scene, config: UnitViewConfig) {
     super(scene, config.x, config.y);
@@ -105,6 +108,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.setPosition(x, y);
     this.setDepth(y);
     this.sprite.setFlipX(facing < 0);
+    this.tickTimer();
     if (activity !== this.activity) {
       this.activity = activity;
       if (!this.attacking) this.playState();
@@ -266,6 +270,47 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.shield.setVisible(true).setAlpha(0);
     this.scene.tweens.add({ targets: this.shield, alpha: 1, duration: 240, ease: 'Stepped', easeParams: [3] });
     this.scene.tweens.add({ targets: this.shield, alpha: 0, delay: durationMs, duration: 400, ease: 'Stepped', easeParams: [4], onComplete: () => this.shield.setVisible(false) });
+  }
+
+  /** Vino por un rato con una habilidad: puntitos que se apagan a los pies y titila antes de irse. */
+  markTemporary(seconds: number): void {
+    const radius = (this.role === 'tank' ? 18 : 9);
+    this.timer = new TemporaryTimer(this.scene, seconds, ringTintOf(this.team), radius);
+    this.addAt(this.timer.graphics, 2);
+  }
+
+  private tickTimer(): void {
+    if (!this.timer || this.dying) return;
+    this.timer.draw();
+    if (this.reducedMotion) return;
+    // Últimos segundos: titila de a pasos para avisar que se va (no que se muere).
+    this.sprite.setAlpha(this.timer.leavingSoon() && Math.floor(this.scene.time.now / 200) % 2 === 1 ? 0.45 : 1);
+  }
+
+  /**
+   * Se va porque terminó su tiempo: saludo con saltito, se apaga de a pasos y deja un poco de humo.
+   * Nada de caída ni estrellitas, que eso se lee como una baja.
+   */
+  leave(onDone: () => void): void {
+    this.dying = true;
+    this.hpBar.setVisible(false);
+    this.ring.setVisible(false);
+    this.shield.setVisible(false);
+    this.timer?.graphics.setVisible(false);
+    this.sprite.setAlpha(1);
+    if (!this.reducedMotion) this.hop({ prop: 'y', from: 0, to: -4, duration: 140, yoyo: true });
+    this.scene.tweens.add({
+      targets: this,
+      alpha: { from: 1, to: 0 },
+      delay: this.reducedMotion ? 0 : 240,
+      duration: 360,
+      ease: 'Stepped',
+      easeParams: [4],
+      onComplete: () => {
+        onDone();
+        this.destroy();
+      },
+    });
   }
 
   /** Cae de arriba de a píxel, se agacha un píxel al aterrizar y rebota; la sombra aparece de a pasos. */
