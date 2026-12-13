@@ -5,6 +5,7 @@ import { getMap } from '../../maps';
 import { dailyChallenge, dayKey, liveStreak } from '../../match/dailyChallenge';
 import { difficulties } from '../../match/rules';
 import { attachRipple, h, replayClass } from '../dom';
+import { pixelIcon } from '../pixelIcons';
 import { unitPortrait } from '../portraits';
 
 export interface DailyCard {
@@ -44,8 +45,8 @@ export function createDailyCard(actions: GameActions, now: () => Date = () => ne
     goal.textContent = challenge.goal.text;
     matchup.textContent = `${mine.name} vs ${factions[challenge.enemyFactionId].name} · ${getMap(challenge.mapId).name} · ${difficulties[challenge.difficulty].label}`;
     streak.hidden = days === 0;
-    streak.textContent = `🔥 ${days} ${days === 1 ? 'día' : 'días'}`;
-    play.firstElementChild!.textContent = done ? '✓ Hecho · otra vez' : 'Jugar desafío';
+    streak.replaceChildren(pixelIcon('fire'), `${days} ${days === 1 ? 'día' : 'días'}`);
+    play.firstElementChild!.replaceChildren(...(done ? [pixelIcon('check'), 'Hecho · otra vez'] : ['Jugar desafío']));
   };
   refresh();
   return { el, refresh };

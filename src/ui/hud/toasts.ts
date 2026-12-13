@@ -1,6 +1,7 @@
 import { isFoeOfPlayer } from '../../world/teamTint';
 import { troopDef, troopKinds, unlockLevel } from '../../units/troops';
 import { h } from '../dom';
+import { fontSafe } from '../../core/fontSafe';
 import type { HudComponent, HudContext } from './context';
 import { placeToasts } from './toastPlacement';
 
@@ -12,7 +13,7 @@ export function createToasts(ctx: HudContext): HudComponent {
     // Detrás del menú de inicio, de la historia o del final no se avisa nada: no se vería y ensucia.
     if (ctx.store.getState().match.phase !== 'playing') return;
     placeToasts(el);
-    const toast = h('div', { class: `toast ${className}` }, children);
+    const toast = h('div', { class: `toast ${className}` }, children.map((child) => (typeof child === 'string' ? fontSafe(child) : child)));
     el.append(toast);
     while (el.children.length > 3) el.firstElementChild?.remove();
     window.setTimeout(() => {

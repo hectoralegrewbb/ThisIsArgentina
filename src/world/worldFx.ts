@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { fontSafe } from '../core/fontSafe';
 import { playFxSprite, type FxSpriteKey } from './fxSprites';
 import { pixelScale } from './textureFactory';
 
@@ -18,7 +19,7 @@ export class WorldFx {
 
   floatingText(x: number, y: number, text: string, color = '#ffffff'): void {
     const label = this.scene.add
-      .text(x, y, text, {
+      .text(x, y, fontSafe(text), {
         fontFamily: '"Pixelify Sans Variable", monospace',
         fontSize: '22px',
         fontStyle: '700',

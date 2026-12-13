@@ -25,8 +25,8 @@ export function quickStats(def: UnitDef): { el: HTMLElement; hp: HTMLElement } {
   const counter = counterOf(def.role);
   if (counter) {
     row.append(
-      h('span', { class: 'quickStat quickStat--strong', title: `Pega 30% más fuerte a ${tinyRole[counter.strong]}` }, [h('span', { 'aria-hidden': 'true', text: '▲' }), h('span', { class: 'quickStat__value', text: tinyRole[counter.strong] })]),
-      h('span', { class: 'quickStat quickStat--weak', title: `${tinyRole[counter.weak]} le pega 30% más fuerte` }, [h('span', { 'aria-hidden': 'true', text: '▼' }), h('span', { class: 'quickStat__value', text: tinyRole[counter.weak] })]),
+      h('span', { class: 'quickStat quickStat--strong', title: `Pega 30% más fuerte a ${tinyRole[counter.strong]}` }, [h('span', { class: 'quickStat__arrow', 'aria-hidden': 'true' }, [pixelIcon('arrowUp')]), h('span', { class: 'quickStat__value', text: tinyRole[counter.strong] })]),
+      h('span', { class: 'quickStat quickStat--weak', title: `${tinyRole[counter.weak]} le pega 30% más fuerte` }, [h('span', { class: 'quickStat__arrow', 'aria-hidden': 'true' }, [pixelIcon('arrowDown')]), h('span', { class: 'quickStat__value', text: tinyRole[counter.weak] })]),
     );
   }
   return { el: row, hp: hp.querySelector<HTMLElement>('.quickStat__value') ?? hp };

@@ -22,7 +22,7 @@ const iconArt = (...icons: PixelIcon[]) => (): Element =>
 /** Ciclo de ventajas con los retratos de tu facción: cuerpo a cuerpo ▶ distancia ▶ tanque ▶ cuerpo a cuerpo. */
 const counterArt = (state: GameState): Element => {
   const portrait = (role: 'melee' | 'ranged' | 'tank'): Element => h('span', { class: 'howTo__portrait' }, [unitPortrait(state.factionId, role)]);
-  const arrow = (): Element => h('span', { class: 'howTo__arrow', text: '▶' });
+  const arrow = (): Element => h('span', { class: 'howTo__arrow' }, [pixelIcon('play')]);
   return h('span', { class: 'howTo__cycle' }, [portrait('melee'), arrow(), portrait('ranged'), arrow(), portrait('tank'), arrow(), portrait('melee')]);
 };
 
