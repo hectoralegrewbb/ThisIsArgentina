@@ -1,17 +1,14 @@
 import type { Activity, CombatRole } from '../units/battleSim';
 
 /**
- * Movimiento del cuerpo hecho por código, encima de la animación del sprite:
- * respirar, rebotar al caminar, aplastarse al arrancar y tambalear al frenar.
- * La parte de cálculo es pura (bodyPose) para poder probarla sin Phaser.
+ * Movimiento del cuerpo hecho por código, encima de la animación del sprite.
+ * Todo va en saltitos de píxel entero (regla del arte: nada de estirar, aplastar ni rotar):
+ * respira subiendo un píxel, camina dando saltitos, se agacha un píxel antes de arrancar y
+ * rebota al frenar. La parte de cálculo es pura (bodyPose) para poder probarla sin Phaser.
  */
 export interface BodyPose {
-  /** Desplazamiento vertical en píxeles de arte (negativo = arriba). */
+  /** Desplazamiento vertical en píxeles de arte enteros (negativo = arriba). */
   y: number;
-  scaleX: number;
-  scaleY: number;
-  /** Inclinación en grados (positivo = hacia adelante si mira a la derecha). */
-  angle: number;
 }
 
 export interface PoseInput {
@@ -23,65 +20,56 @@ export interface PoseInput {
   now: number;
   /** Desfase propio de cada unidad, para que no respiren todas juntas. */
   phase: number;
-  facing: 1 | -1;
 }
 
-export const restPose: BodyPose = { y: 0, scaleX: 1, scaleY: 1, angle: 0 };
+export const restPose: BodyPose = { y: 0 };
 
 const stepMs = 170;
 const breathMs = 1700;
-const startMs = 150;
-const settleMs = 360;
+/** Arranque: un píxel abajo (anticipación) y después el primer salto más alto. */
+const crouchMs = 70;
+const launchMs = 170;
+/** Frenada: cae un píxel, rebota uno arriba y queda quieta. */
+const landMs = 70;
+const bounceMs = 150;
 
-/** Arranque: se agacha un toque (anticipación) y sale estirado. */
-function startSquash(t: number): number {
-  if (t >= startMs) return 0;
-  const k = t / startMs;
-  return k < 0.45 ? -0.14 * (k / 0.45) : -0.14 + 0.24 * ((k - 0.45) / 0.55);
+/** Saltito de caminar: 0, 1, 2, 1, 0 píxeles por paso. */
+function walkHop(clock: number): number {
+  const step = Math.abs(Math.sin((clock / stepMs) * Math.PI));
+  return -Math.round(step * 2) || 0;
 }
 
-/** Frenada: rebote que se apaga, como gelatina. */
-function settleWobble(t: number): number {
-  if (t >= settleMs) return 0;
-  return 0.12 * Math.exp(-t / 90) * Math.cos(t / 28);
+function settle(sinceChange: number): number | null {
+  if (sinceChange < landMs) return 1;
+  if (sinceChange < bounceMs) return -1;
+  return null;
 }
 
 export function bodyPose(input: PoseInput): BodyPose {
-  const { role, activity, sinceChange, now, phase, facing } = input;
-  const vehicle = role === 'tank';
+  const { role, activity, sinceChange, now, phase } = input;
   const moving = activity === 'moving';
   const clock = now + phase;
 
-  if (vehicle) {
-    // Motor: un temblor de un píxel que salta (no suave, así se ve pixel) y, andando, suspensión.
-    const rumble = Math.floor(clock / (moving ? 60 : 110)) % 2 === 0 ? 0 : moving ? -1 : -0.5;
-    const sway = moving ? Math.sin((clock / 320) * Math.PI * 2) * 0.03 : 0;
-    const stop = moving ? 0 : settleWobble(sinceChange) * 0.6;
-    return { y: rumble, scaleX: 1 - stop * 0.5, scaleY: 1 + sway + stop, angle: moving ? facing * -1.5 : 0 };
+  if (role === 'tank') {
+    // Motor: andando tiembla un píxel cada 60 ms; quieto, un golpecito cada tanto.
+    if (moving) return { y: Math.floor(clock / 60) % 2 === 0 ? 0 : -1 };
+    const landed = settle(sinceChange);
+    if (landed !== null) return { y: Math.max(0, landed) };
+    return { y: Math.floor(clock / 220) % 4 === 0 ? -1 : 0 };
   }
 
   if (moving) {
-    const step = Math.abs(Math.sin((clock / stepMs) * Math.PI));
-    // Cerca del piso se aplasta (pisada) y arriba se estira.
-    const land = 1 - Math.min(1, step / 0.25);
-    const squash = startSquash(sinceChange) + land * -0.07 + step * 0.03;
-    return {
-      y: -Math.round(step * 2),
-      scaleX: 1 - squash * 0.6,
-      scaleY: 1 + squash,
-      angle: facing * 3,
-    };
+    if (sinceChange < crouchMs) return { y: 1 };
+    if (sinceChange < launchMs) return { y: -3 };
+    return { y: walkHop(clock) };
   }
 
-  const breath = Math.sin((clock / breathMs) * Math.PI * 2) * 0.022;
-  const settle = settleWobble(sinceChange);
-  const working = activity !== 'idle' ? 0.6 : 1;
-  return {
-    y: 0,
-    scaleX: 1 - breath * 0.5 * working - settle * 0.5,
-    scaleY: 1 + breath * working + settle,
-    angle: 0,
-  };
+  const landed = settle(sinceChange);
+  if (landed !== null) return { y: landed };
+  // Respira: sube un píxel un rato de cada ciclo (menos rato si está trabajando).
+  const cycle = (((clock % breathMs) + breathMs) % breathMs) / breathMs;
+  const window = activity === 'idle' ? 0.4 : 0.25;
+  return { y: cycle > 0.5 - window / 2 && cycle < 0.5 + window / 2 ? -1 : 0 };
 }
 
 /** Lleva la cuenta de cuándo cambió la actividad de una unidad. */
