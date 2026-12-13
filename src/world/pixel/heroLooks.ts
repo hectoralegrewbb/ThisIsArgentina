@@ -21,13 +21,15 @@ export type HeroId =
   | 'dormilon'
   | 'enfermera'
   | 'ministroAmigable'
-  | 'padrino';
+  | 'padrino'
+  | 'ajustador'
+  | 'contadora';
 
 /** Detalles que se dibujan encima del cuerpo. */
-export type HeroExtra = 'curls' | 'mustache' | 'bun' | 'apron' | 'rollers' | 'strawHat' | 'kepi' | 'visor' | 'tie' | 'glasses' | 'freckles' | 'tags' | 'poncho' | 'bandana' | 'nightcap' | 'nurseCap' | 'grin' | 'sunglasses';
+export type HeroExtra = 'curls' | 'mustache' | 'bun' | 'apron' | 'rollers' | 'strawHat' | 'kepi' | 'visor' | 'tie' | 'glasses' | 'freckles' | 'tags' | 'poncho' | 'bandana' | 'nightcap' | 'nurseCap' | 'grin' | 'sunglasses' | 'mane';
 
 /** Lo que llevan en la mano y no tiene ninguna tropa del modo libre. */
-export type HeroItem = 'ladle' | 'cacerola' | 'labelGun' | 'mate' | 'chori' | 'pillow' | 'syringe' | 'clipboard' | 'vaccineBox';
+export type HeroItem = 'ladle' | 'cacerola' | 'labelGun' | 'mate' | 'chori' | 'pillow' | 'syringe' | 'clipboard' | 'vaccineBox' | 'chainsaw' | 'calculator';
 
 export interface HeroLook {
   /** Facción a la que pertenece: pone los colores y se lee en su ficha. */
@@ -62,6 +64,8 @@ export const heroLooks: Record<HeroId, HeroLook> = {
   enfermera: { faction: 'peronismo', headgear: 'hair', hair: 0x4a2c1c, pants: 0x5fb3b8, prop: 'fist', body: 3, shirt: 0xe9f4f6, extras: ['nurseCap', 'bun'], item: 'syringe', role: 'la guardia del hospital' },
   ministroAmigable: { faction: 'k', headgear: 'hair', hair: 0xb8b2a8, pants: 0x262b3a, prop: 'fist', body: 4, shirt: 0x3a4458, extras: ['tie', 'grin'], item: 'vaccineBox', role: 'reparte turnos a los amigos' },
   padrino: { faction: 'k', headgear: 'hair', hair: 0x1f1a17, pants: 0x1f1f26, prop: 'fist', body: 6, shirt: 0x2a2a30, extras: ['sunglasses', 'mustache'], item: 'clipboard', role: 'tiene la lista' },
+  ajustador: { faction: 'liberales', headgear: 'hair', hair: 0x5a3a22, pants: 0x1f1f26, prop: 'fist', body: 6, shirt: 0x2a2420, extras: ['mane'], item: 'chainsaw', role: 'corta todo lo que ve' },
+  contadora: { faction: 'liberales', headgear: 'hair', hair: 0x2a1a14, pants: 0x2e3340, prop: 'fist', body: 3, shirt: 0x3a5a4a, extras: ['bun', 'glasses'], item: 'calculator', role: 'licúa todo en el Excel' },
 };
 
 export const heroIds = Object.keys(heroLooks) as HeroId[];

@@ -241,3 +241,119 @@
     animation: none;
   }
 }
+
+/* Recortes (capítulo 6): fichas que se tachan cuando El Ajustador corta. */
+.goal:has(.goal__cuts:not([hidden])) {
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+
+.cuts {
+  flex-basis: 100%;
+  display: grid;
+  gap: 4px;
+  padding: 4px 6px 5px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pixelFrame);
+}
+
+.cuts[hidden] {
+  display: none;
+}
+
+.cuts__row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.cuts__label {
+  font-size: var(--textXs);
+  color: var(--textDim);
+  white-space: nowrap;
+}
+
+.cuts__status {
+  margin-left: auto;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #ffd166;
+}
+
+.cuts__chips {
+  display: flex;
+  gap: 4px;
+}
+
+.cuts__chip {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 2px 3px;
+  font-size: 0.62rem;
+  background: rgba(116, 172, 223, 0.22);
+  box-shadow: var(--pixelFrame);
+  transition: background 250ms ease, opacity 250ms ease;
+}
+
+.cuts__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cuts__chip::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 50%;
+  height: 2px;
+  background: #ff4a4a;
+  transform: scaleX(0) rotate(-8deg);
+  transform-origin: 0 50%;
+  transition: transform 220ms var(--easeOutBack);
+}
+
+.cuts__chip.is-cut {
+  background: rgba(255, 74, 74, 0.2);
+  opacity: 0.7;
+}
+
+.cuts__chip.is-cut::after {
+  transform: scaleX(1) rotate(-8deg);
+}
+
+.cuts__chip.is-slashed {
+  animation: cutSlash 520ms var(--easeOutBack);
+}
+
+.cuts__chip.is-back {
+  animation: cutBack 620ms var(--easeOutBack);
+}
+
+@keyframes cutSlash {
+  0% { transform: scale(1.12); background: rgba(255, 74, 74, 0.7); }
+  30% { transform: translateX(-3px) rotate(-3deg); }
+  60% { transform: translateX(2px) rotate(2deg); }
+  100% { transform: none; }
+}
+
+@keyframes cutBack {
+  0% { transform: scale(0.8); background: rgba(116, 172, 223, 0.8); }
+  60% { transform: scale(1.12); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cuts__chip.is-slashed,
+  .cuts__chip.is-back {
+    animation: none;
+  }
+}

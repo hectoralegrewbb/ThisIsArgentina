@@ -1,4 +1,5 @@
 import { AlarmMeter, type AlarmSnapshot } from './alarmMeter';
+import { CutLedger, OfficeClaims, type CutKind, type CutSnapshot } from './cutLedger';
 import { PriceMeter, type PriceSnapshot } from './priceMeter';
 import {
   defaultHoldRadius,
@@ -41,6 +42,10 @@ export type MissionOutput =
   | { type: 'priceUp'; level: number; value: number }
   /** Sonó la alarma (`trips` veces en total). */
   | { type: 'alarm'; trips: number }
+  /** Te cortaron algo (recortes). */
+  | { type: 'cut'; kind: CutKind }
+  /** Recuperaste un ministerio: vuelve `kind` (null si no había nada cortado). */
+  | { type: 'restore'; kind: CutKind | null; office: number }
   | { type: 'won' }
   | { type: 'lost'; reason: LossReason };
 
@@ -62,12 +67,16 @@ export interface MissionSnapshot {
   collected: number[];
   /** Alarma de infiltración, si la misión la tiene. */
   alarm: AlarmSnapshot | null;
+  /** Recortes y avance de cada ministerio (1 = recuperado), si la misión los tiene. */
+  cuts: (CutSnapshot & { offices: number[] }) | null;
 }
 
 /** Tiempo sin nadie adentro antes de que una toma empiece a enfriarse. */
 const holdDecay = 0.5;
 /** No se pierde por "sin tropas" en el primer instante (las tropas recién aparecen). */
 const wipeGrace = 0.5;
+/** Segundos para recuperar un ministerio, si el guion no dice otra cosa. */
+const defaultOfficeSeconds = 4;
 
 /**
  * Avanza un guion de misión paso a paso. Es puro: no conoce Phaser ni la simulación,
@@ -84,10 +93,26 @@ export class MissionRunner {
   private visited = new Set<number>();
   private readonly prices: PriceMeter | null;
   private readonly alarm: AlarmMeter | null;
+  private readonly cuts: CutLedger | null;
+  private readonly offices: OfficeClaims | null;
 
   constructor(private readonly script: MissionScript) {
     this.prices = script.prices ? new PriceMeter(script.prices) : null;
     this.alarm = script.alarm ? new AlarmMeter(script.alarm) : null;
+    this.cuts = script.cuts ? new CutLedger(script.cuts) : null;
+    this.offices = script.cuts ? new OfficeClaims(script.cuts.offices?.length ?? 0, script.cuts.officeSeconds ?? defaultOfficeSeconds) : null;
+  }
+
+  /** Recorte en el acto (eventos del guion): devuelve el cambio para la escena. */
+  cutNow(kind: CutKind): MissionOutput[] {
+    if (!this.cuts || this.done) return [];
+    const change = this.cuts.cut(kind);
+    return [{ type: 'cut', kind: change.type === 'cut' ? change.kind : kind }];
+  }
+
+  /** Peso de los recortes sobre la tropa propia (la escena lo aplica a la simulación). */
+  get cutBonus(): { dmg: number; taken: number; speed: number } {
+    return this.cuts?.bonus() ?? { dmg: 1, taken: 1, speed: 1 };
   }
 
   /** Credencial de amigo: los guardias no ven a nadie esos segundos. */
@@ -151,7 +176,7 @@ export class MissionRunner {
       this.done = true;
       return [...waves, { type: 'lost', reason: 'alarm' }];
     }
-    waves.push(...alarmed);
+    waves.push(...alarmed, ...this.stepCuts(dt, world));
     this.trackHold(step, world, dt);
     if (this.ratio(step, world) < 1) return waves;
     const out: MissionOutput[] = [...waves, { type: 'stepDone', index: this.index }];
@@ -179,6 +204,7 @@ export class MissionRunner {
       price: this.prices?.snapshot() ?? null,
       collected: [...this.visited],
       alarm: this.alarm?.snapshot() ?? null,
+      cuts: this.cuts && this.offices ? { ...this.cuts.snapshot(), offices: this.offices.progress() } : null,
     };
   }
 
@@ -245,6 +271,25 @@ export class MissionRunner {
     return [{ type: 'alarm', trips }];
   }
 
+  /** El reloj de recortes corre; cada ministerio que se recupera devuelve lo último cortado. */
+  private stepCuts(dt: number, world: MissionWorld): MissionOutput[] {
+    const rules = this.script.cuts;
+    if (!this.cuts || !this.offices || !rules) return [];
+    const out: MissionOutput[] = [];
+    const holding = (rules.offices ?? []).map((at) => {
+      const p = world.presence(at, rules.officeRadius ?? defaultHoldRadius);
+      return p.player > 0 && p.enemy === 0;
+    });
+    this.offices.step(dt, holding).forEach((office) => {
+      const change = this.cuts!.restore();
+      out.push({ type: 'restore', kind: change.type === 'restore' ? change.kind : null, office });
+    });
+    this.cuts.step(dt).forEach((change) => {
+      if (change.type === 'cut') out.push({ type: 'cut', kind: change.kind });
+    });
+    return out;
+  }
+
   /** Sostener: suma con tropa propia y sin rivales; sin nadie propio se enfría despacio. */
   private trackHold(step: MissionStep, world: MissionWorld, dt: number): void {
     const objective = step.objective;
@@ -290,6 +335,8 @@ export class MissionRunner {
         return world.tagAlive(objective.tag);
       case 'collect':
         return objective.at.length - this.visited.size;
+      case 'offices':
+        return Math.max(0, objective.count - (this.offices?.claimed ?? 0));
       default:
         return null;
     }
@@ -313,6 +360,8 @@ export class MissionRunner {
         return Math.min(1, this.kills / objective.count);
       case 'collect':
         return this.visited.size / objective.at.length;
+      case 'offices':
+        return Math.min(1, (this.offices?.claimed ?? 0) / objective.count);
       case 'destroy': {
         const spawned = world.tagSpawned(objective.tag);
         return spawned === 0 ? 0 : 1 - world.tagAlive(objective.tag) / spawned;

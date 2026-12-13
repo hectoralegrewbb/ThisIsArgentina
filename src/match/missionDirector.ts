@@ -42,6 +42,7 @@ import { MissionHazards } from './missionHazards';
 import { MissionRecruits } from './missionRecruits';
 import { MissionRubble } from './missionRubble';
 import { MissionWatch } from './missionWatch';
+import { MissionCuts } from './missionCuts';
 import type { PlacementWorld } from './placement';
 
 export interface MissionDirectorDeps {
@@ -100,6 +101,7 @@ export class MissionDirector implements Director {
   private readonly cures: MissionCures;
   private readonly rubble: MissionRubble;
   private readonly watch: MissionWatch;
+  private readonly cuts: MissionCuts;
   private spotted = 0;
   /** Tropa propia en el mapa (para que el hospital devuelva a la que cae) y las que esperan volver. */
   private readonly roster = new Map<string, Pick<MissionSquad, 'troops' | 'unit' | 'gear'>>();
@@ -180,6 +182,8 @@ export class MissionDirector implements Director {
         deps.actions.alert(`Credencial de amigo: ${seconds} s sin que te vean`, 'good');
       },
     });
+    this.cuts = new MissionCuts({ scene, army, fx, reducedMotion, resolve: (at) => this.anchor(at), feel: (kind) => deps.actions.feel(kind), alert: (text, tone) => deps.actions.alert(text, tone) });
+    if (script.cuts?.offices?.length) this.cuts.setOffices(script.cuts.offices, script.cuts.officeRadius ?? defaultHoldRadius);
     script.hazards?.forEach((hazard) => this.addHazard(hazard, false));
     script.structures?.forEach((structure) => this.placeStructure(structure));
     script.player.forEach((squad) => this.placeSquad('player', squad, false));
@@ -279,6 +283,7 @@ export class MissionDirector implements Director {
     this.cures.relayout();
     this.rubble.relayout();
     this.watch.relayout();
+    this.cuts.relayout();
     this.recruits.relayout();
   }
 
@@ -298,6 +303,10 @@ export class MissionDirector implements Director {
         this.priceUp(output.level, output.value);
       } else if (output.type === 'alarm') {
         this.alarm(output.trips);
+      } else if (output.type === 'cut') {
+        this.cuts.cut(output.kind, this.runner.cutBonus);
+      } else if (output.type === 'restore') {
+        this.cuts.restore(output.kind, output.office, this.runner.cutBonus);
       } else if (output.type === 'stepDone') {
         this.celebrate();
         this.run(steps[output.index].onDone);
@@ -322,6 +331,7 @@ export class MissionDirector implements Director {
       this.watch.clear(event.clear);
     }
     event.open?.forEach((tag) => this.open(tag));
+    event.cut?.forEach((kind) => this.handle(this.runner.cutNow(kind)));
     event.hazards?.forEach((hazard) => this.addHazard(hazard, true));
     event.structures?.forEach((structure) => this.placeStructure(structure));
     // Si el guion ya avisa con su propio cartel, no se pisa con el aviso genérico.
@@ -618,6 +628,7 @@ export class MissionDirector implements Director {
     const progress = holding ? mission?.progress ?? 0 : 0;
     const force = (team: Team): number => (this.fielded[team] ? this.alive(team) / this.fielded[team] : 0);
     this.markers.forEach((marker) => marker.setProgress(progress));
+    if (mission?.cuts) this.cuts.update(mission.cuts.offices);
     store.setState({
       mission,
       population: world.playerAlive,

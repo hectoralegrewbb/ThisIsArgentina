@@ -521,7 +521,8 @@ test.describe('HUD responsive', () => {
     await expect(story.locator('[data-chapter="campo"]')).toHaveAttribute('data-status', 'locked');
     await expect(story.locator('[data-chapter="toneladas"]')).toHaveAttribute('data-status', 'locked');
     await expect(story.locator('[data-chapter="vacunatorio"]')).toHaveAttribute('data-status', 'locked');
-    await expect(story.locator('[data-chapter="motosierra"]')).toHaveAttribute('data-status', 'soon');
+    await expect(story.locator('[data-chapter="motosierra"]')).toHaveAttribute('data-status', 'locked');
+    await expect(story.locator('[data-chapter="scaloneta"]')).toHaveAttribute('data-status', 'soon');
     await story.locator('[data-chapter="diciembreNegro"]').click();
     await expect(story.locator('.story__chapter')).toHaveCount(4);
     await expect(story.locator('[data-chapter="dic2"]')).toHaveAttribute('data-status', 'locked');
@@ -1056,6 +1057,23 @@ test.describe('Recolectables', () => {
     await expect(page.locator('#hud .goal__alarm')).toBeVisible();
     await page.waitForTimeout(1_500);
     await testInfo.attach(`vacunatorio-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    expect(errors).toEqual([]);
+  });
+
+  test('la motosierra: recortes y ministerios', async ({ page }, testInfo) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('./');
+    await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    type Tia = { getState(): { chapterId: string | null; mapId: string }; chapter(id: string): void };
+    await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.chapter('mot1'));
+    const state = await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.getState());
+    expect(state).toMatchObject({ chapterId: 'mot1', mapId: 'nueveDeJulio' });
+    await expect(page.locator('#hud .goal__title')).toHaveText('Sumá a Doña Chela', { timeout: 5_000 });
+    await expect(page.locator('#hud .goal__cuts')).toBeVisible();
+    await expect(page.locator('#hud .cuts__chip')).toHaveCount(3);
+    await page.waitForTimeout(1_500);
+    await testInfo.attach(`motosierra-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
     expect(errors).toEqual([]);
   });
 });
