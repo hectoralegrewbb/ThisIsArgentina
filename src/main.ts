@@ -69,7 +69,7 @@ document.addEventListener('visibilitychange', () => {
   sound.setSuspended(document.hidden);
 });
 
-const debug: BattleDebug = { finish: () => undefined, placeAnywhere: () => undefined, boom: () => false, life: () => ({ civilians: 0, cars: 0, broken: 0 }), zoom: () => 1, view: () => ({ col: 0, row: 0 }), follow: () => ({ visible: false, x: 0, y: 0, width: 0 }), tapBase: () => false, relic: () => false, relics: () => ({ onMap: 0, carried: 0, delivered: perTeam(() => 0) }) };
+const debug: BattleDebug = { finish: () => undefined, placeAnywhere: () => undefined, boom: () => false, life: () => ({ civilians: 0, cars: 0, broken: 0 }), zoom: () => 1, view: () => ({ col: 0, row: 0 }), follow: () => ({ visible: false, x: 0, y: 0, width: 0 }), tapBase: () => false, relic: () => false, relics: () => ({ onMap: 0, carried: 0, delivered: perTeam(() => 0) }), emote: () => 0 };
 
 let markReady: () => void = () => undefined;
 const gameReady = new Promise<void>((resolve) => {
@@ -122,6 +122,7 @@ async function start(): Promise<void> {
   tapBase: (team: 'player' | 'enemy' = 'player') => debug.tapBase(team),
   relic: (kind: 'choripan' | 'maletin' | 'jubilados' | 'ensobrados' = 'maletin') => debug.relic(kind),
   relics: () => debug.relics(),
+  emote: () => debug.emote(),
   chapter: (chapterId: string) => actions.startChapter(chapterId),
 };
 

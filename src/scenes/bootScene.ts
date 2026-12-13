@@ -22,6 +22,8 @@ import { drawHeroStrip } from '../world/pixel/heroArt';
 import { heroIds } from '../world/pixel/heroLooks';
 import { drawVehicleStrip, personFrame, unitFrameNames, vehicleFrame, type UnitPalette } from '../world/pixel/unitArt';
 import { registerCanvas, registerStrip, registerUnitAnims, textureKeys } from '../world/textureFactory';
+import { drawEmoteStrip, emoteFrame, emoteFrameNames } from '../world/emotes/emoteArt';
+import { emoteTexture } from '../world/emotes/emoteLayer';
 import { registerAmbientTextures } from '../world/ambient/ambientTextures';
 
 const neutralFlag = 0xf4f6fb;
@@ -75,6 +77,7 @@ export class BootScene extends Phaser.Scene {
     Object.entries(snackArt).forEach(([kind, draw]) => registerCanvas(this, textureKeys.snack(kind), draw()));
     Object.entries(rubbleArt).forEach(([kind, draw]) => registerCanvas(this, textureKeys.rubble(kind), draw()));
     registerCanvas(this, textureKeys.pass, passArt());
+    registerStrip(this, emoteTexture, drawEmoteStrip(), emoteFrame.width, emoteFrameNames);
     Object.entries(relicArt).forEach(([kind, draw]) => registerCanvas(this, textureKeys.relic(kind as RelicKind), draw()));
   }
 

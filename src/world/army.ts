@@ -18,6 +18,7 @@ import { bodyTypes } from './pixel/personArt';
 import type { WorldEntity } from './entity';
 import { StructureView } from './structureView';
 import { UnitView } from './unitView';
+import { ArmyEmotes } from './emotes/armyEmotes';
 import { pixelScale } from './textureFactory';
 import { WeaponFx } from './weaponFx';
 import { shotFor, structureShot, swingFor } from './weaponStyles';
@@ -88,6 +89,8 @@ export class Army {
   /** Último golpe recibido y última reparación por edificio (para sus estados animados). */
   private readonly hitAt = new Map<string, number>();
   private readonly repairingAt = new Map<string, number>();
+  /** Globos de emociones sobre las tropas (sustos, corazones, charlas). */
+  readonly emotes: ArmyEmotes;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -95,6 +98,7 @@ export class Army {
   ) {
     this.sim = new BattleSim(config.nav, config.rally, config.alliances);
     this.weapons = new WeaponFx(scene, config.fx, config.reducedMotion);
+    this.emotes = new ArmyEmotes(scene, (id) => this.views.get(id), config.reducedMotion);
   }
 
   /** Definición vigente de una tropa (con las mejoras de nivel). */
@@ -304,6 +308,7 @@ export class Army {
   update(deltaMs: number): void {
     const events = this.sim.step(deltaMs / 1000);
     events.forEach((event) => this.handle(event));
+    this.emotes.observe(this.sim.all(), (id) => this.sim.isIdle(id));
     // La vida de los edificios también sube (obras, reparación y autorreparación).
     const now = this.scene.time.now;
     this.structures.forEach((view, id) => {
@@ -502,6 +507,7 @@ export class Army {
         if (view.isStructure) this.hitAt.set(event.unitId, this.scene.time.now);
         if (view.isStructure) this.config.fx.debris(view.bodyCenter.x, view.bodyCenter.y, 3);
         else this.config.fx.hit(view.x, view.y - 24, event.effective ? effectiveHitColor : 0xffffff);
+        if (!view.isStructure) this.emotes.hurt(event.unitId);
         this.cue(view.isStructure ? 'structureHit' : 'hit', view.x, view.y);
         this.config.onHurt?.(view.team, view.x, view.y, view.isStructure);
         break;
@@ -521,6 +527,7 @@ export class Army {
           const view = this.views.get(id);
           if (view) this.config.fx.heal(view.x, view.y - 30);
         });
+        this.emotes.healed(event.unitIds.filter((id) => this.views.has(id)));
         const first = this.views.get(event.unitIds[0] ?? '');
         if (first) this.cue('heal', first.x, first.y);
         break;
@@ -558,6 +565,7 @@ export class Army {
         const view = this.views.get(event.unitId);
         if (!view) break;
         this.views.delete(event.unitId);
+        this.emotes.died(event.unitId);
         this.showDeath(view);
         this.cue(view.role === 'tank' ? 'vehicleDeath' : 'death', view.x, view.y);
         this.config.onDeath({ id: event.unitId, team: event.team, structure: false, killerTeam, at: { x: view.x, y: view.y }, temporary: this.temporary.delete(event.unitId) });

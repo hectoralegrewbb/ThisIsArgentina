@@ -70,6 +70,8 @@ export interface BattleDebug {
   /** Pone un recolectable a los pies de una tropa del jugador. */
   relic(kind: RelicKind): boolean;
   relics(): { onMap: number; carried: number; delivered: Record<Team, number> };
+  /** Muestra un globo sobre la primera tropa del jugador; devuelve cuántos globos hay. */
+  emote(): number;
 }
 
 const syncEveryMs = 150;
@@ -251,6 +253,11 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       },
       relic: (kind) => this.director.debugRelic(kind),
       relics: () => this.director.relicStats(),
+      emote: () => {
+        const id = this.army.ids('player')[0];
+        if (id) this.army.emotes.force(id, 'heart');
+        return this.army.emotes.visible();
+      },
     });
     if (!this.mission) this.spawnStartingSquads();
 
@@ -685,6 +692,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         : gridToWorld(fallen.col + 1, fallen.row + 1);
     this.cameraController.panTo(focus.x, focus.y, 700);
     this.army.highlight(new Set());
+    this.army.emotes.celebrate((team) => (this.alliances.friendly(team, 'player') ? phase === 'won' : phase === 'lost'));
     if (phase === 'won') {
       this.fx.sunburst(focus.x, focus.y - 40);
       this.fx.confetti();
