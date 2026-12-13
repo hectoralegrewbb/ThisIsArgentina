@@ -80,7 +80,7 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
     const to = stepAfter(step);
     if (to) go(to, 1);
   });
-  const play = h('button', { class: 'picker__play', type: 'button', 'data-key': 'Enter' }, [h('span', { text: 'Jugar' })]);
+  const play = h('button', { class: 'picker__play', type: 'button', 'data-key': 'Enter' }, [h('span', { text: 'Comenzar' })]);
   attachRipple(play);
   play.addEventListener('click', () => {
     replayClass(play, 'is-pressed');

@@ -27,9 +27,9 @@ export const zurdos: FactionDef = {
   aiMix: { melee: 0.5, ranged: 0.35, tank: 0.15 },
   buildings,
   leaders: [
-    { id: 'elComandante', name: 'El Comandante', icon: '⭐', perk: 'Militantes de Organización con +20% de daño', quote: 'Hasta la victoria, compañeros.', bonus: { dmg: { ranged: 1.2 } } },
-    { id: 'laDelegada', name: 'La Delegada', icon: '📣', perk: '+20% de velocidad de producción', quote: 'Asamblea ya, y se vota a mano alzada.', bonus: { production: 1.2 } },
-    { id: 'elCandidato', name: 'El Candidato del Frente', icon: '🗳', perk: '+100 de Influencia al empezar y +1 por segundo', quote: 'Cuatro por ciento y subiendo.', bonus: { startInfluence: 100, income: 1 } },
+    { id: 'elComandante', name: 'El Comandante', icon: '⭐', blurb: 'Médico, motoquero y póster eterno. Llega a cualquier asamblea con boina y un plan continental.', perk: 'Militantes de Organización con +20% de daño', quote: 'Hasta la victoria, compañeros.', bonus: { dmg: { ranged: 1.2 } } },
+    { id: 'laDelegada', name: 'La Delegada', icon: '📣', blurb: 'Delegada de base de la fábrica recuperada. Nada se decide sin asamblea, ni siquiera el menú del comedor.', perk: '+20% de velocidad de producción', quote: 'Asamblea ya, y se vota a mano alzada.', bonus: { production: 1.2 } },
+    { id: 'elCandidato', name: 'El Candidato del Frente', icon: '🗳', blurb: 'Candidato del Frente elección tras elección. El cuatro por ciento más coherente del cuarto oscuro.', perk: '+100 de Influencia al empezar y +1 por segundo', quote: 'Cuatro por ciento y subiendo.', bonus: { startInfluence: 100, income: 1 } },
   ],
   abilities: [
     { id: 'sabotaje', name: 'Sabotaje', description: 'Apaga el edificio rival más cercano 10 s (al Centro de Mando le frena la producción).', level: 1, cooldownMs: 14000, icon: '⚙', aiUse: 'anytime' },

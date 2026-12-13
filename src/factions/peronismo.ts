@@ -27,9 +27,9 @@ export const peronismo: FactionDef = {
   aiMix: { melee: 0.6, ranged: 0.25, tank: 0.15 },
   buildings,
   leaders: [
-    { id: 'elGeneral', name: 'El General', icon: '🎖', perk: 'Militantes de Base con +15% de vida y daño', quote: 'Mejor que decir es hacer.', bonus: { hp: { melee: 1.15 }, dmg: { melee: 1.15 } } },
-    { id: 'laAbanderada', name: 'La Abanderada', icon: '🌹', perk: '+2 de Influencia por segundo', quote: 'Donde hay una necesidad, nace un derecho.', bonus: { income: 2 } },
-    { id: 'elGremialista', name: 'El Gremialista', icon: '🚚', perk: '+20% de velocidad de producción', quote: 'Si no hay acuerdo, paramos todo.', bonus: { production: 1.2 } },
+    { id: 'elGeneral', name: 'El General', icon: '🎖', blurb: 'Coronel que se hizo General y General que se hizo doctrina. Tres veces presidente, mil veces citado.', perk: 'Militantes de Base con +15% de vida y daño', quote: 'Mejor que decir es hacer.', bonus: { hp: { melee: 1.15 }, dmg: { melee: 1.15 } } },
+    { id: 'laAbanderada', name: 'La Abanderada', icon: '🌹', blurb: 'La de los humildes: voto femenino, una fundación y un balcón que todavía le quita el sueño a la oligarquía.', perk: '+2 de Influencia por segundo', quote: 'Donde hay una necesidad, nace un derecho.', bonus: { income: 2 } },
+    { id: 'elGremialista', name: 'El Gremialista', icon: '🚚', blurb: 'Jefe de la central obrera. Negocia con una mano y con la otra tiene lista la persiana para bajarla.', perk: '+20% de velocidad de producción', quote: 'Si no hay acuerdo, paramos todo.', bonus: { production: 1.2 } },
   ],
   abilities: [
     { id: 'movilizacion', name: 'Movilización', description: 'Invoca 5 militantes por 20 s.', level: 1, cooldownMs: 12000, icon: '✊', aiUse: 'combat' },
