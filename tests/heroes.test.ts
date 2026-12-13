@@ -27,7 +27,7 @@ describe('héroes del modo historia', () => {
 
   it('los protagonistas de la campaña usan su diseño de héroe', () => {
     const used = JSON.stringify(campaignMissions());
-    (['rulo', 'ruloCanas', 'rulito', 'tiaPocha', 'donaChela', 'comisario', 'patrona', 'remarcador', 'ministro', 'vendedora', 'dormilon', 'enfermera', 'ministroAmigable', 'padrino'] as const)
+    (['rulo', 'ruloCanas', 'rulito', 'tiaPocha', 'donaChela', 'comisario', 'patrona', 'remarcador', 'ministro', 'vendedora', 'dormilon', 'enfermera', 'ministroAmigable', 'padrino', 'ajustador', 'contadora'] as const)
       .forEach((id) => expect(used).toContain(`"hero":"${id}"`));
     const referenced = [...used.matchAll(/"hero":"(\w+)"/g)].map((m) => m[1]);
     referenced.forEach((id) => expect(heroIds).toContain(id));

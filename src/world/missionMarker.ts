@@ -22,14 +22,15 @@ export class MissionMarker {
     private readonly at: GridPoint,
     radius: number,
     reducedMotion: boolean,
+    private readonly color = markerColor,
   ) {
     const size = pixelScale * Math.max(1.2, radius * 0.9);
-    this.ring = scene.add.image(0, 0, 'markerRing').setTint(markerColor).setScale(size).setAlpha(0.55);
-    this.pulse = scene.add.image(0, 0, 'markerRing').setTint(markerColor).setScale(size).setAlpha(0);
+    this.ring = scene.add.image(0, 0, 'markerRing').setTint(color).setScale(size).setAlpha(0.55);
+    this.pulse = scene.add.image(0, 0, 'markerRing').setTint(color).setScale(size).setAlpha(0);
     this.arrow = scene.add.graphics();
     const px = pixelScale;
     this.arrow.fillStyle(0x1a1c2c, 1).fillRect(-4 * px, -px, 8 * px, 3 * px).fillRect(-3 * px, 2 * px, 6 * px, px).fillRect(-2 * px, 3 * px, 4 * px, px).fillRect(-px, 4 * px, 2 * px, px);
-    this.arrow.fillStyle(markerColor, 1).fillRect(-3 * px, 0, 6 * px, px).fillRect(-2 * px, px, 4 * px, px).fillRect(-px, 2 * px, 2 * px, px);
+    this.arrow.fillStyle(color, 1).fillRect(-3 * px, 0, 6 * px, px).fillRect(-2 * px, px, 4 * px, px).fillRect(-px, 2 * px, 2 * px, px);
     this.meter = scene.add.graphics();
     this.relayout();
     if (!reducedMotion) {
@@ -64,7 +65,7 @@ export class MissionMarker {
     const half = width / 2;
     this.meter.fillStyle(0x1a1c2c, 1).fillRect(-half - pixelScale, -pixelScale, width + pixelScale * 2, pixelScale * 4);
     this.meter.fillStyle(0x3a4155, 1).fillRect(-half, 0, width, pixelScale * 2);
-    this.meter.fillStyle(markerColor, 1).fillRect(-half, 0, Math.round((width * rounded) / pixelScale) * pixelScale, pixelScale * 2);
+    this.meter.fillStyle(this.color, 1).fillRect(-half, 0, Math.round((width * rounded) / pixelScale) * pixelScale, pixelScale * 2);
   }
 
   private gone = false;

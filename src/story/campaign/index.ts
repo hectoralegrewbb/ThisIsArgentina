@@ -4,6 +4,7 @@ import { diciembreNegro } from './diciembreNegro';
 import { hiperinflacion } from './hiperinflacion';
 import { toneladas } from './toneladas';
 import { vacunatorio } from './vacunatorio';
+import { motosierra } from './motosierra';
 
 /**
  * Campaña "Historia argentina" (GDD §7): siete capítulos, cada uno con 3 o 4 misiones por
@@ -73,7 +74,16 @@ export const campaign: CampaignChapter[] = [
     color: '#74acdf',
     missions: vacunatorio,
   },
-  { id: 'motosierra', number: 6, year: '2023', title: 'La motosierra', teaser: 'El ajuste como jefe final.', mechanic: 'El jefe recorta lo que tenés.', color: '#8b5cf6', missions: [] },
+  {
+    id: 'motosierra',
+    number: 6,
+    year: '2023',
+    title: 'La motosierra',
+    teaser: 'Rulo, jubilado, contra El Ajustador y su motosierra.',
+    mechanic: 'Recortes: te sacan algo cada tanto y lo recuperás tomando ministerios.',
+    color: '#8b5cf6',
+    missions: motosierra,
+  },
   { id: 'scaloneta', number: 7, year: '2022', title: 'La Scaloneta', teaser: 'Epílogo: todas las facciones festejan juntas en el Obelisco.', mechanic: 'Festejo final.', color: '#f4f1ea', missions: [] },
 ];
 

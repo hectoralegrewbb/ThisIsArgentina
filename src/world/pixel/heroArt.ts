@@ -117,6 +117,12 @@ function drawExtra(pc: PixelCanvas, extra: HeroExtra, hair: number, palette: Uni
       // Sonrisa de oreja a oreja: blanca, con la comisura levantada.
       pc.rect(11, y + 10, 4, 1, 0xffffff).set(15, y + 9, ink).set(10, y + 9, ink);
       break;
+    case 'mane':
+      // Melena desordenada que se escapa para todos lados, con patillas largas.
+      pc.rect(8, y + 1, 9, 3, hair).set(7, y + 2, hair).set(17, y + 2, hair).set(9, y, hair).set(12, y - 1, hair).set(15, y, hair).set(6, y + 3, hair);
+      pc.rect(8, y + 4, 1, 4, hair).rect(16, y + 4, 1, 4, hair);
+      pc.set(10, y + 1, shade(hair, 0.3)).set(13, y + 2, shade(hair, 0.3)).set(15, y + 1, shade(hair, 0.3));
+      break;
     case 'sunglasses':
       pc.rect(11, y + 8, 5, 1, 0x141418).set(12, y + 8, 0x5a6a8a).set(15, y + 8, 0x5a6a8a).set(10, y + 8, 0x141418);
       break;
@@ -169,6 +175,17 @@ function drawItem(pc: PixelCanvas, item: HeroItem, pose: Pose, spot: Spot): void
       // La lista: tabla marrón, hoja blanca y renglones con nombres.
       pc.rect(h.x - 1, h.y - 3, 5, 6, wood).rect(h.x, h.y - 2, 3, 4, cream).rect(h.x, h.y - 1, 3, 1, 0x5a6a8a).rect(h.x, h.y + 1, 2, 1, 0x5a6a8a);
       pc.rect(h.x, h.y - 4, 3, 1, steel);
+      break;
+    case 'chainsaw':
+      // Motosierra: motor naranja y la espada con dientes; si ataca, chispas y viruta.
+      pc.rect(h.x - 1, h.y - 1, 4, 3, 0xf08a24).rect(h.x - 1, h.y - 1, 4, 1, 0xffb35a).set(h.x, h.y + 2, ink);
+      pc.rect(h.x + 3, h.y - 1, 6, 2, steel).rect(h.x + 3, h.y - 1, 6, 1, 0xdde7f0);
+      for (let tooth = 0; tooth < 3; tooth += 1) pc.set(h.x + 4 + tooth * 2, h.y + 1, 0xdde7f0);
+      if (striking) pc.set(h.x + 10, h.y - 2, 0xffd23f).set(h.x + 9, h.y - 4, 0xffffff).set(h.x + 11, h.y + 1, 0xffd23f);
+      break;
+    case 'calculator':
+      // Calculadora de bolsillo con la pantalla verde (siempre da menos).
+      pc.rect(h.x - 1, h.y - 2, 4, 5, 0x3a3f4a).rect(h.x, h.y - 1, 2, 1, 0x9ee6a0).set(h.x, h.y + 1, cream).set(h.x + 1, h.y + 1, cream).set(h.x, h.y + 2, cream).set(h.x + 1, h.y + 2, 0xff7a59);
       break;
     case 'vaccineBox':
       // Heladerita de vacunas con el copo de nieve.

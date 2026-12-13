@@ -3,6 +3,7 @@ import { goalChain, nextGoal } from '../../core/goals';
 import { h, replayClass } from '../dom';
 import { pixelIcon } from '../pixelIcons';
 import { createAlarmBoard } from './alarmBoard';
+import { createCutBoard } from './cutBoard';
 import { createPriceBoard } from './priceBoard';
 import type { HudComponent, HudContext } from './context';
 
@@ -18,11 +19,13 @@ export function createGoalTracker(ctx: HudContext): HudComponent {
   const check = h('span', { class: 'goal__check', 'aria-hidden': 'true' }, [pixelIcon('check')]);
   const price = createPriceBoard();
   const alarm = createAlarmBoard();
+  const cuts = createCutBoard();
   const el = h('section', { class: 'hud__goal goal', role: 'status', 'aria-live': 'polite', 'aria-label': 'Objetivo' }, [
     h('span', { class: 'goal__badge', 'aria-hidden': 'true' }, [step, check]),
     h('span', { class: 'goal__text' }, [title, hint]),
     price.el,
     alarm.el,
+    cuts.el,
     bar,
   ]);
 
@@ -46,6 +49,7 @@ export function createGoalTracker(ctx: HudContext): HudComponent {
     bar.style.setProperty('--progress', mission.progress.toFixed(3));
     price.render(mission.price);
     alarm.render(mission.alarm);
+    cuts.render(mission.cuts);
   };
   const render = (): void => {
     const state = ctx.store.getState();
@@ -53,6 +57,7 @@ export function createGoalTracker(ctx: HudContext): HudComponent {
     if (state.mission) return renderMission(state.mission);
     price.render(null);
     alarm.render(null);
+    cuts.render(null);
     const goal = nextGoal(state, reached);
     if (goal.index > reached) {
       reached = goal.index;

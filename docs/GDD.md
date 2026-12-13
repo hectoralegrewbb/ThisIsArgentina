@@ -370,15 +370,31 @@ matar: el objetivo es la lista. Juegan los Zurdos con La Delegada.
    la fila mientras la revisan y llevar a Rulo con la lista hasta el móvil de la tele con la calle
    cortada. Curas: hospital, kiosco y milanesa.
 
-### 7.8 Capítulos siguientes (diseño)
+### 7.8 Capítulo 6 · La motosierra (2023) · implementado
 
-**Capítulo 6 · La motosierra (2023).** Rulo jubilado, con el bombo más gastado que nunca.
-Mecánica: **recortes**. El jefe final, **El Ajustador** 🪚, corta algo tuyo en cada fase (una
-habilidad, la velocidad, los reclutas); lo recuperás tomando ministerios. Personajes: **El
-Ajustador**, **La Contadora** 🧮 (su mano derecha, que todo lo licúa), **Doña Chela** vuelve.
-1. *Ministerios*: tomar ministerios antes de que los cierren; cada uno que cae te saca algo.
-2. *Licuadora*: aguantar mientras la Contadora licúa tus recursos; hay que ir cambiando de lugar.
-3. *La motosierra*: jefe en tres fases; en cada una corta algo distinto y hay que adaptarse.
+Rulo, jubilado, sale con los del miércoles y Doña Chela. Mecánica propia: **recortes**. Cada
+tanto El Ajustador le corta algo a tu tropa: el **boleto** (todos más lentos, ×0,78), el
+**presupuesto** (menos daño, ×0,78) o la **salita** (te lastiman más, ×1,25). Los recortes se
+suman. Los **ministerios** celestes del mapa se recuperan quedándose unos segundos sin rivales
+cerca (barra de avance en el anillo): cada uno devuelve lo último que te sacaron, o demora el
+próximo recorte si no había nada cortado. Cada recorte llega con un tajo sobre la tropa, temblor y
+vibración; cada recuperación con onda celeste y brillo. En el panel del objetivo, tres fichas que
+se tachan en rojo y cuánto falta para el próximo tajo. Las fases del jefe cortan en el acto
+(`cut` en un evento). Paso nuevo `offices` ("recuperá N ministerios"). Reglas puras en
+`src/story/cutLedger.ts`; escena en `src/match/missionCuts.ts`; cartel en `src/ui/hud/cutBoard.ts`.
+Juega K con El Pingüino contra los Liberales. Personajes nuevos con diseño propio: **El
+Ajustador** 🪚 (Liberales, melena desordenada, campera y motosierra) y **La Contadora** 🧮
+(Liberales, rodete, anteojos y calculadora). Vuelven Rulo con canas y **Doña Chela**.
+
+1. **Ministerios** (fácil, 9 de Julio): sumar a Doña Chela, recuperar dos ministerios mientras el
+   boleto, el presupuesto y la salita se van cayendo cada 55 s, y bancar el Obelisco 45 s.
+2. **Licuadora** (normal, Banco Central): bancar una esquina y después otra mientras La Contadora
+   recorta cada 40 s (y corta el presupuesto al moverse), y sacarla a ella.
+3. **La motosierra** (difícil, Casa Rosada adentro): tres fases con un corte cada una (boleto,
+   salita, presupuesto), recuperar dos salones y ganarle a El Ajustador, que se queda sin nafta.
+   Olla en el Patio de Honor, hospital y milanesa.
+
+### 7.9 Capítulo siguiente (diseño)
 
 **Capítulo 7 · La Scaloneta (2022) · epílogo.** Rulo con su nieta en los hombros.
 Mecánica: **festejo**. No hay pelea: todas las facciones mezcladas, y el rival es el amontonamiento.
@@ -387,7 +403,7 @@ Personajes: **La Nieta** 🧒, **La Hinchada** 🥳, todos los personajes de la 
 2. *Al Obelisco*: abrir paso en una 9 de Julio llena con gente de todas las facciones.
 3. *La vuelta*: tomar los puntos del festejo a la vez; créditos con todos los personajes saludando.
 
-### 7.9 Retención y sensaciones
+### 7.10 Retención y sensaciones
 
 - Avance por capítulo en la portada ("2 de 4 misiones") con barra, y el año grande como arte.
 - Cada misión cierra con una línea de Rulo que adelanta la siguiente y el botón "Seguir la historia".

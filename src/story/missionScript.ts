@@ -5,6 +5,7 @@ import type { HeroId } from '../world/pixel/heroLooks';
 import type { TroopKind } from '../units/troops';
 import type { CureKind } from './cureField';
 import type { AlarmRules } from './alarmMeter';
+import type { CutKind, CutRules } from './cutLedger';
 import type { PriceRules } from './priceMeter';
 
 /**
@@ -147,7 +148,9 @@ export type MissionObjective =
   /** Tener todos los lugares a la vez, sin rivales adentro, durante `seconds`. */
   | { kind: 'holdAll'; at: MissionAnchor[]; seconds: number; radius?: number }
   /** Pasar por todos los lugares, en cualquier orden (juntar ingredientes, tomar los súper). */
-  | { kind: 'collect'; at: MissionAnchor[]; radius?: number };
+  | { kind: 'collect'; at: MissionAnchor[]; radius?: number }
+  /** Recuperar ministerios (de `cuts.offices`): `count` en total en la misión. */
+  | { kind: 'offices'; count: number };
 
 /** Lo que pasa al empezar o terminar un paso. */
 export interface MissionEvent {
@@ -165,6 +168,8 @@ export interface MissionEvent {
   freezePrices?: number;
   /** Abre (saca) las estructuras con esas etiquetas: la Enfermera abre la puerta. */
   open?: string[];
+  /** Recortes en el acto (las fases del jefe). */
+  cut?: CutKind[];
 }
 
 /** Algo que pasa a los `after` segundos de empezado un paso (oleadas). */
@@ -208,6 +213,11 @@ export interface MissionScript {
    * (refuerzos, aviso) y los guardias salen a buscarte; con `tripsToLose`, a la tercera se pierde.
    */
   alarm?: AlarmRules & { onTrip?: MissionEvent; tripsToLose?: number };
+  /**
+   * Recortes: cada `every` segundos se corta algo de la tropa propia (velocidad, daño,
+   * protección). Cada ministerio de `offices` que se toma `officeSeconds` devuelve lo último.
+   */
+  cuts?: CutRules & { offices?: MissionAnchor[]; officeRadius?: number; officeSeconds?: number };
   finale?: MissionFinale;
   /** Lo que se dice en cada momento del cierre. */
   finaleLines?: Partial<Record<FinaleMoment, StoryLine[]>>;

@@ -18,3 +18,5 @@ export const diputadoDormilon = { speaker: 'El Diputado Dormilón', icon: '😴'
 export const enfermera = { speaker: 'La Enfermera Firme', icon: '💉' };
 export const ministroAmigable = { speaker: 'El Ministro Amigable', icon: '🤝' };
 export const padrino = { speaker: 'El Padrino de la Lista', icon: '📋' };
+export const ajustador = { speaker: 'El Ajustador', icon: '🪚' };
+export const contadora = { speaker: 'La Contadora', icon: '🧮' };
