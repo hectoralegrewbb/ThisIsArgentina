@@ -43,14 +43,8 @@
 }
 
 @keyframes statIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px) scale(0.94);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(calc(var(--px) * 2)); animation-timing-function: steps(2, end); }
+  to { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

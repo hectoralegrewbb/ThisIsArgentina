@@ -210,3 +210,58 @@
   margin-right: 4px;
   vertical-align: -1px;
 }
+
+/* ---------- Pasos del modo libre: el color del bando en bandas rectas ---------- */
+.picker[data-step='faction'],
+.picker[data-step='leader'],
+.picker[data-step='map'] {
+  background:
+    var(--ditherImg) 0 0 / calc(var(--px) * 2) calc(var(--px) * 2) repeat,
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--pickColor, var(--sol)) 50%, #0b0e1c) 0 var(--bandStep),
+      color-mix(in srgb, var(--pickColor, var(--sol)) 38%, #0b0e1c) var(--bandStep) calc(var(--bandStep) * 2),
+      color-mix(in srgb, var(--pickColor, var(--sol)) 28%, #0b0e1c) calc(var(--bandStep) * 2) calc(var(--bandStep) * 3),
+      color-mix(in srgb, var(--pickColor, var(--sol)) 20%, #0b0e1c) calc(var(--bandStep) * 3) calc(var(--bandStep) * 4),
+      color-mix(in srgb, var(--pickColor, var(--sol)) 14%, #0b0e1c) calc(var(--bandStep) * 4)
+    ),
+    #0b0e1c;
+}
+
+.picker[data-step='faction'] .picker__detail,
+.picker[data-step='leader'] .picker__leaderHero {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--pickColor) 22%, #0c1220) 0 50%,
+    color-mix(in srgb, var(--pickColor) 14%, #0c1220) 50%
+  );
+}
+
+/* ---------- Sin escalas ni giros en las entradas ---------- */
+.howTo__card {
+  transform: translateY(15px);
+}
+
+.howTo__dot.is-on {
+  transform: translateY(calc(var(--px) * -1));
+}
+
+.about__item summary::before {
+  transition: none;
+}
+
+.about__item[open] summary::before {
+  content: '-';
+  transform: none;
+}
+
+/* Las tarjetas entran por pasos de píxel entero. */
+.picker__card,
+.story__card,
+.howTo__card {
+  transition: opacity 300ms steps(3, end), transform 300ms steps(3, end);
+}
+
+.endScreen__card {
+  transition: opacity 360ms steps(3, end) 250ms, transform 360ms steps(4, end) 250ms;
+}

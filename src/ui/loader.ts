@@ -1,5 +1,7 @@
 import { loaderDurationMs, loaderProgress } from './loaderCurve';
 
+const loaderBlocks = 20;
+
 /**
  * Pantalla de carga en DOM (aparece antes que el JS de Phaser). Tiempo mínimo fijo,
  * 70 % rápido / 30 % lento, y figuras que se alternan para que no sea monótona.
@@ -31,7 +33,8 @@ export function runLoader(gameReady: Promise<void>): Promise<void> {
       const elapsed = now - start;
       // si el juego todavía no está listo, la barra espera en 96 %
       const progress = ready ? loaderProgress(elapsed) : Math.min(0.96, loaderProgress(elapsed));
-      bar?.style.setProperty('transform', `scaleX(${progress})`);
+      // la barra avanza por bloques enteros, sin estirarse
+      bar?.style.setProperty('--progress', String(Math.floor(progress * loaderBlocks) / loaderBlocks));
       if (percent) percent.textContent = `${Math.round(progress * 100)}%`;
       if (ready && elapsed >= loaderDurationMs) {
         window.clearInterval(swap);

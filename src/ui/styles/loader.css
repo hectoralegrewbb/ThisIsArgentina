@@ -8,22 +8,23 @@
   gap: 18px;
   padding: 24px;
   text-align: center;
+  /* Bandas rectas y trama, como los menús: nada difuminado. */
   background:
-    radial-gradient(60% 50% at 50% 38%, rgba(116, 172, 223, 0.22), transparent 70%),
-    linear-gradient(180deg, #16213a 0%, #0c1220 100%);
-  transition: opacity 600ms var(--easeOut), transform 600ms var(--easeOut);
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%202%202%27%20width%3D%272%27%20height%3D%272%27%20shape-rendering%3D%27crispEdges%27%3E%3Crect%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23000%27%20fill-opacity%3D%27.22%27%2F%3E%3Crect%20x%3D%271%27%20y%3D%271%27%20width%3D%271%27%20height%3D%271%27%20fill%3D%27%23000%27%20fill-opacity%3D%27.22%27%2F%3E%3C%2Fsvg%3E") 0 0 / 6px 6px repeat,
+    linear-gradient(180deg, #1c2a48 0 18%, #182440 18% 36%, #141e36 36% 54%, #10182c 54% 72%, #0c1220 72%);
+  transition: opacity 600ms steps(4, end);
 }
 
 .loader.is-done {
   opacity: 0;
-  transform: scale(1.04);
   pointer-events: none;
 }
 
+/* Figuras de 16×16 a escala entera (×8). */
 .loader__stage {
   position: relative;
-  width: clamp(96px, 26vw, 140px);
-  aspect-ratio: 1;
+  width: 128px;
+  height: 128px;
 }
 
 .loader__figure {
@@ -32,32 +33,23 @@
   width: 100%;
   height: 100%;
   opacity: 0;
-  transform: scale(0.6) rotate(-12deg);
-  transition: opacity 320ms var(--easeOut), transform 420ms var(--easeOutBack);
-  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
+  transform: translateY(12px);
+  transition: opacity 240ms steps(3, end), transform 240ms steps(3, end);
+  filter: drop-shadow(0 8px 0 rgba(0, 0, 0, 0.35));
 }
 
 .loader__figure.is-active {
   opacity: 1;
-  transform: scale(1) rotate(0deg);
+  transform: none;
 }
 
-.sunRays {
-  transform-origin: 60px 60px;
-  animation: spin 6s linear infinite;
+/* Dos cuadros que se alternan: rayos del sol, vapor del mate, palo del bombo. */
+.pxFrame--a {
+  animation: pxFrameA 700ms steps(1, end) infinite;
 }
 
-.mateSteam path {
-  animation: steam 1.4s ease-in-out infinite;
-}
-
-.mateSteam path + path {
-  animation-delay: 0.5s;
-}
-
-.bomboStick {
-  transform-origin: 76px 38px;
-  animation: hit 0.7s var(--easeOut) infinite;
+.pxFrame--b {
+  animation: pxFrameB 700ms steps(1, end) infinite;
 }
 
 .loader__title {
@@ -73,21 +65,18 @@
 
 .loader__bar {
   width: min(320px, 72vw);
-  height: 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.4);
+  height: 15px;
+  padding: 3px;
+  background: #1a0c06;
+  box-shadow: 0 0 0 3px #d17a24, 0 3px 0 3px #8a4513;
 }
 
+/* Se llena por bloques (la barra va recortada, no estirada). */
 .loader__barFill {
+  --progress: 0;
   height: 100%;
-  transform: scaleX(0);
-  transform-origin: left;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--celeste), #ffffff 50%, var(--celeste));
-  background-size: 200% 100%;
-  animation: shimmer 1.6s linear infinite;
+  background: repeating-linear-gradient(90deg, #74acdf 0 12px, #1a0c06 12px 15px);
+  clip-path: inset(0 calc(100% - var(--progress) * 100%) 0 0);
 }
 
 .loader__percent {
@@ -111,7 +100,7 @@
   margin: 0;
   opacity: 0;
   transform: translateY(6px);
-  transition: opacity 300ms ease, transform 300ms var(--easeOut);
+  transition: opacity 300ms steps(3, end), transform 300ms steps(2, end);
 }
 
 .loader__tip.is-active {
@@ -119,38 +108,23 @@
   transform: none;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+@keyframes pxFrameA {
+  0% { opacity: 1; }
+  50% { opacity: 0; }
 }
 
-@keyframes steam {
-  0% {
+@keyframes pxFrameB {
+  0% { opacity: 0; }
+  50% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pxFrame--a,
+  .pxFrame--b {
+    animation: none;
+  }
+
+  .pxFrame--b {
     opacity: 0;
-    transform: translateY(6px);
-  }
-  50% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateY(-10px);
-  }
-}
-
-@keyframes hit {
-  0%,
-  100% {
-    transform: rotate(0deg);
-  }
-  40% {
-    transform: rotate(-28deg);
-  }
-}
-
-@keyframes shimmer {
-  to {
-    background-position: -200% 0;
   }
 }
