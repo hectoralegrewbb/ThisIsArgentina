@@ -295,6 +295,31 @@ Rosada" (escaramuzas contra la IA) sigue disponible como "Más historias".
    pasos (sumar gente, abrir la calle, romper la imprenta, bancar la plaza) con oleadas en casi
    todos; en Hiperinflación el cartel remarca cada 34 a 40 s (antes 18 a 20) para que el tiempo
    alcance. Un test chequea al menos tres pasos por misión y oleadas en la mitad o más.
+4. **Nunca se arranca peleando.** Al empezar una misión, todo rival queda lejos de la columna
+   (9 casillas si cuida o patrulla, 6 si se planta, 12 si avanza). Hay un momento para leer el
+   objetivo y ordenar la tropa. Test `tests/storyCalmStart.test.ts`.
+5. **Esperar también suma.** Ningún paso de aguantar queda en silencio: oleadas cada 10 a 20 s y
+   vecinos propios que bajan a dar una mano (`reinforce` del paso: un grupito cada `every` segundos
+   hasta `max`, armado con `neighborsJoin` en `src/story/campaign/reinforce.ts`). Aplicado a los
+   capítulos 1 y 2; los refuerzos cuentan en "Se sumaron".
+
+### 7.2.2 Cómo se cuenta la historia
+
+- **Diálogos con voz.** Cada personaje tiene una voz en `src/story/voices.ts`: velocidad, si sale
+  letra por letra o palabra por palabra (Don Lentísimo y el Diputado Dormilón van de a palabras, el
+  Relator vuela), tono del "blip" (grave, medio, agudo) y humor (calmo, a los gritos con temblor,
+  dormido con bostezo, apurado). La burbuja escribe a ese ritmo con pausas en la puntuación; tocar
+  completa la línea y tocar otra vez pasa. En celular la burbuja es chica (3 líneas, 380 px máx.)
+  y se ubica debajo del objetivo, lejos del centro de la pelea.
+- **Recortes de diario.** Al ganar una misión entra girando un recorte en pixel art que cuenta lo
+  que pasó (por ejemplo "DON LENTÍSIMO SE FUE EN HELICÓPTERO"), de diarios con nombre de parodia
+  (El Clarinete, La Noción, Página/13, Crónica Roja, Ámbito Gris). Textos en
+  `src/story/clippings.ts`, dibujo a trama en `src/ui/hud/clippingArt.ts`.
+- **Resumen con estrellas.** Después del recorte, el cierre cuenta de a una fila: tiempo, gente
+  que se sumó, tropas perdidas, bajas rivales, ayudas encontradas y puntaje. Tres estrellas: ganar,
+  rápido (dentro del tiempo par) y cuidadoso (pocas pérdidas). Los botones "Siguiente misión" y
+  "Volver al menú" aparecen recién al terminar el conteo (tocar lo saltea). Las mejores estrellas
+  se guardan y se ven en las tarjetas de misión. Reglas puras en `src/story/missionScore.ts`.
 
 ### 7.3 Capítulo 1 · Diciembre negro (2001) · implementado
 
@@ -446,4 +471,4 @@ Mecánica: **festejo**. No hay pelea: todas las facciones salen mezcladas y el r
 - Avance por capítulo en la portada ("2 de 4 misiones") con barra, y el año grande como arte.
 - Cada misión cierra con una línea de Rulo que adelanta la siguiente y el botón "Seguir la historia".
 - Momentos de festejo al cumplir cada paso (onda dorada, chispas, haptic) y al sumar gente (+N).
-- Propuesta: tres medallas por misión (ganar, sin perder a nadie, rápido) para volver a jugarlas.
+- Tres estrellas por misión (ganar, rápido, cuidadoso) para volver a jugarlas; ver §7.2.2.
