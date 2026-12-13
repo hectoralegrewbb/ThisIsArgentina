@@ -372,7 +372,8 @@ test.describe('HUD responsive', () => {
   });
 
   test('inicio por pasos: bando, líder, mapa y rival, y repetir la última', async ({ page }, testInfo) => {
-    test.setTimeout(60_000);
+    // Juega dos partidas seguidas: en un runner lento pasa del minuto sin estar roto.
+    test.setTimeout(120_000);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');
