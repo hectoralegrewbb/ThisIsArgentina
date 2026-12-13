@@ -1,6 +1,6 @@
 import type { Team } from '../core/gameState';
 import { Alliances, perTeam } from '../core/teams';
-import { findPath, isWalkablePoint, nearestWalkable, type NavGrid } from '../core/pathfinding';
+import { findPath, hasLineOfSight, isWalkablePoint, nearestWalkable, type NavGrid } from '../core/pathfinding';
 import type { GridPoint } from '../maps/types';
 import { counterMult } from './counters';
 import { canRetaliate, helpRadius, isFresh, retaliateReach } from './retaliation';
@@ -107,6 +107,10 @@ const repairReach = 0.9;
 const speedScale = 1.6;
 const defendDamageTaken = 0.7;
 const separationRadius = 0.55;
+/** Distancia a la que una esquina intermedia del camino ya cuenta como pasada. */
+const cornerSlack = 0.6;
+/** Segundos que una unidad ignora a un rival al que no encontró camino. */
+const unreachableFor = 4;
 const repathEvery = 0.45;
 
 export const distance = (a: GridPoint, b: GridPoint): number => Math.hypot(a.col - b.col, a.row - b.row);
@@ -120,6 +124,8 @@ export const edgeDistance = (from: GridPoint, to: { pos: GridPoint; radius: numb
  */
 export class BattleSim {
   private readonly units = new Map<string, SimUnit>();
+  /** Rival al que cada unidad no encontró camino, y hasta cuándo lo ignora. */
+  private readonly unreachable = new Map<string, { targetId: string; until: number }>();
   private time = 0;
   /** Foto liviana de todos para las pasivas, se arma una vez por step. */
   private traitFrame: TraitUnit[] = [];
@@ -457,6 +463,7 @@ export class BattleSim {
     const provoker = this.provoker(unit);
     if (!target) target = provoker;
     if (!target && profile.aggro > 0) target = this.nearestEnemy(unit, profile.aggro);
+    if (target && this.isUnreachable(unit, target)) target = undefined;
     const retaliating = Boolean(target && target === provoker);
     if (target && !retaliating && profile.anchor && edgeDistance(profile.anchor, target) > profile.leash + unit.range) target = undefined;
     unit.targetId = target?.id ?? null;
@@ -542,7 +549,27 @@ export class BattleSim {
       unit.path = findPath(this.nav, unit.pos, target.pos);
       unit.repathIn = repathEvery;
     }
+    if (!unit.path.length) {
+      // No hay camino (del otro lado del río, en un hueco cerrado): lo deja y sigue su orden
+      // en vez de quedarse "caminando" en el lugar y recalcular el camino a cada cuadro.
+      this.unreachable.set(unit.id, { targetId: target.id, until: this.time + unreachableFor });
+      unit.targetId = null;
+      if (unit.order.kind === 'attack' && unit.order.targetId === target.id) this.setOrder(unit, { kind: 'idle', anchor: { ...unit.pos } }, []);
+      else unit.activity = 'idle';
+      return;
+    }
     this.advance(unit, dt);
+  }
+
+  /** Rival al que esta unidad no puede llegar caminando y todavía no puede pegarle desde donde está. */
+  private isUnreachable(unit: SimUnit, target: SimUnit): boolean {
+    const mark = this.unreachable.get(unit.id);
+    if (!mark || mark.targetId !== target.id) return false;
+    if (mark.until <= this.time) {
+      this.unreachable.delete(unit.id);
+      return false;
+    }
+    return edgeDistance(unit.pos, target) > unit.range + 0.2;
   }
 
   /** Agresor reciente al que todavía puede alcanzar (si su orden lo deja salir a responder). */
@@ -689,15 +716,24 @@ export class BattleSim {
       const dr = waypoint.row - unit.pos.row;
       const length = Math.hypot(dc, dr);
       this.face(unit, dc, dr);
-      if (length <= budget) {
-        unit.pos = { ...waypoint };
+      if (length <= budget || this.cornerDone(unit, length)) {
+        unit.pos = length <= budget ? { ...waypoint } : unit.pos;
         unit.path.shift();
-        budget -= length;
+        budget -= Math.min(length, budget);
       } else {
         unit.pos = { col: unit.pos.col + (dc / length) * budget, row: unit.pos.row + (dr / length) * budget };
         budget = 0;
       }
     }
+  }
+
+  /**
+   * Una esquina del camino (no el destino) cuenta como pasada si la unidad ya está cerca y ve
+   * la siguiente: así un grupo que se empuja en una esquina contra el borde no queda trabado
+   * peleando por el mismo punto.
+   */
+  private cornerDone(unit: SimUnit, gap: number): boolean {
+    return unit.path.length > 1 && gap <= cornerSlack && hasLineOfSight(this.nav, unit.pos, unit.path[1]);
   }
 
   private face(unit: SimUnit, dc: number, dr: number): void {
@@ -716,7 +752,7 @@ export class BattleSim {
     let best: SimUnit | undefined;
     let bestDistance = radius;
     for (const other of this.units.values()) {
-      if (!this.hostile(other.team, unit.team) || other.hp <= 0) continue;
+      if (!this.hostile(other.team, unit.team) || other.hp <= 0 || this.isUnreachable(unit, other)) continue;
       const gap = edgeDistance(unit.pos, other);
       if (gap <= bestDistance) {
         best = other;

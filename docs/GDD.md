@@ -487,3 +487,22 @@ Mecánica: **festejo**. No hay pelea: todas las facciones salen mezcladas y el r
 - Cada misión cierra con una línea de Rulo que adelanta la siguiente y el botón "Seguir la historia".
 - Momentos de festejo al cumplir cada paso (onda dorada, chispas, haptic) y al sumar gente (+N).
 - Tres estrellas por misión (ganar, rápido, cuidadoso) para volver a jugarlas; ver §7.2.2.
+
+### 7.11 Ritmo: difícil por estrategia, nunca por esperar
+
+Regla pedida por Hector: el jugador tiene que estar peleando, decidiendo o festejando; una misión puede ser difícil si obliga a pensar, no porque haya que esperar. Se controla con partidas simuladas (`tests/pacing.test.ts`), que juegan las 21 misiones con el mismo motor del juego y fallan en CI si:
+
+- Pasan más de 35 s sin pelea ni novedad (llegar, sumar gente, oleada, paso cumplido), o más de 20 s esperando en un paso de "sostené/aguantá".
+- Una partida queda trabada (no se gana ni se pierde).
+- Un grupo aparece encerrado y no puede llegar a donde lo mandan.
+- Se gana con menos del 10% del tiempo límite de margen.
+- En el modo libre (1v1 y 2v2, normal) el primer choque tarda más de 60 s.
+
+Reglas del motor que salieron de esas pruebas:
+
+- **Reloj despejado:** en "sostené", "sostené todos" y "aguantá", cuando ya salieron todas las oleadas, no viene nadie en camino y no hay rivales cerca, el reloj corre ×3 después de 2 s de calma, con el aviso "¡Despejado! El reloj corre más rápido". La tensión es la pelea, no el tiempo que queda.
+- **Sostené todos con poca gente:** si quedan menos tropas que lugares, los refuerzos del paso siguen bajando (cada medio intervalo) aunque se pase el máximo, para que la misión no quede sin salida.
+- **Escoltas en varios pasos:** las llegadas se cuentan por lugar; si la misma escolta sigue en un paso siguiente, los que llegan se quedan en el mapa (antes los tractores de "Caravana" desaparecían en el cruce y se salteaba "Al pueblo").
+- **Tropas que no se traban:** una esquina del camino cuenta como pasada a 0,6 casillas si ya se ve la siguiente (los grupos no se quedan empujándose en una esquina), y una unidad sin camino hasta un rival lo deja por 4 s y sigue su orden en vez de quedarse quieta.
+
+Misiones que el jugador simulado no gana "a lo bruto" (ton3, vac2, vac3, mot1, mot2, mot3): piden sigilo, curas y habilidades. Se les mide el ritmo pero no se les exige ganar.

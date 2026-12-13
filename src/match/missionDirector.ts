@@ -114,7 +114,10 @@ export class MissionDirector implements Director {
   private readonly recruits: MissionRecruits;
   private readonly tagOf = new Map<string, string>();
   private readonly spawnedByTag = new Map<string, number>();
+  /** Llegadas por etiqueta y lugar ("tractores@12.5,8.5"): cada paso de escolta cuenta las suyas. */
   private readonly arrivedByTag = new Map<string, number>();
+  /** Quién ya contó como llegado a cada lugar (para no contarlo dos veces si se queda). */
+  private readonly arrivedUnits = new Set<string>();
   private readonly structureCells = new Map<string, GridPoint>();
   private readonly stats: MatchStats = emptyStats();
   /** Tropas que bajaron como refuerzo propio (suman a "Se sumaron"). */
@@ -315,6 +318,9 @@ export class MissionDirector implements Director {
         const event = steps[output.index].reinforce?.event;
         event?.squads?.forEach((squad) => squad.team === 'player' && (this.reinforcements += squadSize(squad)));
         this.run(event);
+      } else if (output.type === 'clear') {
+        this.deps.actions.alert('¡Despejado! El reloj corre más rápido', 'good');
+        this.deps.actions.feel('capture');
       } else if (output.type === 'collected') {
         this.collected(output.place);
       } else if (output.type === 'priceUp') {
@@ -631,21 +637,28 @@ export class MissionDirector implements Director {
     return this.deps.army.simUnits().filter((unit) => unit.team === team && !unit.isStatic && unit.hp > 0 && !this.deps.army.isTemporary(unit.id)).length;
   }
 
-  /** Los de la escolta que llegan quedan contados y se suman al festejo (salen del mapa). */
+  /**
+   * Los de la escolta que llegan quedan contados. En la última escolta de esa etiqueta se suman
+   * al festejo (salen del mapa); si la escolta sigue en un paso siguiente, se quedan para seguir.
+   */
   private arrive(tag: string, at: MissionAnchor, radius: number): number {
     const center = this.anchor(at);
+    const key = arrivalKey(tag, center);
+    const stays = this.runner.escortContinues(tag);
     const { army, fx } = this.deps;
     for (const unit of army.simUnits()) {
-      if (unit.hp <= 0 || this.tagOf.get(unit.id) !== tag || distance(unit.pos, center) > radius) continue;
-      this.tagOf.delete(unit.id);
-      this.arrivedByTag.set(tag, (this.arrivedByTag.get(tag) ?? 0) + 1);
+      if (unit.hp <= 0 || this.tagOf.get(unit.id) !== tag || distance(unit.pos, center) > radius || this.arrivedUnits.has(`${key}#${unit.id}`)) continue;
+      this.arrivedUnits.add(`${key}#${unit.id}`);
+      this.arrivedByTag.set(key, (this.arrivedByTag.get(key) ?? 0) + 1);
       const p = gridToWorld(unit.pos.col, unit.pos.row);
       fx.sparkle(p.x, p.y - 30, 0xffd23f, 1);
       fx.floatingText(p.x, p.y - 50, '¡Llegó!', '#ffd23f');
-      army.dismiss(unit.id);
       this.deps.actions.feel('confirm');
+      if (stays) continue;
+      this.tagOf.delete(unit.id);
+      army.dismiss(unit.id);
     }
-    return this.arrivedByTag.get(tag) ?? 0;
+    return this.arrivedByTag.get(key) ?? 0;
   }
 
   private world(): MissionWorld {
@@ -667,6 +680,7 @@ export class MissionDirector implements Director {
       cheered: this.crowds.cheered,
       crowdsClosed: this.crowds.closed,
       enemyAlive: this.alive('enemy'),
+      enemyIncoming: units.filter((unit) => unit.team === 'enemy' && !unit.isStatic && (unit.order.kind === 'attack' || unit.order.kind === 'move') && unit.activity !== 'idle').length,
     };
   }
 
@@ -693,4 +707,9 @@ export class MissionDirector implements Director {
       },
     });
   }
+}
+
+/** Clave de llegadas de una escolta a un lugar. */
+function arrivalKey(tag: string, center: GridPoint): string {
+  return `${tag}@${center.col.toFixed(2)},${center.row.toFixed(2)}`;
 }

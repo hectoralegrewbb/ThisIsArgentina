@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MissionRunner, type MissionWorld } from '../src/story/missionRunner';
+import { clearGrace, clearPace, clearRadius, MissionRunner, type MissionWorld } from '../src/story/missionRunner';
 import type { MissionObjective, MissionScript, MissionStep } from '../src/story/missionScript';
 
 /** Mundo de mentira: cada prueba ajusta lo que necesita. */
@@ -42,7 +42,8 @@ describe('MissionRunner', () => {
     const runner = new MissionRunner(script([step({ kind: 'hold', at: { u: 0.5, v: 0.5 }, seconds: 10 })]));
     runner.start();
     let presence = { player: 2, enemy: 0 };
-    const world = fakeWorld({ presence: () => presence });
+    // Un rival anda cerca (fuera del lugar): el reloj corre a ritmo normal.
+    const world = fakeWorld({ presence: (_at, radius) => (radius >= clearRadius ? { ...presence, enemy: 1 } : presence) });
     runner.step(4, world);
     expect(runner.snapshot(world)?.counter).toBe('6 s');
     presence = { player: 2, enemy: 1 };
@@ -53,6 +54,67 @@ describe('MissionRunner', () => {
     expect(runner.snapshot(world)?.progress).toBeCloseTo(0.2);
     presence = { player: 1, enemy: 0 };
     expect(types(runner.step(8, world))).toContain('won');
+  });
+
+  it('hold despejado: sin oleadas por venir ni rivales cerca o en camino, el reloj corre más rápido y avisa una vez', () => {
+    const wave = { after: 2, event: { alert: 'Llegan' } };
+    const runner = new MissionRunner(script([step({ kind: 'hold', at: { u: 0.5, v: 0.5 }, seconds: 40 }, { waves: [wave] })]));
+    runner.start();
+    const world = fakeWorld({ presence: () => ({ player: 2, enemy: 0 }), enemyAlive: 3, enemyIncoming: 3 });
+    // Antes de la oleada, ritmo normal aunque no haya nadie cerca.
+    expect(types(runner.step(1, world))).not.toContain('clear');
+    expect(runner.snapshot(world)?.counter).toBe('39 s');
+    expect(types(runner.step(1, world))).toContain('wave');
+    // La oleada viene en camino: no se apura.
+    runner.step(4, world);
+    expect(runner.snapshot(world)?.counter).toBe('34 s');
+    // Llegó y cayó afuera del lugar; pasan los segundos de gracia y recién ahí se apura.
+    world.enemyIncoming = 0;
+    expect(types(runner.step(clearGrace, world))).not.toContain('clear');
+    expect(runner.snapshot(world)?.counter).toBe(`${34 - clearGrace} s`);
+    expect(types(runner.step(1, world))).toContain('clear');
+    expect(runner.snapshot(world)?.counter).toBe(`${34 - clearGrace - clearPace} s`);
+    expect(types(runner.step(1, world))).not.toContain('clear');
+  });
+
+  it('survive despejado: con rivales vivos el reloj no se apura, sin ninguno sí', () => {
+    const runner = new MissionRunner(script([step({ kind: 'survive', seconds: 30 })]));
+    runner.start();
+    const world = fakeWorld({ enemyAlive: 3 });
+    runner.step(5, world);
+    expect(runner.snapshot(world)?.counter).toBe('25 s');
+    world.enemyAlive = 0;
+    runner.step(clearGrace, world);
+    runner.step(1, world);
+    expect(runner.snapshot(world)?.counter).toBe(`${25 - clearGrace - clearPace} s`);
+  });
+
+  it('holdAll con menos tropa que lugares: siguen bajando refuerzos aunque se pase el máximo', () => {
+    const event = { alert: 'Vecinos' };
+    const places = [{ u: 0.2, v: 0.2 }, { u: 0.5, v: 0.5 }, { u: 0.8, v: 0.8 }];
+    const runner = new MissionRunner(script([step({ kind: 'holdAll', at: places, seconds: 60 }, { reinforce: { every: 10, max: 1, event } })]));
+    runner.start();
+    const count = (outputs: { type: string }[]) => types(outputs).filter((type) => type === 'reinforce').length;
+    const full = fakeWorld({ playerAlive: 5 });
+    expect(count(runner.step(10, full))).toBe(1);
+    expect(count(runner.step(20, full))).toBe(0);
+    const short = fakeWorld({ playerAlive: 2 });
+    expect(count(runner.step(1, short))).toBe(1);
+    expect(count(runner.step(1, short))).toBe(0);
+    expect(count(runner.step(5, short))).toBe(1);
+  });
+
+  it('escortContinues: dice si la misma escolta sigue en un paso siguiente', () => {
+    const runner = new MissionRunner(
+      script([
+        step({ kind: 'escort', tag: 'tractores', at: { point: 'Cruce' } }),
+        step({ kind: 'escort', tag: 'tractores', at: { point: 'Pueblo' } }),
+        step({ kind: 'hold', at: { point: 'Pueblo' }, seconds: 10 }),
+      ]),
+    );
+    runner.start();
+    expect(runner.escortContinues('tractores')).toBe(true);
+    expect(runner.escortContinues('rulo')).toBe(false);
   });
 
   it('reinforce: bajan refuerzos cada tanto, hasta el máximo, y se reinicia con el paso', () => {
