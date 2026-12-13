@@ -7,6 +7,7 @@ import { HpTrail, hpTrailColor } from './hpTrail';
 import { personFootY } from './pixel/personArt';
 import { personFrame, vehicleFrame } from './pixel/unitArt';
 import { pixelScale, textureKeys, unitAnimKey } from './textureFactory';
+import { tweenArtPixels, type ArtPixelTween } from './pixelTween';
 import { bodyPose, MotionClock } from './unitMotion';
 import { ringTintOf, targetTint } from './teamTint';
 
@@ -44,7 +45,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
   private activity: Activity = 'idle';
   private readonly textureKey: string;
   private readonly sprite: Phaser.GameObjects.Sprite;
-  /** Cuerpo que respira, rebota y se aplasta; el sprite adentro hace golpes y caídas. */
+  /** Cuerpo que respira y da saltitos de píxel; el sprite adentro hace golpes y caídas. */
   private readonly rig: Phaser.GameObjects.Container;
   private readonly shadow: Phaser.GameObjects.Image;
   private readonly motion = new MotionClock();
@@ -59,6 +60,8 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
   private baseTint: number | null = null;
   /** Ya está cayendo: el cuerpo deja de respirar. */
   private dying = false;
+  /** Saltitos en curso (contadores: killTweensOf no los alcanza). */
+  private hops: Phaser.Tweens.Tween[] = [];
 
   constructor(scene: Phaser.Scene, config: UnitViewConfig) {
     super(scene, config.x, config.y);
@@ -106,16 +109,27 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
       this.activity = activity;
       if (!this.attacking) this.playState();
     }
-    this.animateBody(facing);
+    this.animateBody();
   }
 
-  /** Respira, rebota al caminar, se agacha al arrancar y tambalea al frenar. */
-  private animateBody(facing: 1 | -1): void {
+  /** Respira, da saltitos al caminar, se agacha al arrancar y rebota al frenar, siempre de a píxel. */
+  private animateBody(): void {
     if (this.reducedMotion || this.dying || !this.rig.active) return;
     const now = this.scene.time.now;
     if (this.motion.update(this.activity, now) && this.motion.restBefore > 500) this.kickDust();
-    const pose = bodyPose({ role: this.role, activity: this.activity, sinceChange: this.motion.since(now), now, phase: this.motion.phase, facing });
-    this.rig.setPosition(0, pose.y * pixelScale).setScale(pose.scaleX, pose.scaleY).setAngle(pose.angle);
+    const pose = bodyPose({ role: this.role, activity: this.activity, sinceChange: this.motion.since(now), now, phase: this.motion.phase });
+    this.rig.setPosition(0, pose.y * pixelScale);
+  }
+
+  /** Saltito del dibujo en píxeles de arte enteros. */
+  private hop(config: Omit<ArtPixelTween, 'targets'>): void {
+    this.hops = this.hops.filter((tween) => tween.isPlaying());
+    this.hops.push(tweenArtPixels(this.scene, { ...config, targets: this.sprite }));
+  }
+
+  private stopHops(): void {
+    this.hops.forEach((tween) => tween.stop());
+    this.hops = [];
   }
 
   /** Polvito en los pies al arrancar. */
@@ -146,14 +160,11 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     if (!kick || this.reducedMotion) return;
     const facing = this.sprite.flipX ? -1 : 1;
     const lunge = this.role === 'melee' ? kick : -kick;
-    this.scene.tweens.add({ targets: this.sprite, x: facing * lunge * pixelScale, duration: this.role === 'melee' ? 90 : 70, yoyo: true, ease: 'Quad.easeOut' });
-    if (this.role === 'tank') this.scene.tweens.add({ targets: this.sprite, scaleY: this.spriteScale * 0.92, duration: 70, yoyo: true });
+    this.hop({ prop: 'x', from: 0, to: facing * lunge, duration: this.role === 'melee' ? 90 : 70, yoyo: true });
+    // El vehículo se hunde un píxel con el culatazo.
+    if (this.role === 'tank') this.hop({ prop: 'y', from: 0, to: 1, duration: 70, yoyo: true, ease: 'Stepped' });
   }
 
-  /** Escala del dibujo (las élite son un poco más grandes). */
-  private get spriteScale(): number {
-    return pixelScale * (this.baseTint === null ? 1 : 1.12);
-  }
 
   /** De qué lado mira (para gestos y fogonazos). */
   get facing(): 1 | -1 {
@@ -171,26 +182,19 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.sprite.setTintFill(0xffffff);
     this.scene.time.delayedCall(70, () => this.restoreTint());
     if (this.reducedMotion || this.role === 'tank' || this.attacking) return;
-    this.scene.tweens.add({ targets: this.sprite, scaleY: this.spriteScale * 0.9, scaleX: this.spriteScale * 1.06, duration: 60, yoyo: true, ease: 'Quad.easeOut' });
+    // El golpe la corre un píxel para atrás y vuelve.
+    this.hop({ prop: 'x', from: 0, to: -this.facing, duration: 60, yoyo: true, ease: 'Stepped' });
   }
 
-  /** Recibió una orden: un saltito estirado de "¡vamos!". */
+  /** Recibió una orden: un saltito de "¡vamos!" de tres píxeles. */
   acknowledge(): void {
     if (this.reducedMotion || this.attacking || this.dying) return;
-    const scale = this.spriteScale;
-    this.scene.tweens.add({
-      targets: this.sprite,
-      scaleX: { from: scale * 0.86, to: scale },
-      scaleY: { from: scale * 1.2, to: scale },
-      duration: 300,
-      ease: 'Back.easeOut',
-    });
+    this.hop({ prop: 'y', from: 0, to: -3, duration: 120, yoyo: true });
   }
 
-  /** Élite (Operativo y similares): dorada y un poco más grande. */
+  /** Élite (Operativo y similares): dorada. Mismo tamaño que el resto para no mezclar píxeles. */
   markElite(): void {
     this.baseTint = 0xffe7a3;
-    this.sprite.setScale(this.spriteScale);
     this.restoreTint();
   }
 
@@ -237,9 +241,9 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.ring.setVisible(selected);
     this.drawHp();
     if (!selected) return;
-    this.ring.setScale(pixelScale * 0.5).setAlpha(0);
-    this.scene.tweens.add({ targets: this.ring, scale: pixelScale, alpha: 1, duration: 220, ease: 'Back.easeOut' });
-    this.scene.tweens.add({ targets: this.sprite, y: -pixelScale * 2, duration: 90, yoyo: true, ease: 'Quad.easeOut' });
+    this.ring.setAlpha(0);
+    this.scene.tweens.add({ targets: this.ring, alpha: 1, duration: 180, ease: 'Stepped', easeParams: [3] });
+    this.hop({ prop: 'y', from: 0, to: -2, duration: 90, yoyo: true });
   }
 
   /** Destello rojo cuando la unidad es blanco de una orden de ataque. */
@@ -258,33 +262,32 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
   }
 
   showShield(durationMs: number): void {
-    this.shield.setVisible(true).setScale(0).setAlpha(1);
-    const scale = this.role === 'tank' ? pixelScale * 1.6 : pixelScale;
-    this.scene.tweens.add({ targets: this.shield, scale, duration: 320, ease: 'Back.easeOut' });
-    this.scene.tweens.add({ targets: this.shield, alpha: 0, delay: durationMs, duration: 400, onComplete: () => this.shield.setVisible(false) });
+    // Aparece titilando (sin crecer) y se apaga de a pasos.
+    this.shield.setVisible(true).setAlpha(0);
+    this.scene.tweens.add({ targets: this.shield, alpha: 1, duration: 240, ease: 'Stepped', easeParams: [3] });
+    this.scene.tweens.add({ targets: this.shield, alpha: 0, delay: durationMs, duration: 400, ease: 'Stepped', easeParams: [4], onComplete: () => this.shield.setVisible(false) });
   }
 
-  /** Cae de arriba, aterriza aplastada y rebota como gelatina; la sombra crece mientras baja. */
+  /** Cae de arriba de a píxel, se agacha un píxel al aterrizar y rebota; la sombra aparece de a pasos. */
   popIn(): void {
     if (this.reducedMotion) {
       this.setAlpha(0);
       this.scene.tweens.add({ targets: this, alpha: 1, duration: 200 });
       return;
     }
-    const drop = (this.role === 'tank' ? 10 : 16) * pixelScale;
-    this.sprite.setY(-drop).setScale(this.spriteScale * 0.86, this.spriteScale * 1.18);
-    this.shadow.setScale(pixelScale * 0.4).setAlpha(0.4);
-    this.scene.tweens.add({ targets: this.shadow, scale: pixelScale, alpha: 1, duration: 230, ease: 'Quad.easeIn' });
-    this.scene.tweens.add({
-      targets: this.sprite,
-      y: 0,
+    const drop = this.role === 'tank' ? 10 : 16;
+    this.shadow.setAlpha(0.2);
+    this.scene.tweens.add({ targets: this.shadow, alpha: 1, duration: 230, ease: 'Stepped', easeParams: [4] });
+    this.hop({
+      prop: 'y',
+      from: -drop,
+      to: 0,
       duration: 230,
       ease: 'Quad.easeIn',
       onComplete: () => {
         if (!this.sprite.active) return;
-        this.sprite.setScale(this.spriteScale * 1.3, this.spriteScale * 0.66);
         this.kickDust();
-        this.scene.tweens.add({ targets: this.sprite, scaleX: this.spriteScale, scaleY: this.spriteScale, duration: 520, ease: 'Elastic.easeOut', easeParams: [1.1, 0.4] });
+        this.hop({ prop: 'y', from: 2, to: 0, duration: 90, ease: 'Stepped', easeParams: [2] });
       },
     });
   }
@@ -300,8 +303,9 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.shield.setVisible(false);
     this.sprite.stop();
     this.scene.tweens.killTweensOf(this.sprite);
-    this.rig.setPosition(0, 0).setScale(1).setAngle(0);
-    this.sprite.setPosition(0, 0).setScale(pixelScale * (this.baseTint === null ? 1 : 1.12));
+    this.stopHops();
+    this.rig.setPosition(0, 0);
+    this.sprite.setPosition(0, 0);
     if (this.role === 'tank') this.dieWreck(onDone);
     else this.dieKnockout(onDone);
   }
@@ -312,13 +316,16 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.sprite.setTintFill(0xffffff);
     this.scene.time.delayedCall(60, () => this.sprite.active && this.sprite.setTint(0xcfc8bb));
     const fall = this.reducedMotion ? 140 : 260;
-    this.scene.tweens.add({ targets: this, x: this.x + back * 6 * pixelScale, duration: fall, ease: 'Quad.easeOut' });
-    this.scene.tweens.add({ targets: this.sprite, y: -5 * pixelScale, duration: fall / 2, yoyo: true, ease: 'Quad.easeOut' });
+    this.hop({ prop: 'x', from: 0, to: back * 6, duration: fall });
+    this.hop({ prop: 'y', from: 0, to: -5, duration: fall / 2, yoyo: true });
+    // Cae de costado de un cuarto de vuelta por vez: a 90° el dibujo sigue en la grilla.
+    const turns = spin ? 5 : 1;
     this.scene.tweens.add({
       targets: this.sprite,
-      angle: back * 90 + (spin ? back * 360 : 0),
+      angle: back * 90 * turns,
       duration: fall,
-      ease: 'Quad.easeIn',
+      ease: 'Stepped',
+      easeParams: [turns],
       onComplete: () => this.dizzy(onDone),
     });
   }
@@ -338,7 +345,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
         const t = tween.getValue() ?? 0;
         stars.forEach((star) => {
           const a = t + (star.getData('phase') as number);
-          star.setPosition(head.x + Math.cos(a) * 5 * pixelScale, head.y + Math.sin(a) * 2 * pixelScale);
+          star.setPosition(head.x + Math.round(Math.cos(a) * 5) * pixelScale, head.y + Math.round(Math.sin(a) * 2) * pixelScale);
         });
       },
     });
@@ -362,7 +369,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.sprite.setTintFill(0xffffff);
     this.scene.time.delayedCall(80, () => this.sprite.active && this.sprite.setTint(0x4a4a55));
     if (!this.reducedMotion) {
-      this.scene.tweens.add({ targets: this.sprite, x: { from: -pixelScale * 2, to: pixelScale * 2 }, duration: 50, yoyo: true, repeat: 4 });
+      this.scene.tweens.add({ targets: this.sprite, x: { from: -pixelScale * 2, to: pixelScale * 2 }, duration: 50, yoyo: true, repeat: 4, ease: 'Stepped', easeParams: [2] });
       const smoke = this.scene.add.particles(0, -10 * pixelScale, 'softDot', {
         x: { min: -8 * pixelScale, max: 8 * pixelScale },
         speedY: { min: -60, max: -30 },
@@ -375,13 +382,16 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
       });
       this.add(smoke);
     }
+    // Se hunde de a píxel mientras se apaga de a pasos.
+    const delay = this.reducedMotion ? 300 : 1500;
+    this.hop({ prop: 'y', from: 0, to: 6, delay, duration: 600, ease: 'Quad.easeIn' });
     this.scene.tweens.add({
       targets: this.sprite,
-      scaleY: pixelScale * 0.55,
       alpha: 0,
-      delay: this.reducedMotion ? 300 : 1500,
+      delay,
       duration: 600,
-      ease: 'Quad.easeIn',
+      ease: 'Stepped',
+      easeParams: [4],
       onComplete: () => {
         onDone();
         this.destroy();
