@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canCarry, fairSpots, RelicField, relicDefs, relicKinds, relicRules, type RelicUnit, type RelicWorld } from '../src/match/relics';
 
-const homes = { player: { col: 5, row: 24 }, enemy: { col: 24, row: 5 } };
+const homes = { player: { col: 5, row: 24 }, enemy: { col: 24, row: 5 }, third: { col: 5, row: 5 }, fourth: { col: 24, row: 24 } };
 const world = (units: RelicUnit[]): RelicWorld => ({ units: () => units, home: (team) => homes[team] });
 const foot = (id: string, team: 'player' | 'enemy', col: number, row: number): RelicUnit => ({ id, team, role: 'melee', pos: { col, row } });
 
@@ -22,7 +22,7 @@ describe('recolectables', () => {
   });
 
   it('aparecen en lugares justos: a la misma distancia de las dos bases y lejos de ambas', () => {
-    const spots = fairSpots(29, 29, () => true, homes);
+    const spots = fairSpots(29, 29, () => true, [homes.player, homes.enemy]);
     expect(spots.length).toBeGreaterThan(10);
     for (const spot of spots) {
       const a = Math.hypot(spot.col - homes.player.col, spot.row - homes.player.row);
@@ -33,7 +33,7 @@ describe('recolectables', () => {
   });
 
   it('el primero aparece a su hora y nunca hay más de dos', () => {
-    const field = new RelicField(fairSpots(29, 29, () => true, homes), () => 0.3);
+    const field = new RelicField(fairSpots(29, 29, () => true, [homes.player, homes.enemy]), () => 0.3);
     const empty = world([]);
     expect(field.step(relicRules.firstAt - 1, empty)).toEqual([]);
     expect(field.step(1, empty).map((e) => e.type)).toEqual(['spawned']);

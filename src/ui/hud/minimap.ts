@@ -1,4 +1,8 @@
-import type { MinimapSnapshot } from '../../core/gameState';
+import type { MinimapSnapshot, Team } from '../../core/gameState';
+import { seatFaction } from '../../core/seats';
+import { getMode } from '../../core/teams';
+import { getFaction } from '../../factions';
+import { isFoeOfPlayer } from '../../world/teamTint';
 import { minimapToNormalized, normalizedToMinimap } from '../../world/isoMath';
 import { attachRipple, h, replayClass } from '../dom';
 import type { HudComponent, HudContext } from './context';
@@ -25,6 +29,18 @@ export function createMinimap(ctx: HudContext): HudComponent {
   let dirty = true;
   let snapshot: MinimapSnapshot = ctx.store.getState().minimap;
   const playerColor = ctx.faction.palette.primary;
+  /**
+   * Color de cada bando en el minimapa: el tuyo, celeste tu aliado; en el mano a mano el rival va
+   * azul como siempre y con varios rivales cada uno con el color de su facción para distinguirlos.
+   */
+  const colorOf = (team: Team | null, fallback: string): string => {
+    if (!team) return fallback;
+    if (team === 'player') return playerColor;
+    const state = ctx.store.getState();
+    if (!isFoeOfPlayer(team)) return '#7dc8ff';
+    if (getMode(state.mode).seats.length <= 2) return fallback;
+    return getFaction(seatFaction(state, team)).palette.primary;
+  };
 
   const resize = (): void => {
     const ratio = Math.min(2, window.devicePixelRatio || 1);
@@ -68,7 +84,7 @@ export function createMinimap(ctx: HudContext): HudComponent {
       const p = at(point.u, point.v);
       context.beginPath();
       context.arc(p.x, p.y, w * 0.035, 0, Math.PI * 2);
-      context.fillStyle = point.owner === 'player' ? playerColor : point.owner === 'enemy' ? '#2f5fd0' : '#f4f6fb';
+      context.fillStyle = point.owner ? colorOf(point.owner, '#2f5fd0') : '#f4f6fb';
       context.fill();
       context.lineWidth = w * 0.01;
       context.strokeStyle = '#0c1220';
@@ -79,7 +95,7 @@ export function createMinimap(ctx: HudContext): HudComponent {
       const p = at(unit.u, unit.v);
       context.beginPath();
       context.arc(p.x, p.y, w * 0.022, 0, Math.PI * 2);
-      context.fillStyle = unit.team === 'player' ? playerColor : '#4f7df0';
+      context.fillStyle = colorOf(unit.team, '#4f7df0');
       context.fill();
     }
 

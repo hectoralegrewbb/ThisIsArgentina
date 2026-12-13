@@ -10,6 +10,7 @@ import { gridToWorld } from '../world/isoMath';
 import { RelicView } from '../world/relicView';
 import type { WorldFx } from '../world/worldFx';
 import { canCarry, fairSpots, RelicField, relicDefs, relicRules, type Relic, type RelicEvent, type RelicKind } from './relics';
+import { Alliances, perTeam } from '../core/teams';
 
 export interface RelicRuntimeDeps {
   scene: Phaser.Scene;
@@ -23,6 +24,10 @@ export interface RelicRuntimeDeps {
   grant(team: Team, amount: number): void;
   /** Segundos de partida. */
   now(): number;
+  /** Bandos en juego (en 1 contra 1, jugador y rival). */
+  alliances: Alliances;
+  /** Nombre corto de un bando para los avisos ("Los Liberales"). */
+  names?(team: Team): string;
 }
 
 const carrySource = 'relic:carry';
@@ -38,19 +43,20 @@ export class RelicRuntime {
   private readonly field: RelicField;
   private readonly views = new Map<string, RelicView>();
   private readonly homes: Record<Team, GridPoint>;
-  private readonly boosts: Record<Team, { mult: number; until: number }> = { player: { mult: 1, until: 0 }, enemy: { mult: 1, until: 0 } };
+  private readonly boosts: Record<Team, { mult: number; until: number }> = perTeam(() => ({ mult: 1, until: 0 }));
   /** Recolectable → tropa rival que va a buscarlo. */
   private readonly hunters = new Map<string, string>();
   private sinceHunt = 0;
-  private delivered: Record<Team, number> = { player: 0, enemy: 0 };
+  private delivered: Record<Team, number> = perTeam(() => 0);
 
   constructor(private readonly deps: RelicRuntimeDeps) {
     const center = (team: Team): GridPoint => {
       const base = deps.layout.bases[team];
       return { col: base.col + base.w / 2, row: base.row + base.d / 2 };
     };
-    this.homes = { player: center('player'), enemy: center('enemy') };
-    const spots = fairSpots(deps.map.cols, deps.map.rows, (col, row) => isWalkable(deps.layout.nav, col, row), this.homes);
+    this.homes = perTeam(center);
+    const homes = deps.alliances.seats.map((team) => this.homes[team]);
+    const spots = fairSpots(deps.map.cols, deps.map.rows, (col, row) => isWalkable(deps.layout.nav, col, row), homes);
     this.field = new RelicField(spots);
   }
 
@@ -128,7 +134,8 @@ export class RelicRuntime {
         army.issue([event.carrierId], 'returnBase', null, null, event.team);
         fx.sparkle(at.x, at.y - 40, this.deps.teamColors[event.team], 0.9);
         if (event.team === 'player') actions.relicNews(`${def.icon} Tenés ${def.name}: vuelve a tu base, cuidalo en el camino`, 'mine');
-        else actions.relicNews(`${def.icon} El rival levantó ${def.name}: cortale el paso`, 'theirs');
+        else if (this.isFoe(event.team)) actions.relicNews(`${def.icon} ${this.who(event.team)} levantó ${def.name}: cortale el paso`, 'theirs');
+        else actions.relicNews(`${def.icon} Tu aliado levantó ${def.name}: cubrilo hasta su base`, 'mine');
         break;
       }
       case 'dropped': {
@@ -157,10 +164,20 @@ export class RelicRuntime {
     if (def.dmg) army.buffTeam(team, 'dmg', def.dmg.mult, def.dmg.seconds, `relic:${relic.kind}`);
     const home = gridToWorld(this.homes[team].col, this.homes[team].row);
     fx.burst(home.x, home.y - 30, [0xf6c445, 0xffffff, teamColors[team]], 18, 'softDot');
-    fx.floatingText(home.x, home.y - 110, `${def.icon} +${def.influence}`, team === 'player' ? '#ffe7a3' : '#ff9a8a');
+    fx.floatingText(home.x, home.y - 110, `${def.icon} +${def.influence}`, this.isFoe(team) ? '#ff9a8a' : '#ffe7a3');
     if (team === 'player') actions.relicNews(`${def.icon} ¡${def.name} en tu base! ${def.reward}`, 'mine');
-    else actions.relicNews(`${def.icon} El rival entregó ${def.name}`, 'theirs');
+    else if (this.isFoe(team)) actions.relicNews(`${def.icon} ${this.who(team)} entregó ${def.name}`, 'theirs');
+    else actions.relicNews(`${def.icon} Tu aliado entregó ${def.name}`, 'mine');
     if (relic.carrierId) army.clearBuff(relic.carrierId, carrySource);
+  }
+
+  private isFoe(team: Team): boolean {
+    return this.deps.alliances.hostile('player', team);
+  }
+
+  /** "El rival" en el mano a mano; con más bandos, el nombre de la facción. */
+  private who(team: Team): string {
+    return this.deps.alliances.rivals.length > 1 ? (this.deps.names?.(team) ?? 'Un rival') : 'El rival';
   }
 
   /** La IA manda a su tropa a pie más cercana a cada recolectable tirado (una por recolectable). */
@@ -172,12 +189,12 @@ export class RelicRuntime {
       const current = this.hunters.get(relic.id);
       const alive = current ? army.simUnit(current) : undefined;
       if (alive && alive.hp > 0 && !this.field.carriedBy(alive.id)) {
-        army.issue([alive.id], 'move', relic.pos, null, 'enemy');
+        army.issue([alive.id], 'move', relic.pos, null, alive.team);
         continue;
       }
       const candidates = army
         .simUnits()
-        .filter((unit) => unit.team === 'enemy' && !unit.isStatic && unit.hp > 0 && canCarry(unit.role) && !busy.has(unit.id) && !this.field.carriedBy(unit.id));
+        .filter((unit) => unit.team !== 'player' && !unit.isStatic && unit.hp > 0 && canCarry(unit.role) && !busy.has(unit.id) && !this.field.carriedBy(unit.id));
       let best: (typeof candidates)[number] | null = null;
       for (const unit of candidates) {
         const d = distance(unit.pos, relic.pos);
@@ -186,7 +203,7 @@ export class RelicRuntime {
       if (!best) continue;
       this.hunters.set(relic.id, best.id);
       busy.add(best.id);
-      army.issue([best.id], 'move', relic.pos, null, 'enemy');
+      army.issue([best.id], 'move', relic.pos, null, best.team);
     }
   }
 }

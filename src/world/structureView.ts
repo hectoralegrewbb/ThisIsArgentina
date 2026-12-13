@@ -6,6 +6,7 @@ import { HpTrail, hpTrailColor } from './hpTrail';
 import { gridToWorld } from './isoMath';
 import { pixelScale } from './textureFactory';
 import { anchoredSize, footprintDepth, isoArtPose } from './worldBuilder';
+import { ringTintOf, targetTint } from './teamTint';
 
 export interface StructureViewConfig {
   id: string;
@@ -29,7 +30,6 @@ type DamageLevel = 'ok' | 'hurt' | 'critical';
 type StatusIconKey = 'iconAlert' | 'iconWrench' | 'iconHammer' | null;
 
 const hpColors = { high: 0x5ad15a, mid: 0xf6c445, low: 0xe2453c, back: 0x1a1c2c };
-const ringTint: Record<Team, number> = { player: 0x7dff8a, enemy: 0xff5a5a };
 
 /**
  * Vista de un edificio con vida: se levanta de abajo hacia arriba mientras está en obra,
@@ -85,7 +85,7 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.top = pose.y - center.y - size.anchor.y * pixelScale;
     this.halfWidth = (size.width * pixelScale) / 2;
     this.fullHeight = -this.top;
-    this.ring = scene.add.image(0, 0, 'markerRing').setScale(pixelScale * (1 + f.w)).setTint(ringTint[config.team]).setAlpha(0);
+    this.ring = scene.add.image(0, 0, 'markerRing').setScale(pixelScale * (1 + f.w)).setTint(ringTintOf(config.team)).setAlpha(0);
     this.scaffold = scene.add.graphics();
     this.hpBar = scene.add.graphics();
     this.hpTrail = new HpTrail(scene, () => this.active && this.drawHp());
@@ -175,7 +175,7 @@ export class StructureView extends Phaser.GameObjects.Container implements World
   }
 
   markTargeted(): void {
-    this.ring.setTint(ringTint.enemy).setAlpha(1);
+    this.ring.setTint(targetTint).setAlpha(1);
     this.scene.tweens.add({ targets: this.ring, alpha: { from: 1, to: 0 }, duration: 160, yoyo: true, repeat: 2, onComplete: () => this.ring.setAlpha(0) });
   }
 

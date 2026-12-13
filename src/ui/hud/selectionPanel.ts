@@ -1,3 +1,5 @@
+import { isFoeOfPlayer } from '../../world/teamTint';
+import type { Team } from '../../core/teams';
 import type { SelectedUnit } from '../../core/gameState';
 import type { FactionDef } from '../../factions/types';
 import { roleLabels, type UnitDef } from '../../units/types';
@@ -83,7 +85,7 @@ export function createSelectionPanel(ctx: HudContext): HudComponent {
     body.replaceChildren(
       sheet.avatar,
       h('div', { class: 'unitPanel__info buildingSheet' }, [
-        h('p', { class: 'unitPanel__eyebrow', text: `${faction.name} · Edificio${unit.team === 'enemy' ? ' · Rival' : ''}` }),
+        h('p', { class: 'unitPanel__eyebrow', text: `${faction.name} · Edificio${sideTag(unit.team)}` }),
         h('h2', { class: 'unitPanel__title', text: def.name }),
         bar,
         h('div', { class: 'unitPanel__row' }, [status, hp]),
@@ -121,7 +123,7 @@ export function createSelectionPanel(ctx: HudContext): HudComponent {
     body.replaceChildren(
       avatar,
       h('div', { class: 'unitPanel__info' }, [
-        h('p', { class: 'unitPanel__eyebrow', text: `${faction.name} · ${roleLabels[def.role]}${unit.team === 'enemy' ? ' · Rival' : ''}` }),
+        h('p', { class: 'unitPanel__eyebrow', text: `${faction.name} · ${roleLabels[def.role]}${sideTag(unit.team)}` }),
         h('h2', { class: 'unitPanel__title', text: def.name }),
         bar,
         quick.el,
@@ -198,3 +200,6 @@ export function createSelectionPanel(ctx: HudContext): HudComponent {
   render(ctx.store.getState().selection);
   return { el, destroy: unsub };
 }
+
+/** Marca de bando en la ficha: nada si es tuyo. */
+const sideTag = (team: Team): string => (team === 'player' ? '' : isFoeOfPlayer(team) ? ' · Rival' : ' · Aliado');

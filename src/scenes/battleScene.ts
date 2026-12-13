@@ -9,7 +9,10 @@ import type { Store } from '../core/store';
 import { getBuilding, getFaction, type FactionDef } from '../factions';
 import { hexToNumber } from '../factions/types';
 import { buildLayout, type Footprint, type MapLayout } from '../maps/layout';
-import { getMap } from '../maps';
+import { getMap, getMatchMap } from '../maps';
+import { seatFaction } from '../core/seats';
+import { Alliances, getMode, modes, perTeam } from '../core/teams';
+import { isFoeOfPlayer, setTintAlliances } from '../world/teamTint';
 import type { GridPoint, MapDef } from '../maps/types';
 import { AttackWatch } from '../match/attackWatch';
 import { IdleWatch, sameIds } from '../match/idleWatch';
@@ -62,10 +65,10 @@ export interface BattleDebug {
   /** Recuadro de seguimiento: si se dibuja y qué mira. */
   follow(): { visible: boolean; x: number; y: number; width: number };
   /** Toca el Centro de Mando de un bando como lo haría el jugador. */
-  tapBase(team: 'player' | 'enemy'): boolean;
+  tapBase(team: Team): boolean;
   /** Pone un recolectable a los pies de una tropa del jugador. */
   relic(kind: RelicKind): boolean;
-  relics(): { onMap: number; carried: number; delivered: Record<'player' | 'enemy', number> };
+  relics(): { onMap: number; carried: number; delivered: Record<Team, number> };
 }
 
 const syncEveryMs = 150;
@@ -120,8 +123,11 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
 
   private get factions(): Record<Team, FactionDef> {
     const state = this.services.store.getState();
-    return { player: getFaction(state.factionId), enemy: getFaction(state.enemyFactionId) };
+    return perTeam((team) => getFaction(seatFaction(state, team)));
   }
+
+  /** Bandos de la partida: el modo elegido, o mano a mano en el modo historia. */
+  private alliances = new Alliances();
 
   private readonly hitStop = new HitStop();
   private attackWatch = new AttackWatch();
@@ -131,7 +137,12 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
 
   create(): void {
     const { store } = this.services;
-    const map = getMap(store.getState().mapId);
+    const state = store.getState();
+    const scripted = isScripted(state.chapterId);
+    const mode = scripted ? modes.duel : getMode(state.mode);
+    this.alliances = new Alliances(mode);
+    setTintAlliances(this.alliances);
+    const map = scripted ? getMap(state.mapId) : getMatchMap(state.mapId, mode.id);
     this.map = map;
     const factions = this.factions;
     this.points = [];
@@ -142,7 +153,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.cleanups = [];
     this.ghost = null;
     this.placingSpot = null;
-    this.teamColors = { player: hexToNumber(factions.player.palette.primary), enemy: hexToNumber(factions.enemy.palette.primary) };
+    this.teamColors = perTeam((team) => hexToNumber(factions[team].palette.primary));
     this.tweens.timeScale = 1;
     this.attackWatch = new AttackWatch();
     this.idleWatch = new IdleWatch();
@@ -151,7 +162,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     // El giro arranca derecho en cada partida (también al revancha): todo lo que sigue proyecta con él.
     this.viewTurn = null;
     this.fx = new WorldFx(this, this.reducedMotion);
-    this.layout = buildLayout(map, !isScripted(store.getState().chapterId));
+    this.layout = buildLayout(map, !scripted, this.alliances.seats);
     store.setState({ viewQuarter: 0 });
     const turnBase = new ViewTurn({
       scene: this,
@@ -178,6 +189,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.army = new Army(this, {
       nav: this.layout.nav,
       rally: this.layout.rally,
+      alliances: this.alliances,
       factions,
       teamColors: this.teamColors,
       fx: this.fx,
@@ -209,6 +221,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       events: this.services.events,
       factions,
       teamColors: this.teamColors,
+      alliances: this.alliances,
       fx: this.fx,
       focus: (team: Team) => this.armyFocus(team),
     };
@@ -274,9 +287,16 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private spawnStartingSquads(): void {
     const rally = this.layout.rally;
     startingSquad.forEach(([role, dc, dr]) => this.army.spawn('player', role, { col: rally.player.col + dc, row: rally.player.row + dr }));
-    startingSquad.forEach(([role, dc, dr]) => {
-      const spot = { col: rally.enemy.col + dr, row: rally.enemy.row + dc };
-      this.army.spawn('enemy', role, spot, { kind: 'guard', anchor: spot });
+    this.alliances.rivals.forEach((team) => {
+      // Mismo escuadrón que el tuyo, del lado de su rally que mira al centro del mapa.
+      const toward = { col: Math.sign(this.map.cols / 2 - rally[team].col) || 1, row: Math.sign(this.map.rows / 2 - rally[team].row) || 1 };
+      startingSquad.forEach(([role, dc, dr]) => {
+        // El primer rival mantiene el espejo de siempre (su rally está transpuesto al tuyo).
+        const spot = team === 'enemy'
+          ? { col: rally.enemy.col + dr, row: rally.enemy.row + dc }
+          : { col: rally[team].col + Math.abs(dr) * toward.col + dc * 0.5, row: rally[team].row + Math.abs(dc) * toward.row + dr * 0.5 };
+        this.army.spawn(team, role, spot, { kind: 'guard', anchor: spot });
+      });
     });
     this.services.store.setState({ population: startingSquad.length });
   }
@@ -362,11 +382,11 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     if (unit.isStructure) {
       // Con tropas, tocar uno rival lo ataca y uno propio dañado lo repara. Si no, se elige y su
       // ficha cuenta para qué sirve y qué se puede hacer con él.
-      if (this.hasCommandable() && unit.team === 'enemy') return this.issueAt('attack', unit.x, unit.y, unit);
+      if (this.hasCommandable() && isFoeOfPlayer(unit.team)) return this.issueAt('attack', unit.x, unit.y, unit);
       if (this.hasCommandable() && this.army.canRepair(unit.unitId)) return this.issueAt('repair', unit.x, unit.y, unit);
       return this.setSelected([unit.unitId], 'single');
     }
-    if (unit.team === 'enemy') return this.setSelected([unit.unitId], 'single');
+    if (unit.team !== 'player') return this.setSelected([unit.unitId], 'single');
     const own = this.selected.filter((id) => this.isOwnTroop(id));
     this.setSelected(clickSelection(own, unit.unitId, additive), 'single');
   }
@@ -387,7 +407,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   }
 
   command(worldX: number, worldY: number, unit: WorldEntity | undefined): void {
-    if (unit?.team === 'enemy') this.issueAt('attack', worldX, worldY, unit);
+    if (unit && isFoeOfPlayer(unit.team)) this.issueAt('attack', worldX, worldY, unit);
     else if (unit?.isStructure && this.army.canRepair(unit.unitId)) this.issueAt('repair', worldX, worldY, unit);
     else this.issueAt('move', worldX, worldY, undefined);
   }
@@ -400,7 +420,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       else this.services.actions.deny('Tocá un edificio tuyo que esté dañado');
       return;
     }
-    this.issueAt(kind, worldX, worldY, unit?.team === 'enemy' ? unit : undefined);
+    this.issueAt(kind, worldX, worldY, unit && isFoeOfPlayer(unit.team) ? unit : undefined);
   }
 
   cancelPending(): void {
@@ -642,7 +662,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private spawnPoints(): void {
     const factions = this.factions;
     this.map.strategicPoints.forEach((point) =>
-      this.points.push(new StrategicPoint(this, point.col, point.row, null, { player: factions.player.id, enemy: factions.enemy.id }, this.teamColors, this.reducedMotion())),
+      this.points.push(new StrategicPoint(this, point.col, point.row, null, perTeam((team) => factions[team].id), this.teamColors, this.reducedMotion())),
     );
   }
 

@@ -1,3 +1,4 @@
+import { isFoeOfPlayer } from '../../world/teamTint';
 import type { SelectedUnit } from '../../core/gameState';
 import type { FactionDef } from '../../factions/types';
 import { buildingInfo, effectOf, isCommandCenter, type BuildingAction } from '../../units/buildingInfo';
@@ -17,7 +18,7 @@ const actionLooks: Record<BuildingAction, { icon: PixelIcon; label: string }> = 
  * y qué se puede hacer con él (en tu base, producir y comprar mejoras con un toque).
  */
 export function buildingSheet(ctx: HudContext, def: UnitDef, faction: FactionDef, unit: SelectedUnit): { avatar: HTMLElement; info: HTMLElement[] } {
-  const info = buildingInfo(def, effectOf(faction, def.id), { team: unit.team, built: unit.built !== false, hpRatio: unit.hpRatio });
+  const info = buildingInfo(def, effectOf(faction, def.id), { team: unit.team, ally: unit.team !== 'player' && !isFoeOfPlayer(unit.team), built: unit.built !== false, hpRatio: unit.hpRatio });
   const avatar = h('div', { class: 'avatar avatar--portrait avatar--building', 'aria-hidden': 'true' }, [
     isCommandCenter(def.id) ? unitPortrait(faction.id, 'structure') : pixelIcon('build'),
   ]);

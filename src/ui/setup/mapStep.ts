@@ -1,6 +1,7 @@
 import { factions } from '../../factions';
 import { allMaps, getMap } from '../../maps';
 import { difficulties, difficultyOrder } from '../../match/rules';
+import { getMode, isCrowded, matchModes, modes } from '../../core/teams';
 import { h, replayClass } from '../dom';
 import { choice, cycleIn, type PickerStep, type StepContext } from './pickerKit';
 import { factionOrder } from './setupDraft';
@@ -28,6 +29,8 @@ export function createMapStep(ctx: StepContext): PickerStep {
     chip.style.setProperty('--tabColor', factions[id].palette.primary);
     return chip;
   });
+  const modeChips = matchModes.map((id) => choice('picker__chip picker__chip--mode', modes[id].label, () => ctx.update({ mode: id }), { 'data-mode': id }));
+  const modeHint = h('p', { class: 'picker__modeHint', 'aria-live': 'polite' });
   const difficultyChips = difficultyOrder.map((option) => choice('picker__chip', difficulties[option].label, () => ctx.update({ difficulty: option }), { 'data-difficulty': option }));
 
   const row = (id: string, label: string, chips: HTMLElement[]): HTMLElement =>
@@ -36,14 +39,17 @@ export function createMapStep(ctx: StepContext): PickerStep {
   const el = h('section', { class: 'picker__step picker__step--map', 'data-step': 'map' }, [
     h('div', { class: 'picker__maps', role: 'radiogroup', 'aria-label': 'Mapa' }, mapCards),
     blurb,
+    row('modeLabel', 'Modo', modeChips),
+    modeHint,
     row('rivalLabel', 'Rival', [randomChip, ...rivalChips]),
     row('difficultyLabel', 'Dificultad', difficultyChips),
   ]);
 
   let shownMap = '';
+  let shownMode = '';
   return {
     el,
-    title: 'Mapa y rival',
+    title: 'Mapa, modo y rival',
     render: () => {
       const draft = ctx.draft();
       const open = ctx.bonusOpen();
@@ -59,6 +65,15 @@ export function createMapStep(ctx: StepContext): PickerStep {
         chip.hidden = chip.dataset.rival === draft.factionId;
       });
       difficultyChips.forEach((chip) => chip.setAttribute('aria-checked', String(chip.dataset.difficulty === draft.difficulty)));
+      const mode = getMode(draft.mode);
+      modeChips.forEach((chip) => chip.setAttribute('aria-checked', String(chip.dataset.mode === mode.id)));
+      const rivalLabel = el.querySelector<HTMLElement>('#rivalLabel');
+      if (rivalLabel) rivalLabel.textContent = mode.id === 'duel' ? 'Rival' : 'Un rival';
+      if (shownMode !== mode.id) {
+        modeHint.textContent = isCrowded(mode.id) ? `${mode.hint}. Mapa más grande y más banderas.` : mode.hint;
+        if (shownMode) replayClass(modeHint, 'is-swapped');
+        shownMode = mode.id;
+      }
       if (shownMap === draft.mapId) return;
       blurb.textContent = getMap(draft.mapId).blurb;
       if (shownMap) replayClass(blurb, 'is-swapped');

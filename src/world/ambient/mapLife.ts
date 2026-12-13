@@ -41,7 +41,7 @@ export class MapLife {
     const nav: NavGrid = deps.layout.nav;
     this.props = new PropLife(scene, { props: deps.props, nav, fx: deps.fx, reducedMotion: deps.reducedMotion, onBreak: deps.onBreak });
     const nearBase = (cell: GridPoint): boolean =>
-      Object.values(deps.layout.bases).some((b) => cell.col >= b.col - 3 && cell.col < b.col + b.w + 3 && cell.row >= b.row - 3 && cell.row < b.row + b.d + 3);
+      deps.layout.seats.map((team) => deps.layout.bases[team]).some((b) => cell.col >= b.col - 3 && cell.col < b.col + b.w + 3 && cell.row >= b.row - 3 && cell.row < b.row + b.d + 3);
     this.crowd = new Crowd(scene, { nav, cols: deps.map.cols, rows: deps.map.rows, avoid: nearBase, count: deps.map.indoor ? 4 : 7 });
     this.traffic = new Traffic(scene, { nav, routes: trafficRoutes(deps.map, nav), obstacles: deps.troops });
   }

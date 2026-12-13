@@ -1,5 +1,6 @@
 import type { FactionId } from '../factions/types';
 import type { Difficulty } from '../match/rules';
+import type { MatchMode } from './teams';
 
 /** Preferencias del jugador persistidas en localStorage (con fallback si no hay storage). */
 export interface Preferences {
@@ -50,6 +51,7 @@ export interface LastSetup {
   difficulty: Difficulty;
   mapId: string;
   leaderId: string;
+  mode?: MatchMode;
 }
 
 const setupKey = 'tia.lastSetup';

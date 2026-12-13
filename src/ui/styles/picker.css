@@ -403,6 +403,20 @@
   text-align: center;
 }
 
+/* Modo de partida: una línea de qué pasa, bajo sus chips. */
+.picker__modeHint {
+  margin: -4px 0 0;
+  color: var(--textDim);
+  font-size: var(--textSm);
+  text-align: center;
+  min-height: 1.4em;
+}
+
+.picker__chip--mode[aria-checked='true'] {
+  box-shadow: 0 0 0 2px var(--sol, #f6c445) inset;
+}
+
+.picker__modeHint.is-swapped,
 .picker__mapBlurb.is-swapped,
 .picker__quote.is-swapped {
   animation: swapIn 280ms var(--easeOut);

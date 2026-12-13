@@ -1,26 +1,27 @@
 import { describe, expect, it } from 'vitest';
-import { stepCapture, stepObjective } from '../src/match/capture';
+import { stepCapture, stepObjective, type CaptureState } from '../src/match/capture';
+import { Alliances, modes } from '../src/core/teams';
 import { EnemyAi, type AiWorld } from '../src/match/enemyAi';
 import { ProductionQueue } from '../src/match/productionQueue';
 import { difficulties, incomePerSecond, matchRules } from '../src/match/rules';
 
 describe('captura de puntos', () => {
   it('un bando solo lo toma en captureSeconds', () => {
-    let state = { owner: null as 'player' | 'enemy' | null, progress: 0 };
+    let state: CaptureState = { owner: null, progress: 0 };
     let event = null as string | null;
     for (let t = 0; t < matchRules.captureSeconds + 0.1; t += 0.1) {
       const result = stepCapture(state, { player: 1, enemy: 0 }, 0.1);
       state = result.state;
       event = result.event ?? event;
     }
-    expect(state).toEqual({ owner: 'player', progress: 1 });
+    expect(state).toMatchObject({ owner: 'player', progress: 1 });
     expect(event).toBe('captured');
   });
 
   it('disputado no avanza y el rival primero lo neutraliza', () => {
     const owned = { owner: 'player' as const, progress: 1 };
     expect(stepCapture(owned, { player: 2, enemy: 1 }, 1).state).toEqual(owned);
-    let state: { owner: 'player' | 'enemy' | null; progress: number } = owned;
+    let state: CaptureState = owned;
     let events: string[] = [];
     for (let i = 0; i < 70; i += 1) {
       const result = stepCapture(state, { player: 0, enemy: 1 }, 0.1);
@@ -32,14 +33,32 @@ describe('captura de puntos', () => {
   });
 
   it('un punto propio a medio perder se recupera solo', () => {
-    const result = stepCapture({ owner: 'enemy', progress: -0.5 }, { player: 0, enemy: 0 }, 1);
-    expect(result.state.progress).toBeLessThan(-0.5);
+    const result = stepCapture({ owner: 'enemy', progress: 0.5 }, { player: 0, enemy: 0 }, 1);
+    expect(result.state.progress).toBeGreaterThan(0.5);
+  });
+
+  it('en 2 vs 2 los aliados empujan juntos y no se la sacan entre ellos', () => {
+    const twoVsTwo = new Alliances(modes.twoVsTwo);
+    const owned: CaptureState = { owner: 'player', progress: 1 };
+    expect(stepCapture(owned, { third: 2 }, 5, twoVsTwo).state).toEqual(owned);
+    const together = stepCapture({ owner: null, progress: 0 }, { player: 1, third: 1 }, 1, twoVsTwo).state.progress;
+    const alone = stepCapture({ owner: null, progress: 0 }, { player: 1 }, 1, twoVsTwo).state.progress;
+    expect(together).toBeGreaterThan(alone);
+  });
+
+  it('en todos contra todos dos rivales cerca la dejan disputada', () => {
+    const ffa = new Alliances(modes.freeForAll);
+    const half: CaptureState = { owner: null, claimant: 'third', progress: 0.4 };
+    expect(stepCapture(half, { third: 1, fourth: 1 }, 1, ffa).state).toEqual(half);
+    const pushed = stepCapture(half, { fourth: 1 }, 1, ffa).state;
+    expect(pushed).toMatchObject({ claimant: 'third' });
+    expect(pushed.progress).toBeLessThan(0.4);
   });
 });
 
 describe('Casa Rosada', () => {
   it('gana quien la sostiene 30 s sin disputa', () => {
-    let state = { holder: null as 'player' | 'enemy' | null, held: 0 };
+    let state = { holder: null as 'player' | 'enemy' | 'third' | 'fourth' | null, held: 0 };
     let won = false;
     for (let t = 0; t < matchRules.objectiveSeconds + 1; t += 0.5) {
       const result = stepObjective(state, { player: 1, enemy: 0 }, 0.5);
@@ -53,6 +72,12 @@ describe('Casa Rosada', () => {
     const held = { holder: 'player' as const, held: 12 };
     expect(stepObjective(held, { player: 1, enemy: 1 }, 1).state.held).toBe(12);
     expect(stepObjective(held, { player: 0, enemy: 0 }, 1)).toMatchObject({ state: { holder: null, held: 0 }, event: 'lost' });
+  });
+
+  it('en 2 vs 2 el aliado releva sin cortar el reloj', () => {
+    const twoVsTwo = new Alliances(modes.twoVsTwo);
+    const relay = stepObjective({ holder: 'player', held: 10 }, { third: 1 }, 1, twoVsTwo);
+    expect(relay).toMatchObject({ state: { holder: 'third', held: 11 }, event: null });
   });
 });
 
@@ -92,7 +117,7 @@ describe('IA rival', () => {
     points: [
       { pos: { col: 18, row: 12 }, owner: null },
       { pos: { col: 12, row: 4 }, owner: null },
-      { pos: { col: 6, row: 12 }, owner: 'player' },
+      { pos: { col: 6, row: 12 }, owner: 'foe' },
     ],
     home: { col: 17, row: 6.5 },
     foeHome: { col: 6.5, row: 17 },
@@ -161,7 +186,7 @@ describe('IA rival', () => {
 
   it('va a la Casa Rosada si el jugador la tiene', () => {
     const ai = new EnemyAi(difficulties.easy);
-    const commands = ai.think(world({ units: idle(2), objectiveHolder: 'player', points: [] }));
+    const commands = ai.think(world({ units: idle(2), objectiveHolder: 'foe', points: [] }));
     expect(commands.find((c) => c.type === 'order')).toMatchObject({ reason: 'objective' });
   });
 

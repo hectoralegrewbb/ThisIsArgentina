@@ -8,6 +8,7 @@ import { personFootY } from './pixel/personArt';
 import { personFrame, vehicleFrame } from './pixel/unitArt';
 import { pixelScale, textureKeys, unitAnimKey } from './textureFactory';
 import { bodyPose, MotionClock } from './unitMotion';
+import { ringTintOf, targetTint } from './teamTint';
 
 export interface UnitViewConfig {
   id: string;
@@ -28,7 +29,6 @@ export interface UnitViewConfig {
   hero?: string;
 }
 
-const ringTint: Record<Team, number> = { player: 0x7dff8a, enemy: 0xff5a5a };
 const hpColors = { high: 0x5ad15a, mid: 0xf6c445, low: 0xe2453c, back: 0x1a1c2c };
 
 /** Vista pixel de una unidad: sombra, anillo de selección, sprite animado, barra de vida y escudo. */
@@ -73,13 +73,13 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.halfWidth = (vehicle ? 16 : 6) * pixelScale;
     this.bodyHeight = (vehicle ? 20 : 19) * pixelScale;
 
-    this.ring = scene.add.image(0, 0, vehicle ? textureKeys.ringLarge : textureKeys.ringSmall).setScale(pixelScale).setTint(ringTint[config.team]).setVisible(false);
+    this.ring = scene.add.image(0, 0, vehicle ? textureKeys.ringLarge : textureKeys.ringSmall).setScale(pixelScale).setTint(ringTintOf(config.team)).setVisible(false);
     this.shadow = scene.add.image(0, 0, vehicle ? textureKeys.shadowLarge : textureKeys.shadowSmall).setScale(pixelScale);
     this.sprite = scene.add
       .sprite(0, 0, this.textureKey, 'idle0')
       .setOrigin((vehicle ? 20 : 12) / frame.width, (vehicle ? 24 : personFootY + 1) / frame.height)
       .setScale(pixelScale)
-      .setFlipX(config.team === 'enemy');
+      .setFlipX(config.team === 'enemy' || config.team === 'third');
     this.hpBar = scene.add.graphics().setVisible(false);
     this.hpTrail = new HpTrail(scene, () => this.active && this.drawHp());
     this.once(Phaser.GameObjects.Events.DESTROY, () => this.hpTrail.destroy());
@@ -239,7 +239,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
 
   /** Destello rojo cuando la unidad es blanco de una orden de ataque. */
   markTargeted(): void {
-    this.ring.setVisible(true).setTint(ringTint.enemy).setAlpha(1);
+    this.ring.setVisible(true).setTint(targetTint).setAlpha(1);
     this.scene.tweens.add({
       targets: this.ring,
       alpha: { from: 1, to: 0.2 },
@@ -247,7 +247,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
       yoyo: true,
       repeat: 2,
       onComplete: () => {
-        this.ring.setTint(ringTint[this.team]).setAlpha(1).setVisible(this.selected);
+        this.ring.setTint(ringTintOf(this.team)).setAlpha(1).setVisible(this.selected);
       },
     });
   }

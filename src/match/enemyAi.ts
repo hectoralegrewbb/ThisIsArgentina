@@ -1,4 +1,3 @@
-import type { Team } from '../core/gameState';
 import type { UpgradeId } from './shop';
 import type { GridPoint } from '../maps/types';
 import { distance, type CombatRole } from '../units/battleSim';
@@ -12,6 +11,9 @@ export interface AiUnit {
   /** Sin orden en curso ni pelea. */
   idle: boolean;
 }
+
+/** De quién es algo, mirado desde esta IA (así la misma IA sirve en 1 contra 1, 2 vs 2 y todos contra todos). */
+export type AiRelation = 'self' | 'ally' | 'foe';
 
 /** Lo que la IA "ve" en cada pensada. Todo en coordenadas de grilla. */
 export interface AiWorld {
@@ -31,11 +33,14 @@ export interface AiWorld {
   structures: number;
   units: AiUnit[];
   foes: GridPoint[];
-  points: Array<{ pos: GridPoint; owner: Team | null }>;
+  points: Array<{ pos: GridPoint; owner: AiRelation | null }>;
   home: GridPoint;
+  /** Base del rival al que hoy apunta (en todos contra todos va cambiando). */
   foeHome: GridPoint;
+  /** Bases de los aliados: si las atacan, manda ayuda. */
+  allyHomes?: GridPoint[];
   objective: GridPoint;
-  objectiveHolder: Team | null;
+  objectiveHolder: AiRelation | null;
   /** Una entrada por habilidad de la facción (N1, N2, N3). */
   abilities: Array<{ ready: boolean; use: 'combat' | 'anytime' }>;
   /** Niveles de mejora ya comprados en la tienda. */
@@ -62,6 +67,8 @@ const upgradePriority: UpgradeId[] = ['ataque', 'recaudacion', 'blindaje', 'recl
 const threatRadius = 7;
 const objectiveCooldown = 4;
 const defendCooldown = 3;
+/** Cuántos manda como máximo a defender la base de un aliado (el resto sigue con lo suyo). */
+const allyHelpShare = 0.6;
 
 /**
  * IA rival básica y pura (sin Phaser): junta Influencia, produce con la mezcla de su facción,
@@ -108,10 +115,10 @@ export class EnemyAi {
     const alive = new Set(world.units.map((unit) => unit.id));
     this.squads.forEach((ids, index) => {
       const left = ids.filter((id) => alive.has(id));
-      if (left.length && world.points[index]?.owner !== 'enemy') this.squads.set(index, left);
+      if (left.length && world.points[index]?.owner !== 'self') this.squads.set(index, left);
       else this.squads.delete(index);
     });
-    this.holders = world.objectiveHolder === 'player' ? [] : this.holders.filter((id) => alive.has(id));
+    this.holders = world.objectiveHolder === 'foe' ? [] : this.holders.filter((id) => alive.has(id));
 
     const budget = { influence: world.influence };
     const produce = this.pickProduction(world, budget.influence);
@@ -172,20 +179,37 @@ export class EnemyAi {
     return offers.find((offer) => influence >= offer.cost + upgradeReserve) ?? null;
   }
 
+  /** Primero la casa propia; si está tranquila, la del aliado que esté en problemas. */
   private defend(world: AiWorld): AiCommand | null {
+    if (world.time - this.lastDefense < defendCooldown) return null;
     const threats = world.foes.filter((foe) => distance(foe, world.home) <= threatRadius);
-    if (!threats.length || world.time - this.lastDefense < defendCooldown) return null;
-    this.lastDefense = world.time;
-    const near = world.units.filter((unit) => distance(unit.pos, world.home) <= threatRadius * 2.2).map((unit) => unit.id);
-    if (!near.length) return null;
-    return { type: 'order', ids: near, point: centroid(threats), reason: 'defend' };
+    if (threats.length) {
+      const near = world.units.filter((unit) => distance(unit.pos, world.home) <= threatRadius * 2.2).map((unit) => unit.id);
+      if (!near.length) return null;
+      this.lastDefense = world.time;
+      return { type: 'order', ids: near, point: centroid(threats), reason: 'defend' };
+    }
+    for (const allyHome of world.allyHomes ?? []) {
+      const pressing = world.foes.filter((foe) => distance(foe, allyHome) <= threatRadius);
+      if (pressing.length < 2) continue;
+      const busy = new Set(this.holders);
+      const helpers = world.units
+        .filter((unit) => !busy.has(unit.id))
+        .sort((a, b) => distance(a.pos, allyHome) - distance(b.pos, allyHome))
+        .slice(0, Math.max(2, Math.ceil(world.units.length * allyHelpShare)));
+      if (!helpers.length) return null;
+      this.lastDefense = world.time;
+      return { type: 'order', ids: helpers.map((unit) => unit.id), point: centroid(pressing), reason: 'defend' };
+    }
+    return null;
   }
 
   private rushObjective(world: AiWorld): AiCommand | null {
-    const wantsIt = world.objectiveHolder === 'player' || (world.time >= this.profile.objectiveAfter && world.objectiveHolder !== 'enemy');
+    const ours = world.objectiveHolder === 'self' || world.objectiveHolder === 'ally';
+    const wantsIt = world.objectiveHolder === 'foe' || (world.time >= this.profile.objectiveAfter && !ours);
     if (!wantsIt || world.time - this.lastObjectiveRush < objectiveCooldown) return null;
-    const idle = world.units.filter((unit) => unit.idle || world.objectiveHolder === 'player');
-    if (world.objectiveHolder !== 'player' && idle.length < this.waveSize) return null;
+    const idle = world.units.filter((unit) => unit.idle || world.objectiveHolder === 'foe');
+    if (world.objectiveHolder !== 'foe' && idle.length < this.waveSize) return null;
     this.lastObjectiveRush = world.time;
     this.holders = [...new Set([...this.holders, ...idle.map((unit) => unit.id)])];
     return idle.length ? { type: 'order', ids: idle.map((unit) => unit.id), point: world.objective, reason: 'objective' } : null;
@@ -200,7 +224,7 @@ export class EnemyAi {
     const free = world.units.filter((unit) => unit.idle && !busy.has(unit.id));
     const targets = world.points
       .map((point, index) => ({ ...point, index }))
-      .filter((point) => point.owner !== 'enemy' && !this.squads.has(point.index))
+      .filter((point) => point.owner !== 'self' && point.owner !== 'ally' && !this.squads.has(point.index))
       .sort((a, b) => distance(a.pos, world.home) - distance(b.pos, world.home));
     const commands: AiCommand[] = [];
     for (const target of targets) {
@@ -230,9 +254,9 @@ export class EnemyAi {
     return [{ type: 'order', ids: ready.map((unit) => unit.id), point: this.waveTarget(world), reason: 'wave' }];
   }
 
-  /** Primero los puntos del jugador más cercanos; si no tiene, su base. */
+  /** Primero los puntos rivales más cercanos; si no tienen, la base del rival que apunta. */
   private waveTarget(world: AiWorld): GridPoint {
-    const owned = world.points.filter((point) => point.owner === 'player').sort((a, b) => distance(a.pos, world.home) - distance(b.pos, world.home));
+    const owned = world.points.filter((point) => point.owner === 'foe').sort((a, b) => distance(a.pos, world.home) - distance(b.pos, world.home));
     if (owned.length && this.waveNumber % 3 !== 0) return owned[0].pos;
     return world.foeHome;
   }

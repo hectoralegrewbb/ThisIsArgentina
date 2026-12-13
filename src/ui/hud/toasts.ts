@@ -1,3 +1,4 @@
+import { isFoeOfPlayer } from '../../world/teamTint';
 import { troopDef, troopKinds, unlockLevel } from '../../units/troops';
 import { h } from '../dom';
 import type { HudComponent, HudContext } from './context';
@@ -41,7 +42,8 @@ export function createToasts(ctx: HudContext): HudComponent {
     ctx.events.on('alert', ({ text, tone }) => show(`toast--alert toast--${tone}`, [text], 2400)),
     ctx.events.on('pointChanged', ({ name, team, previous }) => {
       if (team === 'player') show('toast--alert toast--good', [`Tomaste ${name}`], 2000);
-      else if (team === 'enemy') show('toast--alert toast--bad', [`El rival tomó ${name}`], 2200);
+      else if (team && !isFoeOfPlayer(team)) show('toast--alert toast--good', [`Tu aliado tomó ${name}`], 2000);
+      else if (team) show('toast--alert toast--bad', [`El rival tomó ${name}`], 2200);
       else if (previous === 'player') show('toast--alert toast--bad', [`Perdiste ${name}`], 2000);
     }),
   ];

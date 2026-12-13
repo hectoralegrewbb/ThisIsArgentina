@@ -1,6 +1,8 @@
 import { getMap, objectiveTitle } from '../../maps';
 import type { GameState, Team } from '../../core/gameState';
 import { matchRules } from '../../match/rules';
+import { Alliances, getMode } from '../../core/teams';
+import { isFoeOfPlayer } from '../../world/teamTint';
 import { h, replayClass } from '../dom';
 import type { HudComponent, HudContext } from './context';
 
@@ -46,27 +48,29 @@ export function createMatchBar(ctx: HudContext): HudComponent {
     const { bases, objective: hold, elapsed } = state.match;
     if (state.mission) {
       ([['player', player], ['enemy', enemy]] as const).forEach(([team, bar]) => {
-        const ratio = Math.max(0, Math.min(1, bases[team]));
+        const ratio = Math.max(0, Math.min(1, bases[team] ?? 0));
         bar.fill.style.transform = `scaleX(${ratio})`;
         bar.el.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
         bar.el.classList.toggle('is-danger', team === 'player' && ratio < 0.35);
       });
       return renderMission(state, state.mission);
     }
+    const foes = new Alliances(getMode(state.mode)).foesOf('player');
     playerLabel.textContent = 'Vos';
-    enemyLabel.textContent = 'Rival';
+    enemyLabel.textContent = foes.length > 1 ? 'Rivales' : 'Rival';
     ([['player', player], ['enemy', enemy]] as const).forEach(([team, bar]) => {
-      const ratio = Math.max(0, Math.min(1, bases[team]));
+      const ratio = team === 'player' ? clamp01(bases.player ?? 0) : foesStanding(bases, foes);
       bar.fill.style.transform = `scaleX(${ratio})`;
       bar.el.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
       bar.el.classList.toggle('is-danger', ratio < 0.35);
     });
-    objective.dataset.holder = hold.holder ?? 'none';
+    // La barra del objetivo solo distingue tu lado (vos o tu aliado) del de enfrente.
+    objective.dataset.holder = hold.holder ? (isFoeOfPlayer(hold.holder) ? 'enemy' : 'player') : 'none';
     objective.style.setProperty('--hold', hold.ratio.toFixed(3));
     const left = Math.ceil(matchRules.objectiveSeconds * (1 - hold.ratio));
     clock.textContent = hold.holder ? `${left} s` : formatClock(elapsed);
     const name = objectiveTitle(getMap(state.mapId));
-    objective.setAttribute('aria-label', hold.holder ? `${name}: ${hold.holder === 'player' ? 'tuyo' : 'del rival'}, faltan ${left} segundos` : `${name}: libre`);
+    objective.setAttribute('aria-label', hold.holder ? `${name}: ${isFoeOfPlayer(hold.holder) ? 'del rival' : hold.holder === 'player' ? 'tuyo' : 'de tu aliado'}, faltan ${left} segundos` : `${name}: libre`);
     if (hold.holder !== lastHolder) {
       lastHolder = hold.holder;
       if (hold.holder) replayClass(objective, 'is-taken');
@@ -75,14 +79,22 @@ export function createMatchBar(ctx: HudContext): HudComponent {
   const unsubs = [
     ctx.store.subscribe(render),
     ctx.store.select(
-      (s) => s.match.bases.player,
+      (s) => s.match.bases.player ?? 0,
       (value, prev) => value < prev && replayClass(player.el, 'is-hit'),
     ),
     ctx.store.select(
-      (s) => s.match.bases.enemy,
+      (s) => foesStanding(s.match.bases, new Alliances(getMode(s.mode)).foesOf('player')),
       (value, prev) => value < prev && replayClass(enemy.el, 'is-hit'),
     ),
   ];
   render(ctx.store.getState());
   return { el, destroy: () => unsubs.forEach((unsub) => unsub()) };
+}
+
+const clamp01 = (value: number): number => Math.max(0, Math.min(1, value));
+
+/** Lo que queda en pie de los rivales: promedio de sus Centros de Mando (uno solo en el 1 contra 1). */
+function foesStanding(bases: Partial<Record<Team, number>>, foes: Team[]): number {
+  if (!foes.length) return 0;
+  return clamp01(foes.reduce((sum, team) => sum + (bases[team] ?? 0), 0) / foes.length);
 }

@@ -3,6 +3,7 @@ import type { LastSetup } from '../../core/preferences';
 import { factions, getLeader, type FactionId } from '../../factions';
 import { allMaps, getMap } from '../../maps';
 import { difficulties, type Difficulty } from '../../match/rules';
+import { getMode } from '../../core/teams';
 
 /** Inicio por pasos: portada, después una decisión por pantalla; ajustes y acerca de cuelgan de la portada. */
 export type SetupStep = 'home' | 'faction' | 'leader' | 'map' | 'settings' | 'about';
@@ -22,6 +23,7 @@ export function normalizeDraft(draft: SetupDraft, bonusOpen: boolean): SetupDraf
     difficulty: draft.difficulty,
     mapId: map.bonus && !bonusOpen ? allMaps[0].id : map.id,
     leaderId: getLeader(draft.factionId, draft.leaderId).id,
+    mode: getMode(draft.mode).id,
   };
 }
 
@@ -30,7 +32,7 @@ export function draftFrom(last: Partial<LastSetup>, bonusOpen: boolean): SetupDr
   const difficulty: Difficulty = last.difficulty && difficulties[last.difficulty] ? last.difficulty : 'normal';
   const factionId = isFaction(last.factionId) ? last.factionId : 'peronismo';
   return normalizeDraft(
-    { factionId, rival: isFaction(last.enemyFactionId) ? last.enemyFactionId : null, difficulty, mapId: last.mapId ?? allMaps[0].id, leaderId: last.leaderId ?? '' },
+    { factionId, rival: isFaction(last.enemyFactionId) ? last.enemyFactionId : null, difficulty, mapId: last.mapId ?? allMaps[0].id, leaderId: last.leaderId ?? '', mode: last.mode },
     bonusOpen,
   );
 }
@@ -53,5 +55,7 @@ export function stepBefore(step: SetupStep): SetupStep {
 export function draftSummary(draft: SetupDraft): string {
   const faction = factions[draft.factionId];
   const rival = draft.rival ? ` vs ${factions[draft.rival].name}` : '';
-  return `${faction.name}${rival} · ${getLeader(draft.factionId, draft.leaderId).name} · ${getMap(draft.mapId).name} · ${difficulties[draft.difficulty].label}`;
+  const mode = getMode(draft.mode);
+  const modeLabel = mode.id === 'duel' ? '' : `${mode.label} · `;
+  return `${modeLabel}${faction.name}${rival} · ${getLeader(draft.factionId, draft.leaderId).name} · ${getMap(draft.mapId).name} · ${difficulties[draft.difficulty].label}`;
 }

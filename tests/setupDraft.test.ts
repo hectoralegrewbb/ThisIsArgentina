@@ -15,7 +15,9 @@ describe('setupDraft', () => {
     const leader = factions.zurdos.leaders[1].id;
     const last = { factionId: 'zurdos' as const, enemyFactionId: 'zurdos' as const, difficulty: 'easy' as const, mapId: 'cordoba', leaderId: leader };
     expect(hasLastSetup(last)).toBe(true);
-    expect(draftFrom(last, false)).toEqual({ factionId: 'zurdos', rival: null, difficulty: 'easy', mapId: 'cordoba', leaderId: leader });
+    expect(draftFrom(last, false)).toEqual({ factionId: 'zurdos', rival: null, difficulty: 'easy', mapId: 'cordoba', leaderId: leader, mode: 'duel' });
+    expect(draftFrom({ ...last, mode: 'twoVsTwo' }, false).mode).toBe('twoVsTwo');
+    expect(draftFrom({ ...last, mode: 'raro' as never }, false).mode).toBe('duel');
   });
 
   it('el mapa bonus cerrado vuelve al primero y el líder sigue a la facción', () => {

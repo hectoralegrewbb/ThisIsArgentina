@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { SelectedUnit, Team } from '../core/gameState';
+import { perTeam, type Alliances } from '../core/teams';
 import type { NavGrid } from '../core/pathfinding';
 import type { ScreenRect } from '../core/selection';
 import { rectContains } from '../core/selection';
@@ -25,6 +26,8 @@ import type { WorldFx } from './worldFx';
 export interface ArmyConfig {
   nav: NavGrid;
   rally: Record<Team, GridPoint>;
+  /** Bandos de la partida (1 contra 1 si falta). */
+  alliances?: Alliances;
   factions: Record<Team, FactionDef>;
   teamColors: Record<Team, number>;
   fx: WorldFx;
@@ -77,7 +80,7 @@ export class Army {
   private readonly structures = new Map<string, StructureView>();
   private readonly temporary = new Set<string>();
   /** Definiciones mejoradas por nivel (N2 unidad básica, N3 tanque). */
-  private readonly defs: Record<Team, Partial<Record<TroopKind, UnitDef>>> = { player: {}, enemy: {} };
+  private readonly defs: Record<Team, Partial<Record<TroopKind, UnitDef>>> = perTeam(() => ({}));
   private counter = 0;
   /** Último aviso de "reparado" por edificio (varias unidades terminan juntas). */
   private readonly repairedAt = new Map<string, number>();
@@ -90,7 +93,7 @@ export class Army {
     private readonly scene: Phaser.Scene,
     private readonly config: ArmyConfig,
   ) {
-    this.sim = new BattleSim(config.nav, config.rally);
+    this.sim = new BattleSim(config.nav, config.rally, config.alliances);
     this.weapons = new WeaponFx(scene, config.fx, config.reducedMotion);
   }
 
@@ -542,7 +545,7 @@ export class Army {
         break;
       }
       case 'death': {
-        const killerTeam: Team = event.team === 'player' ? 'enemy' : 'player';
+        const killerTeam: Team | null = event.killer;
         const structure = this.structures.get(event.unitId);
         if (structure) {
           this.structures.delete(event.unitId);
