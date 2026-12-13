@@ -2,20 +2,23 @@ import { isFoeOfPlayer } from '../../world/teamTint';
 import { troopDef, troopKinds, unlockLevel } from '../../units/troops';
 import { h } from '../dom';
 import type { HudComponent, HudContext } from './context';
-import { placeToasts } from './toastPlacement';
-
-const replaceEveryMs = 200;
+import { placeToasts, toastBlockers } from './toastPlacement';
 
 /** Avisos: banner de nivel, habilidad lanzada, alertas de la partida y aviso corto cuando algo no se puede. */
 export function createToasts(ctx: HudContext): HudComponent {
   const el = h('div', { class: 'hud__toasts toasts', 'aria-live': 'assertive' });
 
-  // El HUD de arriba puede crecer o aparecer después del aviso (objetivo, barra de partida):
-  // mientras haya avisos se vuelve a medir cada tanto para que nunca queden encima.
-  let replaceTimer = 0;
+  // El HUD de arriba puede aparecer o crecer después del aviso (barra de partida, objetivo):
+  // si algo de arriba cambia de tamaño mientras hay avisos, la columna se vuelve a ubicar.
+  const watched = new WeakSet<Element>();
+  const resizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => el.children.length > 0 && placeToasts(el));
   const keepPlaced = (): void => {
     placeToasts(el);
-    replaceTimer = el.children.length > 0 ? window.setTimeout(keepPlaced, replaceEveryMs) : 0;
+    document.querySelectorAll(toastBlockers).forEach((blocker) => {
+      if (watched.has(blocker)) return;
+      watched.add(blocker);
+      resizes?.observe(blocker);
+    });
   };
 
   const show = (className: string, children: Array<Node | string>, lifeMs: number): void => {
@@ -24,7 +27,6 @@ export function createToasts(ctx: HudContext): HudComponent {
     const toast = h('div', { class: `toast ${className}` }, children);
     el.append(toast);
     while (el.children.length > 3) el.firstElementChild?.remove();
-    window.clearTimeout(replaceTimer);
     keepPlaced();
     window.setTimeout(() => {
       toast.classList.add('is-leaving');
@@ -64,7 +66,7 @@ export function createToasts(ctx: HudContext): HudComponent {
   return {
     el,
     destroy: () => {
-      window.clearTimeout(replaceTimer);
+      resizes?.disconnect();
       unsubs.forEach((unsub) => unsub());
     },
   };
