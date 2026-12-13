@@ -201,3 +201,9 @@ body[data-bp='xl'] .hud__dock {
 .pauseMenu__backdrop {
   backdrop-filter: grayscale(0.6);
 }
+
+/* En pantallas anchas el minimapa iba sin marco: lleva el mismo borde de bronce que el resto. */
+body[data-bp='lg'] .minimap,
+body[data-bp='xl'] .minimap {
+  box-shadow: var(--pixelFrame), var(--bronzeRim);
+}
