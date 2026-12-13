@@ -122,6 +122,46 @@ describe('MissionRunner', () => {
     expect(types(runner.step(1, world))).toContain('won');
   });
 
+  it('defeat no se traba si los rivales cayeron en un paso anterior', () => {
+    const runner = new MissionRunner(script([step({ kind: 'reach', at: { u: 0.5, v: 0.5 } }), step({ kind: 'defeat', count: 6 })]));
+    runner.start();
+    let enemyAlive = 2;
+    const world = fakeWorld({ enemyAlive: 0, presence: () => ({ player: 1, enemy: 0 }) });
+    // En el paso de llegar cayeron casi todos: quedan 2.
+    expect(types(runner.step(1, { ...world, enemyAlive }))).toEqual(['stepDone', 'stepStarted']);
+    expect(runner.step(1, { ...world, enemyAlive })).toEqual([]);
+    expect(runner.snapshot({ ...world, enemyAlive })?.counter).toBe('2');
+    runner.addKill();
+    enemyAlive = 1;
+    expect(runner.step(1, { ...world, enemyAlive })).toEqual([]);
+    runner.addKill();
+    enemyAlive = 0;
+    expect(types(runner.step(1, { ...world, enemyAlive }))).toContain('won');
+  });
+
+  it('defeat espera las oleadas que faltan antes de achicar la cuenta', () => {
+    const waves = [{ after: 10, event: { alert: 'Vienen' } }];
+    const runner = new MissionRunner(script([step({ kind: 'defeat', count: 3 }, { waves })]));
+    runner.start();
+    const world = fakeWorld({ enemyAlive: 0 });
+    expect(runner.step(1, world)).toEqual([]);
+    expect(types(runner.step(10, world))).toEqual(['wave']);
+    expect(types(runner.step(1, world))).toContain('won');
+  });
+
+  it('cheer no pide más amontonamientos de los que quedan', () => {
+    const runner = new MissionRunner(script([step({ kind: 'cheer', count: 3 })]));
+    runner.start();
+    let cheered = 0;
+    let crowdsClosed = 1;
+    const world = (): MissionWorld => fakeWorld({ cheered, crowdsClosed });
+    expect(runner.step(1, world())).toEqual([]);
+    expect(runner.snapshot(world())?.counter).toBe('1');
+    cheered = 1;
+    crowdsClosed = 0;
+    expect(types(runner.step(1, world()))).toContain('won');
+  });
+
   it('escort: gana con la parte pedida y pierde si ya no alcanza', () => {
     const objective: MissionObjective = { kind: 'escort', tag: 'caceroleros', at: { point: 'Obelisco' }, share: 0.5 };
     let alive = 6;

@@ -30,6 +30,10 @@ export interface MissionWorld {
   spotted?: number;
   /** Amontonamientos que ya abrieron paso en la misión (festejo). */
   cheered?: number;
+  /** Tropas rivales vivas (sin edificios ni temporales). */
+  enemyAlive?: number;
+  /** Amontonamientos que todavía no abrieron paso. */
+  crowdsClosed?: number;
 }
 
 export type LossReason = 'wiped' | 'escort' | 'time' | 'prices' | 'alarm';
@@ -84,11 +88,17 @@ const defaultOfficeSeconds = 4;
  * Avanza un guion de misión paso a paso. Es puro: no conoce Phaser ni la simulación,
  * así se testea con un mundo de mentira. Cada llamada devuelve lo que pasó.
  */
+/** Avance de `done` sobre `target`; sin nada que hacer, el paso está cumplido. */
+function fraction(done: number, target: number): number {
+  return target <= 0 ? 1 : Math.min(1, done / target);
+}
+
 export class MissionRunner {
   private index = -1;
   private stepTime = 0;
   private held = 0;
   private kills = 0;
+  private wavesSettled = false;
   private elapsed = 0;
   private done = false;
   private wavesFired = 0;
@@ -168,6 +178,8 @@ export class MissionRunner {
       this.done = true;
       return [{ type: 'lost', reason: lost }];
     }
+    // Las oleadas que salen en este cuadro todavía no pusieron a su gente en el mapa.
+    this.wavesSettled = !this.wavesPending(step);
     const waves = [...this.dueWaves(step), ...this.trackCollect(step, world)];
     const priced = this.stepPrices(dt, world);
     if (priced === 'over') {
@@ -219,6 +231,7 @@ export class MissionRunner {
     this.held = 0;
     this.kills = 0;
     this.wavesFired = 0;
+    this.wavesSettled = false;
     this.visited = new Set();
     this.cheerBase = null;
     return [{ type: 'stepStarted', index }];
@@ -306,6 +319,25 @@ export class MissionRunner {
     else if (presence.every((p) => p.player === 0)) this.held = Math.max(0, this.held - dt * holdDecay);
   }
 
+  /**
+   * "Derrotá N": si ya no quedan tantos rivales (cayeron en un paso anterior o los bajó otra cosa)
+   * y no viene ninguna oleada más, alcanza con los que hay. Así el paso nunca se traba.
+   */
+  private defeatTarget(count: number, world: MissionWorld): number {
+    if (!this.wavesSettled || world.enemyAlive === undefined) return count;
+    return Math.min(count, this.kills + world.enemyAlive);
+  }
+
+  /** Igual para el festejo: no se piden más amontonamientos de los que quedan por abrir. */
+  private cheerTarget(count: number, world: MissionWorld): number {
+    if (!this.wavesSettled || world.crowdsClosed === undefined) return count;
+    return Math.min(count, this.cheeredInStep(world) + world.crowdsClosed);
+  }
+
+  private wavesPending(step: MissionStep): boolean {
+    return this.wavesFired < (step.waves?.length ?? 0);
+  }
+
   /** Amontonamientos abiertos desde que empezó el paso. */
   private cheeredInStep(world: MissionWorld): number {
     const now = world.cheered ?? 0;
@@ -342,7 +374,7 @@ export class MissionRunner {
       case 'survive':
         return Math.max(0, Math.ceil(objective.seconds - this.stepTime));
       case 'defeat':
-        return Math.max(0, objective.count - this.kills);
+        return Math.max(0, this.defeatTarget(objective.count, world) - this.kills);
       case 'destroy':
         return world.tagAlive(objective.tag);
       case 'collect':
@@ -350,7 +382,7 @@ export class MissionRunner {
       case 'offices':
         return Math.max(0, objective.count - (this.offices?.claimed ?? 0));
       case 'cheer':
-        return Math.max(0, objective.count - this.cheeredInStep(world));
+        return Math.max(0, this.cheerTarget(objective.count, world) - this.cheeredInStep(world));
       default:
         return null;
     }
@@ -371,13 +403,13 @@ export class MissionRunner {
       case 'survive':
         return Math.min(1, this.stepTime / objective.seconds);
       case 'defeat':
-        return Math.min(1, this.kills / objective.count);
+        return fraction(this.kills, this.defeatTarget(objective.count, world));
       case 'collect':
         return this.visited.size / objective.at.length;
       case 'offices':
         return Math.min(1, (this.offices?.claimed ?? 0) / objective.count);
       case 'cheer':
-        return Math.min(1, this.cheeredInStep(world) / objective.count);
+        return fraction(this.cheeredInStep(world), this.cheerTarget(objective.count, world));
       case 'destroy': {
         const spawned = world.tagSpawned(objective.tag);
         return spawned === 0 ? 0 : 1 - world.tagAlive(objective.tag) / spawned;

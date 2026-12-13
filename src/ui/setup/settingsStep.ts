@@ -25,6 +25,17 @@ export function createSettingsStep(store: Store<GameState>, actions: GameActions
   vibration.classList.add('settings__toggle--vibration');
   motion.classList.add('settings__toggle--motion');
 
+  const sync = (): void => {
+    const { haptics, reducedMotion } = store.getState().preferences;
+    sfx.sync();
+    music.sync();
+    vibration.setAttribute('aria-pressed', String(haptics));
+    motion.setAttribute('aria-pressed', String(reducedMotion));
+  };
+  // El interruptor cambia en el acto, sin esperar a reabrir el paso.
+  vibration.addEventListener('click', sync);
+  motion.addEventListener('click', sync);
+
   const el = h('section', { class: 'picker__step picker__step--settings', 'data-step': 'settings' }, [
     h('div', { class: 'settings__group' }, [h('h3', { class: 'settings__label', text: 'Sonido' }), sfx.el, music.el]),
     h('div', { class: 'settings__group' }, [h('h3', { class: 'settings__label', text: 'Sensaciones' }), vibration, motion]),
@@ -33,12 +44,6 @@ export function createSettingsStep(store: Store<GameState>, actions: GameActions
   return {
     el,
     title: 'Ajustes',
-    render: () => {
-      const { haptics, reducedMotion } = store.getState().preferences;
-      sfx.sync();
-      music.sync();
-      vibration.setAttribute('aria-pressed', String(haptics));
-      motion.setAttribute('aria-pressed', String(reducedMotion));
-    },
+    render: sync,
   };
 }

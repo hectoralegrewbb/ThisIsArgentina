@@ -38,7 +38,7 @@ export const motosierra: ChapterDef[] = [
     id: 'mot1',
     number: 1,
     title: 'Ministerios',
-    teaser: 'Cierran ministerios de a uno. Si llegás antes, el recorte vuelve.',
+    teaser: 'Prometieron que el ajuste lo pagaba la casta. Adiviná quién está en la fila del recorte.',
     factionId: 'k',
     mapId: 'nueveDeJulio',
     mission: {
@@ -47,15 +47,15 @@ export const motosierra: ChapterDef[] = [
       goal: 'Sumá a Doña Chela, recuperá ministerios antes de que te recorten todo y bancá el Obelisco.',
       cast: 'Tu columna: Rulo y los jubilados de los miércoles. Enfrente: los recortadores de El Ajustador.',
       briefing: [
-        { ...rulo, text: 'Diciembre de 2023. Me jubilé y me dieron un bono para una pizza. Chica. Sin muzzarella.' },
-        { ...ajustador, text: '¡No hay plata! Vamos a recortar el boleto, el presupuesto y la salita. En ese orden, que soy prolijo.' },
+        { ...rulo, text: 'Diciembre de 2023. Me jubilé y me dieron un bono para una pizza. Chica. Sin muzzarella. Resulta que la casta era yo.' },
+        { ...ajustador, text: '¡No hay plata! Para ustedes. Vamos a recortar el boleto, el presupuesto y la salita. A los de arriba les bajo los impuestos, que sufren mucho.' },
         { ...rulo, text: 'Cada tanto nos corta algo: mirá las fichas del objetivo. Si tomamos un ministerio celeste, lo recuperamos.' },
       ],
       victory: [
-        { ...donaChela, text: 'El Obelisco es nuestro. La cacerola ya no suena igual, pero suena.' },
-        { ...ajustador, text: 'Esto es un recorte temporal de mi recorte. Ya vuelvo con algo más grande.' },
+        { ...donaChela, text: 'El Obelisco es nuestro. La cacerola ya no suena igual, pero suena. Con la heladera vacía siempre suena mejor.' },
+        { ...ajustador, text: 'Esto es un recorte temporal de mi recorte. Ya vuelvo con algo más grande. El mercado me quiere; ustedes no son el mercado.' },
       ],
-      defeat: [{ ...rulo, text: 'Nos recortaron hasta las ganas. Esta vez, a los ministerios primero: cada uno devuelve algo.' }],
+      defeat: [{ ...rulo, text: 'Nos recortaron hasta las ganas. Esta vez, a los ministerios primero: lo que es público se defiende ocupándolo.' }],
       script: {
         level: 1,
         timeLimit: 780,
@@ -77,8 +77,8 @@ export const motosierra: ChapterDef[] = [
             unit: chelaUnit,
             tag: 'chela',
             say: [
-              { ...donaChela, text: '¿Qué hacés, Rulo? ¿Vos también estás de vuelta? Dale, que la cacerola no se toca sola.' },
-              { ...rulo, text: 'Y me traje a los del miércoles.' },
+              { ...donaChela, text: '¿Qué hacés, Rulo? ¿Vos también estás de vuelta? En 2001 golpeábamos la cacerola porque estaba vacía. Ahora también. Dale.' },
+              { ...rulo, text: 'Y me traje a los del miércoles. Todas las semanas los muelen a palos frente al Congreso y todas las semanas vuelven. Eso es casta.' },
             ],
           },
           { at: { u: 0.6, v: 0.92 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: vecino, tag: 'vecinos' },
@@ -95,7 +95,7 @@ export const motosierra: ChapterDef[] = [
             title: 'Recuperá ministerios',
             hint: 'Quedate en un ministerio celeste hasta llenar la barra. Faltan {n}.',
             objective: { kind: 'offices', count: 2 },
-            onStart: { say: [{ ...donaChela, text: 'Los ministerios celestes: si nos quedamos un rato en cada uno, nos devuelven lo que nos sacaron.' }] },
+            onStart: { say: [{ ...donaChela, text: 'Los ministerios celestes: si nos quedamos un rato en cada uno, nos devuelven lo que nos sacaron. El Estado somos nosotros, no la planilla.' }] },
             waves: [
               { after: 25, event: { alert: '¡Vienen a cerrar Corrientes!', squads: [cutters({ point: 'Teatro Colón' }, { point: 'Corrientes' })] } },
               { after: 70, event: { squads: [cutters({ point: 'Retiro' }, { u: 0.5, v: 0.5 }, 4)] } },
@@ -106,7 +106,7 @@ export const motosierra: ChapterDef[] = [
             hint: 'Quedate en el Obelisco sin recortadores cerca.',
             objective: { kind: 'hold', at: { u: 0.5, v: 0.5 }, seconds: 45, radius: 3 },
             onStart: {
-              say: [{ ...ajustador, text: '¿Al Obelisco? El Obelisco es gasto. Lo vamos a privatizar y alquilar para publicidad.' }],
+              say: [{ ...ajustador, text: '¿Al Obelisco? El Obelisco es gasto. Lo vamos a privatizar y alquilar para publicidad. Del banco de un amigo, de paso.' }],
               squads: [guards({ u: 0.5, v: 0.42 }, 3)],
             },
             waves: [
@@ -122,7 +122,7 @@ export const motosierra: ChapterDef[] = [
     id: 'mot2',
     number: 2,
     title: 'Licuadora',
-    teaser: 'La Contadora licúa todo. Si te quedás quieto, te licúa a vos.',
+    teaser: 'La Contadora licúa sueldos y jubilaciones. Los dólares de los grandes, no: esos se fugan solos.',
     factionId: 'k',
     mapId: 'bancoCentral',
     mission: {
@@ -130,14 +130,14 @@ export const motosierra: ChapterDef[] = [
       goal: 'Bancá en tres esquinas del Banco Central, una tras otra, mientras La Contadora recorta cada vez más rápido.',
       cast: 'Tu columna: Rulo, Doña Chela y los jubilados. Enfrente: La Contadora, su custodia y los recortadores.',
       briefing: [
-        { ...contadora, text: 'Buenas. Hice una planilla: si te quedás donde estás, te licúo. Si te movés, también, pero más lento.' },
+        { ...contadora, text: 'Buenas. Hice una planilla: si te quedás donde estás, te licúo. Si te movés, también. Los de arriba no están en la planilla: están en el blanqueo.' },
         { ...rulo, text: 'Esta corta más seguido que el otro. Hay que ir de esquina en esquina y recuperar ministerios en el camino.' },
       ],
       victory: [
-        { ...contadora, text: 'No me cierra el Excel. Ustedes no estaban en ninguna celda.' },
-        { ...donaChela, text: 'Nosotros somos la celda de abajo, mi amor. La que sostiene todo.' },
+        { ...contadora, text: 'No me cierra el Excel. Ustedes no estaban en ninguna celda. Los pobres eran un número negativo y daba lindo.' },
+        { ...donaChela, text: 'Nosotros somos la celda de abajo, mi amor. La que sostiene todo. Sin nosotros tu superávit es un dibujo.' },
       ],
-      defeat: [{ ...donaChela, text: 'Nos licuaron. Recuperá los ministerios entre esquina y esquina: cada recorte cuenta.' }],
+      defeat: [{ ...donaChela, text: 'Nos licuaron. El déficit cero lo pusimos nosotros. Recuperá los ministerios entre esquina y esquina: cada recorte cuenta.' }],
       script: {
         level: 2,
         timeLimit: 840,
@@ -168,7 +168,7 @@ export const motosierra: ChapterDef[] = [
             onStart: {
               cut: ['damage'],
               say: [
-                { ...contadora, text: 'Se movieron. Lo anoto como gasto de transporte. Y les recorto el presupuesto, por las dudas.' },
+                { ...contadora, text: 'Se movieron. Lo anoto como gasto de transporte. Y les recorto el presupuesto, por las dudas. A las grandes empresas les mando un régimen de incentivo.' },
               ],
               squads: [{ team: 'enemy', at: { point: 'Basílica' }, troops: [{ kind: 'ranged', count: 1 }], unit: contadoraUnit, stance: 'guard', tag: 'contadora' }],
             },
@@ -183,7 +183,7 @@ export const motosierra: ChapterDef[] = [
             objective: { kind: 'destroy', tag: 'contadora' },
             onStart: {
               alert: '¡La Contadora se planta!',
-              say: [{ ...contadora, text: 'Último cierre del mes. Si me ganan, me tengo que ir a mi casa a rehacer la planilla.' }],
+              say: [{ ...contadora, text: 'Último cierre del mes. Si me ganan, me tengo que ir a mi casa a rehacer la planilla. Mi casa en Miami, aclaro.' }],
               squads: [guards({ point: 'Basílica' }, 3)],
             },
             waves: [{ after: 20, event: { alert: '¡Más custodia!', squads: [cutters({ point: 'Casa de Moneda' }, { point: 'Basílica' }, 4)] } }],
@@ -196,7 +196,7 @@ export const motosierra: ChapterDef[] = [
     id: 'mot3',
     number: 3,
     title: 'La motosierra',
-    teaser: 'El Ajustador en persona, con la motosierra en marcha. Tres cortes, tres fases.',
+    teaser: 'El Ajustador en persona, con la motosierra en marcha. Tres cortes, tres fases y ni un rasguño a los que más tienen.',
     factionId: 'k',
     mapId: 'casaRosadaAdentro',
     mission: {
@@ -205,16 +205,16 @@ export const motosierra: ChapterDef[] = [
       goal: 'Aguantá los tres cortes de El Ajustador: recuperá los salones y ganale antes de que corte todo.',
       cast: 'Tu columna: Rulo, Doña Chela, jubilados y vecinos. Enfrente: El Ajustador y su motosierra.',
       briefing: [
-        { ...ajustador, text: 'Bienvenidos a la casa. Les aviso: acá adentro todo es gasto. Ustedes también.' },
+        { ...ajustador, text: 'Bienvenidos a la casa. Les aviso: acá adentro todo es gasto. Ustedes también. Los fondos de inversión, en cambio, son visitas.' },
         { ...rulo, text: 'Cada fase nos corta algo distinto. Los salones celestes devuelven lo último que perdimos.' },
-        { ...donaChela, text: 'Y la motosierra anda a nafta. A alguno se le va a terminar primero.' },
+        { ...donaChela, text: 'Y la motosierra anda a nafta. Nafta liberada, a precio de Nueva York con sueldo de acá. A alguno se le va a terminar primero.' },
       ],
       victory: [
-        { ...ajustador, text: '¿Cómo que se terminó la nafta? ¡Si la nafta la liberé yo!' },
-        { ...rulo, text: 'Se quedó sin nafta, sin recortes y sin ganas. Nosotros seguimos: todos los miércoles.' },
-        { ...donaChela, text: 'Ahora sí, Rulo. Falta una sola cosa en esta historia: que algo nos salga bien a todos juntos.' },
+        { ...ajustador, text: '¿Cómo que se terminó la nafta? ¡Si la nafta la liberé yo! ¡Mercado, ayudame! ...¿Mercado?' },
+        { ...rulo, text: 'Se quedó sin nafta, sin recortes y sin mercado que lo salve. Nosotros seguimos: todos los miércoles. La organización no se licúa.' },
+        { ...donaChela, text: 'Ahora sí, Rulo. Falta una sola cosa en esta historia: que algo nos salga bien a todos juntos. Sin patrón, sin Fondo y sin planilla.' },
       ],
-      defeat: [{ ...rulo, text: 'Nos cortó todo. Recuperá un salón después de cada corte, y peleá cerca de la olla.' }],
+      defeat: [{ ...rulo, text: 'Nos cortó todo menos la dignidad. Recuperá un salón después de cada corte, y peleá cerca de la olla.' }],
       script: {
         level: 3,
         timeLimit: 900,
@@ -238,7 +238,7 @@ export const motosierra: ChapterDef[] = [
             objective: { kind: 'reach', at: { point: 'Salón de los Bustos' }, radius: 2.6 },
             onStart: {
               cut: ['speed'],
-              say: [{ ...ajustador, text: '¡Primer corte! El boleto. Caminen, que hace bien.' }],
+              say: [{ ...ajustador, text: '¡Primer corte! El boleto. Caminen, que hace bien. Yo voy en helicóptero, que es más eficiente.' }],
             },
             waves: [{ after: 20, event: { alert: '¡Recortadores!', squads: [cutters({ point: 'Salón Blanco' }, { point: 'Salón de los Bustos' })] } }],
           },
@@ -249,7 +249,7 @@ export const motosierra: ChapterDef[] = [
             onStart: {
               cut: ['armor'],
               alert: '¡Cerraron la salita!',
-              say: [{ ...ajustador, text: 'Segundo corte: la salita. Si se lastiman, que se curen con el mercado.' }],
+              say: [{ ...ajustador, text: 'Segundo corte: la salita. Si se lastiman, que se curen con el mercado. El que no puede pagar, es porque no se esforzó.' }],
             },
             waves: [
               { after: 15, event: { squads: [cutters({ point: 'Patio de las Palmeras' }, { point: 'Salón Blanco' }, 4)] } },
@@ -264,8 +264,8 @@ export const motosierra: ChapterDef[] = [
               cut: ['damage'],
               alert: '¡El Ajustador arranca la motosierra!',
               say: [
-                { ...ajustador, text: '¡Tercer corte! El presupuesto. Y ahora vengo yo en persona. ¡RRRRRRRRRN!' },
-                { ...rulo, text: 'El último salón nos devuelve algo. ¡Y la olla del patio cura!' },
+                { ...ajustador, text: '¡Tercer corte! La universidad, la ciencia y los remedios. Y ahora vengo yo en persona. ¡RRRRRRRRRN!' },
+                { ...rulo, text: 'El último salón nos devuelve algo. ¡Y la olla del patio cura! Lo que el ajuste rompe, el barrio lo cocina.' },
               ],
               squads: [
                 { team: 'enemy', at: { u: 0.5, v: 0.5 }, troops: [{ kind: 'melee', count: 1 }], unit: ajustadorUnit, stance: 'advance', to: { point: 'Patio de Honor' }, tag: 'ajustador' },

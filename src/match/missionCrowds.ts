@@ -67,6 +67,11 @@ export class MissionCrowds {
     return this.opened;
   }
 
+  /** Cuántos siguen esperando que la tropa cante adentro. */
+  get closed(): number {
+    return this.crowds.filter((crowd) => !crowd.meter.open).length;
+  }
+
   add(spec: Extract<MissionHazard, { kind: 'crowd' }>, live: boolean): void {
     const center = this.deps.resolve(spec.at);
     const reduced = this.deps.reducedMotion();

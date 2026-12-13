@@ -39,7 +39,7 @@ export const toneladas: ChapterDef[] = [
     id: 'ton1',
     number: 1,
     title: 'Sesión especial',
-    teaser: 'La sesión empieza en un rato y la avenida se está cerrando.',
+    teaser: 'Votan recortarles a los jubilados. La sesión empieza en un rato y la avenida se está cerrando.',
     factionId: 'peronismo',
     mapId: 'plazaCongreso',
     mission: {
@@ -48,15 +48,15 @@ export const toneladas: ChapterDef[] = [
       goal: 'Sumá a los jubilados y a la Vendedora de Choripán, y llegá a la escalinata del Congreso antes de que empiece la sesión.',
       cast: 'Tu columna: Rulo y 7 militantes. Enfrente: agentes que van cerrando las calles y El Comisario en la plaza.',
       briefing: [
-        { ...rulo, text: 'Diciembre de 2017. Dieciséis años después, el bombo pesa lo mismo. Las rodillas, no.' },
-        { ...diputadoDormilon, text: 'Zzz... ¿sesión especial? ¿A esta hora? Despiértenme cuando haya que levantar la mano... zzz' },
+        { ...rulo, text: 'Diciembre de 2017. Dieciséis años después, el bombo pesa lo mismo. Las rodillas, no. Y ahora quieren recortarle a los que ya no tienen rodillas.' },
+        { ...diputadoDormilon, text: 'Zzz... ¿sesión especial? ¿Para recortar jubilaciones? Despiértenme cuando haya que levantar la mano... la mía no se toca, eh... zzz' },
         { ...rulo, text: 'Los jubilados nos esperan en la confitería. Hay que llegar antes de que empiece la sesión.' },
       ],
       victory: [
-        { ...rulo, text: '¡Llegamos a la escalinata! Y adentro todavía estaban buscando el micrófono.' },
-        { ...vendedora, text: 'Choripán para todos los que llegaron caminando. Y uno doble para los de ochenta.' },
+        { ...rulo, text: '¡Llegamos a la escalinata! Y adentro todavía estaban buscando el micrófono. Y la vergüenza, que no aparece desde hace años.' },
+        { ...vendedora, text: 'Choripán para todos los que llegaron caminando. Y uno doble para los de ochenta, que con la mínima no les alcanza ni para el pan.' },
       ],
-      defeat: [{ ...rulo, text: 'Empezó la sesión sin nosotros. Juntá a los jubilados rápido y no te quedes peleando en cada esquina.' }],
+      defeat: [{ ...rulo, text: 'Empezó la sesión sin nosotros. Siempre empiezan sin nosotros. Juntá a los jubilados rápido y no te quedes peleando en cada esquina.' }],
       script: {
         level: 1,
         timeLimit: 600,
@@ -75,16 +75,16 @@ export const toneladas: ChapterDef[] = [
           { kind: 'cure', cure: 'choripan', at: { point: 'Fuente' } },
         ],
         recruits: [
-          { at: { point: 'Confitería' }, troops: [{ kind: 'melee', count: 3 }], unit: jubilado, tag: 'jubilados', say: [{ ...rulo, text: 'Los de la confitería se suman. Dejaron el café con leche por la mitad.' }] },
-          { at: { u: 0.88, v: 0.56 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: jubilado, tag: 'jubilados', say: [{ ...rulo, text: '¡Los del sanatorio! Con la pulsera de internación todavía puesta.' }] },
+          { at: { point: 'Confitería' }, troops: [{ kind: 'melee', count: 3 }], unit: jubilado, tag: 'jubilados', say: [{ ...rulo, text: 'Los de la confitería se suman. Dejaron el café con leche por la mitad: con la reforma, la otra mitad la iban a pagar en cuotas.' }] },
+          { at: { u: 0.88, v: 0.56 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: jubilado, tag: 'jubilados', say: [{ ...rulo, text: '¡Los del sanatorio! Con la pulsera de internación puesta. Aportaron cuarenta años; no se van a perder esta.' }] },
           {
             at: { point: 'Rivadavia' },
             troops: [{ kind: 'ranged', count: 1 }],
             unit: vendedoraUnit,
             tag: 'vendedora',
             say: [
-              { ...vendedora, text: 'Si van al Congreso, voy con la parrilla. El que está cerca mío se cura, el que se aleja se enfría.' },
-              { ...rulo, text: 'Bienvenida. Nunca un plan tuvo tan buen olor.' },
+              { ...vendedora, text: 'Si van al Congreso, voy con la parrilla. El que está cerca mío se cura. Yo no tengo aguinaldo, pero tengo brasas.' },
+              { ...rulo, text: 'Bienvenida. Dicen que los planes no sirven; este huele a chorizo y alimenta a cuarenta.' },
             ],
           },
         ],
@@ -93,7 +93,7 @@ export const toneladas: ChapterDef[] = [
             title: 'Juntá a los jubilados',
             hint: 'Pasá por la confitería y por el sanatorio. Faltan {n}.',
             objective: { kind: 'recruit', count: 2, tag: 'jubilados' },
-            onStart: { say: [{ ...rulo, text: 'Primero los jubilados: la marcha es por ellos. Si alguno cae, el sanatorio nos lo devuelve.' }] },
+            onStart: { say: [{ ...rulo, text: 'Primero los jubilados: la marcha es por ellos. Si alguno cae, el sanatorio nos lo devuelve. El sanatorio que les quieren recortar.' }] },
             waves: [
               { after: 30, event: { alert: '¡Agentes por Yrigoyen!', squads: [{ team: 'enemy', at: { point: 'Yrigoyen' }, troops: [{ kind: 'melee', count: 3 }], unit: agente, stance: 'advance', to: { point: 'Esquina' } }] } },
             ],
@@ -113,7 +113,7 @@ export const toneladas: ChapterDef[] = [
             objective: { kind: 'reach', at: { point: 'Fuente' }, radius: 2.6 },
             onStart: {
               alert: '¡Cierran la avenida!',
-              say: [{ ...comisario, text: 'Vallas en la esquina. Que den la vuelta, que caminar es salud.' }],
+              say: [{ ...comisario, text: 'Vallas en la esquina. Que den la vuelta, que caminar es salud. Y la salud, con la reforma, pasa a ser optativa.' }],
               structures: [
                 { team: 'enemy', at: { u: 0.62, v: 0.66 }, name: 'Valla', hp: 220, tag: 'vallas' },
                 { team: 'enemy', at: { u: 0.66, v: 0.62 }, name: 'Valla', hp: 220, tag: 'vallas' },
@@ -131,8 +131,8 @@ export const toneladas: ChapterDef[] = [
             onStart: {
               alert: '¡El Comisario en la plaza!',
               say: [
-                { ...comisario, text: '¿Otra vez ustedes? Yo los conozco del puente. Circulen, que acá hay sesión.' },
-                { ...rulo, text: 'Y yo lo conozco a usted. Tenía menos panza y el mismo cordón.' },
+                { ...comisario, text: '¿Otra vez ustedes? Yo los conozco del puente. Circulen, que adentro están decidiendo cuánto valen.' },
+                { ...rulo, text: 'Y yo lo conozco a usted. Tenía menos panza y el mismo cordón. Usted también se va a jubilar, Comisario. Piénselo.' },
               ],
               squads: [{ team: 'enemy', at: { point: 'Plaza' }, troops: [{ kind: 'melee', count: 1 }], unit: comisarioUnit, stance: 'guard', tag: 'comisario' }],
             },
@@ -149,7 +149,7 @@ export const toneladas: ChapterDef[] = [
     id: 'ton2',
     number: 2,
     title: 'Escombros',
-    teaser: 'Llueven piedras y la plaza cambia de forma. Los jubilados tienen que llegar.',
+    teaser: 'Llueven piedras, balas de goma y excusas. Los jubilados tienen que llegar igual.',
     factionId: 'peronismo',
     mapId: 'plazaCongreso',
     mission: {
@@ -157,15 +157,15 @@ export const toneladas: ChapterDef[] = [
       goal: 'Cruzá a la esquina, bancá la fuente y llevá a los jubilados hasta la escalinata mientras la plaza se llena de escombros.',
       cast: 'Tu columna: Rulo, la Vendedora de Choripán, 6 jubilados y 7 militantes. Enfrente: El Comisario y un camión hidrante.',
       briefing: [
-        { ...rulo, text: 'Arrancó la sesión y arrancaron las piedras. Nadie sabe de dónde salen, pero caen.' },
+        { ...rulo, text: 'Arrancó la sesión y arrancaron las piedras. La tele va a mostrar las piedras. Lo que se votaba adentro, no.' },
         { ...vendedora, text: 'Los montones de adoquines frenan, pero el que se mete atrás recibe menos golpes. Usalos.' },
-        { ...diputadoDormilon, text: '(roncando)... catorce... toneladas... de... zzz' },
+        { ...diputadoDormilon, text: '(roncando)... catorce... toneladas... de... ajuste... zzz' },
       ],
       victory: [
-        { ...rulo, text: 'Los jubilados en la escalinata. Despacio, pero llegaron todos los que tenían que llegar.' },
-        { ...vendedora, text: 'Y se terminó el pan. Mañana traigo el doble.' },
+        { ...rulo, text: 'Los jubilados en la escalinata. Despacio, pero llegaron todos. Ellos construyeron este país; lo mínimo es que los dejen subir la escalera.' },
+        { ...vendedora, text: 'Y se terminó el pan. Mañana traigo el doble. A los diputados les sobra; acá se comparte.' },
       ],
-      defeat: [{ ...vendedora, text: 'Se nos quedaron los jubilados. Pegalos a mí, que la parrilla los cura, y esquivá el agua del hidrante.' }],
+      defeat: [{ ...vendedora, text: 'Se nos quedaron los jubilados. Pegalos a mí, que la parrilla los cura, y esquivá el agua del hidrante. Agua para reprimir siempre hay.' }],
       script: {
         level: 2,
         player: [
@@ -207,7 +207,7 @@ export const toneladas: ChapterDef[] = [
                 after: 32,
                 event: {
                   alert: '¡Camión hidrante!',
-                  say: [{ ...comisario, text: 'Mójenlos. Que se vayan secos a la casa... digo, mojados.' }],
+                  say: [{ ...comisario, text: 'Mójenlos. Que se vayan a la casa. Con la jubilación nueva, mejor que se acostumbren a vivir con poco.' }],
                   squads: [{ team: 'enemy', at: { u: 0.2, v: 0.9 }, troops: [{ kind: 'tank', count: 1 }], unit: hidrante, gear: 'hydrant', stance: 'advance', to: { point: 'Fuente' }, tag: 'hidrante' }],
                 },
               },
@@ -220,8 +220,8 @@ export const toneladas: ChapterDef[] = [
             onStart: {
               alert: '¡El Comisario cierra la plaza!',
               say: [
-                { ...comisario, text: 'Hasta acá llegaron. Detrás de esta valla no pasa nadie mayor de setenta.' },
-                { ...rulo, text: 'Entonces pasamos los de sesenta y nueve. A empujar, compañeros.' },
+                { ...comisario, text: 'Hasta acá llegaron. Detrás de esta valla no pasa nadie mayor de setenta. Ni nadie que cobre la mínima.' },
+                { ...rulo, text: 'Entonces pasamos los de sesenta y nueve. A empujar, compañeros: el que se jubila mañana somos nosotros.' },
               ],
               squads: [{ team: 'enemy', at: { point: 'Plaza' }, troops: [{ kind: 'melee', count: 1 }], unit: comisarioUnit, stance: 'guard', tag: 'comisario' }],
               hazards: [pedrada({ u: 0.4, v: 0.42 }, 1.8), pedrada({ point: 'Plaza' }, 1.3)],
@@ -240,7 +240,7 @@ export const toneladas: ChapterDef[] = [
     id: 'ton3',
     number: 3,
     title: 'Catorce',
-    teaser: 'Catorce montones, una barricada y un diputado que duerme.',
+    teaser: 'Catorce montones, una barricada y un diputado que duerme con dieta completa.',
     factionId: 'peronismo',
     mapId: 'plazaCongreso',
     mission: {
@@ -249,15 +249,15 @@ export const toneladas: ChapterDef[] = [
       goal: 'Juntá las 14 toneladas de escombro, sacá al Comisario del medio y despertá al Diputado Dormilón antes de que vote dormido.',
       cast: 'Tu columna: Rulo, la Vendedora, 5 jubilados y 9 militantes. Enfrente: El Comisario, dos hidrantes y la guardia del Congreso.',
       briefing: [
-        { ...rulo, text: 'Dicen que en la plaza quedaron catorce toneladas de piedra. Nosotros las vamos a contar una por una.' },
+        { ...rulo, text: 'Dicen que en la plaza quedaron catorce toneladas de piedra. Nadie contó cuántos millones les sacaron a los jubilados. Nosotros contamos todo.' },
         { ...vendedora, text: 'Con cada montón armamos la barricada. Y cuando esté, que el Dormilón se asome y vea la plaza.' },
-        { ...diputadoDormilon, text: 'Zzz... cuando suene el timbre voto que sí... o que no... lo que esté más cerca del botón... zzz' },
+        { ...diputadoDormilon, text: 'Zzz... cuando suene el timbre voto que sí... lo que diga el Fondo... lo que esté más cerca del botón... zzz' },
       ],
       victory: [
-        { ...diputadoDormilon, text: '¿Eh? ¿Qué pasó? ¿Toda esta gente vino por mí? ...Pido un cuarto intermedio. Y un choripán.' },
-        { ...rulo, text: 'Catorce toneladas contadas, un diputado despierto y los jubilados sentados en la escalinata. Hoy alcanza.' },
+        { ...diputadoDormilon, text: '¿Eh? ¿Qué pasó? ¿Toda esta gente vino por mí? ...Pido un cuarto intermedio. Y un choripán. Lo pago con la dieta, que no la recortó nadie.' },
+        { ...rulo, text: 'Catorce toneladas contadas, un diputado despierto y los jubilados en la escalinata. La ley salió igual, pero ahora saben que los miramos.' },
       ],
-      defeat: [{ ...rulo, text: 'Votó dormido. Separá a la gente: unos juntan montones, otros cuidan a la Vendedora.' }],
+      defeat: [{ ...rulo, text: 'Votó dormido, como votan contra los pobres: sin mirar. Separá a la gente: unos juntan montones, otros cuidan a la Vendedora.' }],
       script: {
         level: 3,
         timeLimit: 840,
@@ -287,7 +287,7 @@ export const toneladas: ChapterDef[] = [
             unit: dormilonUnit,
             tag: 'dormilon',
             radius: 3,
-            say: [{ ...diputadoDormilon, text: '¿Ya es la hora? ¡Ah, cuánta gente! Si la plaza está llena, por algo será. Me quedo con ustedes.' }],
+            say: [{ ...diputadoDormilon, text: '¿Ya es la hora? ¡Ah, cuánta gente! Si la plaza está llena, por algo será. Me quedo con ustedes. Mi mamá cobra la mínima, ahora que lo pienso.' }],
           },
         ],
         steps: [
@@ -309,7 +309,7 @@ export const toneladas: ChapterDef[] = [
             onStart: {
               alert: '¡El Comisario y su hidrante!',
               say: [
-                { ...comisario, text: 'Estos montones son prueba. Nadie toca nada hasta que llegue el perito. Que llega el año que viene.' },
+                { ...comisario, text: 'Estos montones son prueba. Nadie toca nada hasta que llegue el perito. Las jubilaciones sí se pueden tocar, esas no son prueba de nada.' },
                 { ...vendedora, text: 'El agua del hidrante empuja: entren por el costado y pegados a la parrilla.' },
               ],
               squads: [
@@ -341,8 +341,8 @@ export const toneladas: ChapterDef[] = [
             onStart: {
               alert: '¡La barricada está lista!',
               say: [
-                { ...rulo, text: 'Catorce toneladas, contadas. Ahora que nos vea alguien de adentro.' },
-                { ...diputadoDormilon, text: 'Zzz... ¿quién hace tanto ruido con ese bombo?... zzz' },
+                { ...rulo, text: 'Catorce toneladas, contadas. Ahora que nos vea alguien de adentro. Las piedras se juntan; lo que se votó hoy cuesta más levantarlo.' },
+                { ...diputadoDormilon, text: 'Zzz... ¿quién hace tanto ruido con ese bombo?... ¿los jubilados?... ¿todavía viven?... zzz' },
               ],
             },
             waves: [
