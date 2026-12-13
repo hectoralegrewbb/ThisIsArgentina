@@ -4,6 +4,7 @@ import { mapArtId } from '../maps/artId';
 import type { MapDef, PropKind } from '../maps/types';
 import { gridToWorld, isoRaw } from './isoMath';
 import { drawBlockArt } from './pixel/cityArt';
+import { plantKey, speciesAt } from './pixel/plantArt';
 import { drawObjectiveArt } from './pixel/landmarkArt';
 import { drawGroundArt, drawHedge, drawRopeArt, type IsoArt } from './pixel/mapArt';
 import { pixelScale, registerCanvas, textureKeys } from './textureFactory';
@@ -112,7 +113,8 @@ export function buildWorld(scene: Phaser.Scene, map: MapDef, layout: MapLayout):
   });
 
   const props = map.decorativeProps.map((prop) => {
-    const key = textureKeys.prop(prop.kind);
+    const species = speciesAt(prop.kind, prop.col, prop.row, map.seed);
+    const key = species ? plantKey(prop.kind, species.id) : textureKeys.prop(prop.kind);
     const image = layoutPointArt(scene.add.image(0, 0, key).setScale(pixelScale), anchoredSize(scene, key), prop.col, prop.row);
     return { kind: prop.kind, col: prop.col, row: prop.row, image };
   });

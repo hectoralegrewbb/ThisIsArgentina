@@ -4,6 +4,7 @@ import type { GridPoint, PropKind } from '../../maps/types';
 import { pixelScale } from '../textureFactory';
 import type { WorldFx } from '../worldFx';
 import { anchoredSize, layoutPointArt, type PlacedProp } from '../worldBuilder';
+import { speciesCut } from '../pixel/plantArt';
 import { ambientKeys } from './ambientTextures';
 import { freesCell, propBreak } from './propBreak';
 
@@ -50,7 +51,7 @@ export class PropLife {
     private readonly deps: PropLifeDeps,
   ) {
     this.live = deps.props.map((prop) => {
-      const cut = crownCut[prop.kind];
+      const cut = speciesCut(prop.image.texture.key) ?? crownCut[prop.kind];
       const crown = cut === undefined ? null : this.splitCrown(prop, cut);
       return { prop, crown, baseX: prop.image.x, phase: prop.image.x * 0.006 + prop.image.y * 0.002, period: swayPeriod[prop.kind] ?? 2.6, broken: false };
     });

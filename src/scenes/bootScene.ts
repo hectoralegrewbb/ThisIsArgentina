@@ -11,6 +11,7 @@ import { drawDot, drawMarkerArrow, drawMarkerCross, drawMarkerRing, drawPaper, d
 import { drawBuildingArt } from '../world/pixel/buildingArt';
 import { drawBarricadeArt, drawBaseArt, drawPointFlag } from '../world/pixel/mapArt';
 import { drawProp } from '../world/pixel/propArt';
+import { drawPlant, plantKey, plantSpecies } from '../world/pixel/plantArt';
 import { PixelCanvas } from '../world/pixel/pixelCanvas';
 import { statusIcons, weaponTextures } from '../world/pixel/weaponArt';
 import { preloadFxSprites, registerFxAnims } from '../world/fxSprites';
@@ -47,6 +48,11 @@ export class BootScene extends Phaser.Scene {
     propKinds.forEach((kind) => {
       const art = drawProp(kind);
       registerCanvas(this, textureKeys.prop(kind), art.canvas).customData = { anchor: art.anchor };
+      // Flora de acá: cada especie con su textura (el mapa elige cuál va en cada casilla).
+      plantSpecies[kind]?.forEach((species) => {
+        const plant = drawPlant(species);
+        registerCanvas(this, plantKey(kind, species.id), plant.canvas).customData = { anchor: plant.anchor };
+      });
     });
     // Héroes del modo historia: un dibujo cada uno, con los colores de su facción.
     heroIds.forEach((id) => {
