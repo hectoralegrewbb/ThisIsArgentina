@@ -18,7 +18,7 @@ const tipsFor = ({ units, abilities }: HudContext['faction'], objective: string)
   `${units.structure.name}: ${units.structure.passive.toLowerCase()}.`,
   `Mezclá tropas: ${units.ranged.name} pega desde atrás de ${units.melee.name}.`,
   `Si el rival se planta en ${objective}, meté una tropa al lado: con los dos se frena la cuenta.`,
-  `Con 2 puntos y 500 de Influencia desbloqueás ${abilities[0].name}.`,
+  `Con una bandera y 500 de Influencia desbloqueás ${abilities[0].name}.`,
   'Cada facción juega distinto: probá otra desde el menú.',
 ];
 

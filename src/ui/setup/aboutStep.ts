@@ -5,7 +5,7 @@ import type { PickerStep } from './pickerKit';
 const faq: Array<[string, string]> = [
   ['¿Cómo se gana?', 'Derribá el Centro de Mando rival o quedate con la Casa Rosada el tiempo que marca la barra de arriba.'],
   ['¿Qué es la Influencia?', 'La plata de la política: entra sola, sube con los puntos que controlás y con los recolectables dorados. Con ella producís, construís y comprás mejoras.'],
-  ['¿Cómo subo de nivel?', 'Juntá Influencia y controlá 2 puntos del mapa. Cada nivel abre una habilidad y tropas nuevas.'],
+  ['¿Cómo subo de nivel?', 'Juntá Influencia y controlá banderas del mapa: una para el Nivel 1, dos para el 2 y el 3. Cada nivel abre una habilidad y tropas nuevas.'],
   ['¿Qué son las cosas doradas del mapa?', 'Recolectables: choripanes, maletines, plata de jubilados y periodistas ensobrados. Llevalos a tu base con alguien a pie.'],
   ['¿Quién le gana a quién?', 'Cuerpo a cuerpo le gana a distancia, distancia al blindado y el blindado al cuerpo a cuerpo.'],
   ['¿Se guarda mi progreso?', 'Sí, en este navegador: victorias, capítulos de la historia y la racha del desafío del día.'],

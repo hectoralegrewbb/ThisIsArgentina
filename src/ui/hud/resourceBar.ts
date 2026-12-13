@@ -1,4 +1,4 @@
-import { levelProgress, maxLevel, requiredStrategicPoints } from '../../core/progression';
+import { levelProgress, maxLevel, pointsForLevel } from '../../core/progression';
 import { animateNumber, attachRipple, h, replayClass } from '../dom';
 import { pixelIcon, type PixelIcon } from '../pixelIcons';
 import type { HudComponent, HudContext } from './context';
@@ -33,7 +33,7 @@ export function createResourceBar(ctx: HudContext): HudComponent {
     resource('influence', 'Influencia', 'Influencia', 'Se gana con puntos tomados, edificios y bajas rivales. Se gasta en tropas, edificios y mejoras.', influence, 'influence'),
     resource('flag', 'Puntos estratégicos', 'Puntos', 'Banderas tomadas. Con 2 se puede subir de nivel.', points, 'points'),
     resource('population', 'Población', 'Tropas', 'Tropas en juego sobre el máximo (las mejoras suben el máximo).', population, 'population'),
-    h('div', { class: 'levelBox', 'data-tip-title': 'Nivel de facción', 'data-tip': 'Cada nivel desbloquea una habilidad y mejora tus tropas. Pide Influencia ganada y 2 puntos tomados.' }, [levelRing, levelHint]),
+    h('div', { class: 'levelBox', 'data-tip-title': 'Nivel de facción', 'data-tip': 'Cada nivel desbloquea una habilidad y mejora tus tropas. Pide Influencia ganada y banderas tomadas: 1 para el Nivel 1, 2 para los siguientes.' }, [levelRing, levelHint]),
     pauseButton,
   ]);
 
@@ -45,9 +45,14 @@ export function createResourceBar(ctx: HudContext): HudComponent {
     levelRing.style.setProperty('--progress', String(progress.ratio));
     levelNumber.textContent = String(progress.level);
     levelRing.setAttribute('aria-label', `Nivel de facción ${progress.level} de ${maxLevel}`);
-    const needsPoints = progress.nextThreshold !== null && state.influenceTotal >= progress.nextThreshold && state.controlledPoints < requiredStrategicPoints;
+    const nextPoints = pointsForLevel(progress.level + 1);
+    const needsPoints = progress.nextThreshold !== null && state.influenceTotal >= progress.nextThreshold && state.controlledPoints < nextPoints;
     levelHint.textContent =
-      progress.nextThreshold === null ? 'Nivel máximo' : needsPoints ? `Nivel ${progress.level + 1}: tomá ${requiredStrategicPoints} puntos` : `Nivel ${progress.level + 1}: ${state.influenceTotal}/${progress.nextThreshold}`;
+      progress.nextThreshold === null
+        ? 'Nivel máximo'
+        : needsPoints
+          ? `Nivel ${progress.level + 1}: tomá ${nextPoints === 1 ? 'una bandera' : `${nextPoints} banderas`} (${state.controlledPoints}/${nextPoints})`
+          : `Nivel ${progress.level + 1}: ${state.influenceTotal}/${progress.nextThreshold}`;
     levelRing.classList.toggle('is-waiting', needsPoints);
   };
 

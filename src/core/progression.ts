@@ -4,15 +4,23 @@
  * separada del saldo gastable, para que gastar no baje la barra de nivel.
  */
 export const levelThresholds = [500, 1200, 2500] as const;
+/**
+ * Puntos de bandera que pide cada nivel. N1 con uno solo: con dos el rival podía dejarte
+ * sin habilidades toda la partida con solo pisar una bandera más que vos.
+ */
+export const levelPoints = [1, 2, 2] as const;
+/** Puntos que pide el objetivo guía "Tomá la calle". */
 export const requiredStrategicPoints = 2;
 export const maxLevel = levelThresholds.length;
 
+/** Puntos que pide el nivel `level` (1..3); 0 si ya no hay más niveles. */
+export function pointsForLevel(level: number): number {
+  return levelPoints[level - 1] ?? 0;
+}
+
 export function computeLevel(influenceTotal: number, controlledPoints: number): number {
-  if (controlledPoints < requiredStrategicPoints) return 0;
   let level = 0;
-  for (const threshold of levelThresholds) {
-    if (influenceTotal >= threshold) level += 1;
-  }
+  while (level < maxLevel && influenceTotal >= levelThresholds[level] && controlledPoints >= levelPoints[level]) level += 1;
   return level;
 }
 

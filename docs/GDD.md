@@ -26,7 +26,7 @@ Cada facción tiene 3 habilidades (N1, N2, N3), 3 edificios de lore y 3 líderes
 ## 3. Progresión y economía (v0.1)
 
 - Recurso único: **Influencia**. Entra sola, sube con puntos estratégicos y bajas rivales.
-- Niveles por Influencia **acumulada** y 2 puntos estratégicos: N1 500, N2 1200, N3 2500.
+- Niveles por Influencia **acumulada** y banderas tomadas: N1 500 y 1 bandera, N2 1200 y 2 banderas, N3 2500 y 2 banderas. (Antes N1 pedía 2 banderas: con 4 en el mapa el rival podía dejarte sin habilidades toda la partida.)
 - Costos base: cuerpo a cuerpo 50, distancia 60, blindado 150, estructura 100.
 - Fórmula de balance: **Eficiencia ≈ (DPS × HP) / (Costo^0.7 × Tiempo^0.3)**.
 - Triángulo de roles: cuerpo a cuerpo le gana a distancia, distancia al blindado, blindado al cuerpo a cuerpo (+30%).
