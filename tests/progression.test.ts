@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { computeLevel, levelProgress, levelThresholds } from '../src/core/progression';
 
 describe('progresión de facción', () => {
-  it('no sube de nivel sin 2 puntos estratégicos', () => {
-    expect(computeLevel(5000, 1)).toBe(0);
+  it('pide una bandera para el Nivel 1 y dos para los siguientes', () => {
+    expect(computeLevel(5000, 0)).toBe(0);
+    expect(computeLevel(804, 1)).toBe(1);
+    expect(computeLevel(5000, 1)).toBe(1);
+    expect(computeLevel(1200, 2)).toBe(2);
   });
 
   it('sube en 500 / 1200 / 2500 de influencia acumulada', () => {

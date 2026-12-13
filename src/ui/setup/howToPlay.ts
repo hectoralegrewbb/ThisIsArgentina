@@ -53,8 +53,8 @@ export const helpPages: HelpPage[] = [
   {
     title: 'Subí de nivel',
     text: {
-      touch: 'Con Influencia juntada y 2 banderas tuyas, tu facción sube de nivel y destraba habilidades. Están abajo, al lado de las órdenes.',
-      pointer: 'Con Influencia juntada y 2 banderas tuyas, tu facción sube de nivel y destraba habilidades: Q, W y E.',
+      touch: 'Con Influencia juntada y banderas tuyas (una para el Nivel 1, dos para los siguientes), tu facción sube de nivel y destraba habilidades. Están abajo, al lado de las órdenes.',
+      pointer: 'Con Influencia juntada y banderas tuyas (una para el Nivel 1, dos para los siguientes), tu facción sube de nivel y destraba habilidades: Q, W y E.',
     },
     art: iconArt('check', 'star'),
   },
