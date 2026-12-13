@@ -14,6 +14,7 @@ import { MissionRunner, type LossReason, type MissionOutput, type MissionWorld }
 import {
   defaultHoldRadius,
   defaultReachRadius,
+  squadSize,
   type MissionAnchor,
   type MissionEvent,
   type MissionHazard,
@@ -116,6 +117,8 @@ export class MissionDirector implements Director {
   private readonly arrivedByTag = new Map<string, number>();
   private readonly structureCells = new Map<string, GridPoint>();
   private readonly stats: MatchStats = emptyStats();
+  /** Tropas que bajaron como refuerzo propio (suman a "Se sumaron"). */
+  private reinforcements = 0;
   private readonly fielded: Record<Team, number> = perTeam(() => 0);
   private markers: MissionMarker[] = [];
   private markerAt: GridPoint[] = [];
@@ -308,6 +311,10 @@ export class MissionDirector implements Director {
         this.placeMarkers();
       } else if (output.type === 'wave') {
         this.run(steps[output.index].waves?.[output.wave]?.event);
+      } else if (output.type === 'reinforce') {
+        const event = steps[output.index].reinforce?.event;
+        event?.squads?.forEach((squad) => squad.team === 'player' && (this.reinforcements += squadSize(squad)));
+        this.run(event);
       } else if (output.type === 'collected') {
         this.collected(output.place);
       } else if (output.type === 'priceUp') {
@@ -682,7 +689,7 @@ export class MissionDirector implements Director {
         elapsed: this.elapsed,
         objective: { holder: progress > 0 ? 'player' : null, ratio: progress },
         bases: { player: Math.min(1, force('player')), enemy: Math.min(1, force('enemy')) },
-        stats: { ...this.stats, produced: this.recruits.joined() },
+        stats: { ...this.stats, produced: this.recruits.joined() + this.reinforcements },
       },
     });
   }

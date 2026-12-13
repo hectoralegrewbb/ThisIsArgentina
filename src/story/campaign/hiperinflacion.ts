@@ -1,6 +1,7 @@
 import type { ChapterDef } from '../chapters';
 import type { MissionSquad, SquadUnit } from '../missionScript';
 import { remarcador, rulito, rulo, tiaPocha } from './cast';
+import { neighborsJoin } from './reinforce';
 
 /**
  * Capítulo 2 · Hiperinflación (1989). Rulito estrena su primer bombo mientras los precios suben
@@ -98,9 +99,19 @@ export const hiperinflacion: ChapterDef[] = [
           {
             title: 'Cuidá la olla',
             hint: 'Que nadie se acerque mientras se cocina.',
-            objective: { kind: 'hold', at: ollaAt, seconds: 80, radius: 2.6 },
+            objective: { kind: 'hold', at: ollaAt, seconds: 70, radius: 2.6 },
+            reinforce: neighborsJoin({ every: 14, max: 4, at: { u: 0.84, v: 0.84 }, to: ollaAt, alert: '¡El olor del guiso trae más vecinos!' }),
             waves: [
               { after: 8, event: { alert: '¡Vienen por la olla!', squads: [{ team: 'enemy', at: { point: 'Parque a la Bandera' }, troops: [{ kind: 'melee', count: 3 }], unit: seguridad, stance: 'advance', to: ollaAt }] } },
+              { after: 18, event: { alert: '¡Un analista mira la olla!', squads: [{ team: 'enemy', at: { point: 'Pasaje Juramento' }, troops: [{ kind: 'ranged', count: 2 }], unit: analista, stance: 'advance', to: ollaAt }] } },
+              {
+                after: 42,
+                event: {
+                  alert: '¡Seguridad por el Parque!',
+                  say: [{ ...rulito, text: 'Vienen a cuidar que el guiso no baje la inflación. Para ellos, comer es una distorsión del mercado.' }],
+                  squads: [{ team: 'enemy', at: { point: 'Parque a la Bandera' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: seguridad, stance: 'advance', to: ollaAt }],
+                },
+              },
               {
                 after: 30,
                 event: {
@@ -179,6 +190,7 @@ export const hiperinflacion: ChapterDef[] = [
             title: 'Aguantá los tres',
             hint: 'Los tres súper a la vez, sin seguridad adentro. Quedan {n}.',
             objective: { kind: 'holdAll', at: supers, seconds: 75, radius: 2.6 },
+            reinforce: neighborsJoin({ every: 16, max: 4, at: { u: 0.84, v: 0.84 }, to: { point: 'Plaza España' }, alert: '¡La cuadra manda refuerzos!' }),
             onStart: { say: [{ ...tiaPocha, text: 'Ahora no los suelten. Si uno se cae, el cartel arranca de nuevo.' }] },
             waves: [
               { after: 10, event: { alert: '¡Van a Plaza España!', squads: [{ team: 'enemy', at: { point: 'Paseo Sobremonte' }, troops: [{ kind: 'melee', count: 3 }], unit: seguridad, stance: 'advance', to: { point: 'Plaza España' } }] } },
@@ -270,6 +282,7 @@ export const hiperinflacion: ChapterDef[] = [
             title: 'Ganale al Remarcador',
             hint: 'Su pistola le cambia los números a tus tropas: separalas un poco.',
             objective: { kind: 'destroy', tag: 'remarcador' },
+            reinforce: neighborsJoin({ every: 22, max: 3, at: { u: 0.84, v: 0.84 }, to: { u: 0.6, v: 0.6 }, alert: '¡Llegan los de la cuadra!', troops: [{ kind: 'melee', count: 1 }, { kind: 'ranged', count: 1 }] }),
             onStart: { say: [{ ...tiaPocha, text: 'Ahora sí, a él. Todos juntos, pero no tan juntos, que la pistola agarra a tres de una.' }] },
             waves: [
               { after: 20, event: { alert: '¡Custodia por Reconquista!', squads: [{ team: 'enemy', at: { point: 'Reconquista' }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 2 }], unit: analista, stance: 'advance', to: { u: 0.3, v: 0.3 } }] } },
