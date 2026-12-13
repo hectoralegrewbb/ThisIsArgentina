@@ -54,6 +54,14 @@ export class Crowd {
     this.people.forEach((person) => this.step(person, dt));
   }
 
+  /**
+   * La vista giró: cada vecino vuelve a su casilla en pantalla. Los que caminan se reubican solos,
+   * pero los que están parados descansando se quedaban donde estaban antes del giro, en otra esquina.
+   */
+  relayout(): void {
+    this.people.forEach((person) => this.place(person));
+  }
+
   /** Algo pasó en (col,row): los que estén cerca disparan para el lado contrario. */
   scare(at: GridPoint, strength = 1): void {
     this.people.forEach((person) => {

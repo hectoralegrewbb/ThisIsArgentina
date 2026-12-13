@@ -58,6 +58,11 @@ export class Traffic {
     this.cars.forEach((car) => this.drive(car, dt, obstacles));
   }
 
+  /** La vista giró: todos los autos a su lugar, también los frenados, los chocados y los que se van. */
+  relayout(): void {
+    this.cars.forEach((car) => this.place(car));
+  }
+
   /** Autos en movimiento (los chocados y los que se van no cuentan). */
   private active(): Car[] {
     return this.cars.filter((car) => !car.leaving && !car.wrecked);

@@ -52,9 +52,11 @@ export class MapLife {
     this.traffic.update(deltaMs);
   }
 
-  /** La vista giró: los props fijos vuelven a su lugar (vecinos y autos se mueven solos). */
+  /** La vista giró: props, vecinos y autos vuelven a su lugar, aunque estén quietos o en pausa. */
   relayout(): void {
     this.props.relayout();
+    this.crowd.relayout();
+    this.traffic.relayout();
   }
 
   /** Un ruido de pelea en el mundo: los vecinos cercanos se asustan. */
