@@ -140,7 +140,9 @@ export class Army {
     const view = this.spawn(team, role, anchor, { kind: 'guard', anchor }, elite);
     this.temporary.add(view.unitId);
     view.popIn();
-    view.setAlpha(0.88);
+    view.markTemporary(seconds);
+    // Uno de cada tres llega con banderita: se lee "vinimos a dar una mano", no "salieron de la nada".
+    if (this.counter % 3 === 0) this.scene.time.delayedCall(260, () => this.emotes.force(view.unitId, 'flag'));
     this.scene.time.delayedCall(seconds * 1000, () => this.dismiss(view.unitId));
     return view;
   }
@@ -152,7 +154,9 @@ export class Army {
     this.sim.removeUnit(id);
     this.views.delete(id);
     this.config.fx.puff(view.x, view.y, 0xf4f1e8, 0.8);
-    view.die(() => undefined);
+    // Las temporales se despiden; las demás (barricadas, tropas de misión que se van) caen como siempre.
+    if (this.temporary.has(id)) view.leave(() => undefined);
+    else view.die(() => undefined);
     this.config.onDeath({ id, team: view.team, structure: false, killerTeam: null, at: { x: view.x, y: view.y }, temporary: this.temporary.delete(id) });
   }
 
