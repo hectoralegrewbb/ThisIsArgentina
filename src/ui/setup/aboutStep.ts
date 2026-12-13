@@ -27,6 +27,8 @@ export function createAboutStep(actions: GameActions): PickerStep {
     h('h3', { class: 'settings__label', text: 'Preguntas frecuentes' }),
     h('div', { class: 'about__faq' }, faq.map(([question, answer]) => h('details', { class: 'about__item' }, [h('summary', { text: question }), h('p', { text: answer })]))),
     h('p', { class: 'about__credits', text: 'Hecho a mano en pixel art, con sonido armado por código. Proyecto independiente.' }),
+    h('p', { class: 'about__credits', text: 'Marcos y botones inspirados en «Golden UI - Bigger Than Ever Edition», de Michele "Buch" Bucelli (CC BY-SA 3.0).' }),
+    h('p', { class: 'about__credits', text: 'Globos de emociones: «Animated emote bubbles», de Romain Oltra (CC0).' }),
   ]);
 
   return { el, title: 'Acerca de', render: () => undefined };

@@ -2,6 +2,7 @@ import { isFoeOfPlayer } from '../../world/teamTint';
 import { troopDef, troopKinds, unlockLevel } from '../../units/troops';
 import { h } from '../dom';
 import type { HudComponent, HudContext } from './context';
+import { placeToasts } from './toastPlacement';
 
 /** Avisos: banner de nivel, habilidad lanzada, alertas de la partida y aviso corto cuando algo no se puede. */
 export function createToasts(ctx: HudContext): HudComponent {
@@ -10,6 +11,7 @@ export function createToasts(ctx: HudContext): HudComponent {
   const show = (className: string, children: Array<Node | string>, lifeMs: number): void => {
     // Detrás del menú de inicio, de la historia o del final no se avisa nada: no se vería y ensucia.
     if (ctx.store.getState().match.phase !== 'playing') return;
+    placeToasts(el);
     const toast = h('div', { class: `toast ${className}` }, children);
     el.append(toast);
     while (el.children.length > 3) el.firstElementChild?.remove();
