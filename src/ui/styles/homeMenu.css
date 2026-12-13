@@ -1,0 +1,303 @@
+/* Portada mínima (historia, libre, ajustes, acerca de), panel de ajustes, acerca de y atajos del modo libre. */
+
+.picker__menus {
+  display: grid;
+  gap: 10px;
+}
+
+.picker__menu {
+  --menuColor: #2b3358;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px 14px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--menuColor) 92%, white) 0 50%, color-mix(in srgb, var(--menuColor) 80%, black) 50% 100%);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight), var(--pixelDrop);
+  cursor: pointer;
+  text-shadow: 0 var(--px) 0 rgba(0, 0, 0, 0.45);
+  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+}
+
+.picker__menu:active,
+.picker__menu.is-pressed {
+  transform: translateY(2px) scale(0.98);
+  filter: brightness(1.1);
+}
+
+body[data-input='pointer'] .picker__menu:hover {
+  filter: brightness(1.12);
+}
+
+.picker__menu:focus-visible {
+  outline: 3px solid var(--celesteSoft);
+  outline-offset: 3px;
+}
+
+.picker__menuIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  font-size: 24px;
+  font-weight: 800;
+  background: rgba(0, 0, 0, 0.22);
+  box-shadow: inset 0 0 0 var(--px) rgba(255, 255, 255, 0.12);
+}
+
+.picker__menuText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.1;
+}
+
+.picker__menuTitle {
+  font-size: clamp(1.15rem, 1rem + 0.8vw, 1.5rem);
+  font-weight: 800;
+}
+
+.picker__menuHint {
+  font-size: var(--textSm);
+  opacity: 0.9;
+}
+
+/* Historia y libre: los dos grandes. Historia con el sol de la bandera, libre con el color del bando. */
+.picker__menu.picker__story,
+.picker__menu.picker__start {
+  min-height: 84px;
+  justify-items: initial;
+}
+
+.picker__menu.picker__story {
+  --menuColor: #c98a12;
+}
+
+.picker__menu.picker__start {
+  --menuColor: var(--pickColor);
+}
+
+.picker__menu.picker__story .picker__menuIcon,
+.picker__menu.picker__start .picker__menuIcon {
+  width: 52px;
+  height: 52px;
+  font-size: 30px;
+}
+
+.picker__menu.picker__story::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.28) 50%, transparent 65%);
+  transform: translateX(-110%);
+  animation: startShine 2.8s var(--easeOut) infinite;
+}
+
+.picker__menuRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.picker__menuRow .picker__menu {
+  justify-content: center;
+  min-height: 52px;
+}
+
+.picker__menuRow .picker__menuIcon {
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+}
+
+.picker__menuRow .picker__menuTitle {
+  font-size: var(--textMd);
+}
+
+/* ---------- Ajustes ---------- */
+.settings__group {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background: rgba(12, 18, 32, 0.55);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--pickColor);
+}
+
+.settings__label {
+  margin: 0;
+  color: var(--textDim);
+  font-size: var(--textXs);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.settings__toggle {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 10px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  background: #232a4b;
+  box-shadow: var(--pixelFrame);
+  cursor: pointer;
+}
+
+.settings__toggleText {
+  display: grid;
+  gap: 2px;
+  line-height: 1.15;
+}
+
+.settings__toggleText span {
+  color: var(--textDim);
+  font-size: var(--textXs);
+}
+
+.settings__switch {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 26px;
+  background: #3a4266;
+  box-shadow: var(--pixelFrame);
+  transition: background var(--base) var(--easeOut);
+}
+
+.settings__knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  background: var(--text);
+  box-shadow: 0 var(--px) 0 rgba(0, 0, 0, 0.35);
+  transition: transform var(--base) var(--easeOutBack);
+}
+
+.settings__toggle[aria-pressed='true'] .settings__switch {
+  background: color-mix(in srgb, var(--pickColor) 80%, white);
+}
+
+.settings__toggle[aria-pressed='true'] .settings__knob {
+  transform: translateX(22px);
+}
+
+/* ---------- Acerca de ---------- */
+.about__intro {
+  display: grid;
+  gap: 6px;
+  font-size: var(--textSm);
+  line-height: 1.4;
+}
+
+.about__intro p {
+  margin: 0;
+}
+
+.about__disclaimer,
+.about__credits {
+  color: var(--textDim);
+  font-size: var(--textXs);
+}
+
+.about__credits {
+  margin: 0;
+  text-align: center;
+}
+
+.about__guide {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 12px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-weight: 800;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pickColor) 92%, white) 0 50%, color-mix(in srgb, var(--pickColor) 78%, black) 50% 100%);
+  box-shadow: var(--pixelFrame), var(--pixelDrop);
+  cursor: pointer;
+}
+
+.about__guideMark {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.about__faq {
+  display: grid;
+  gap: 6px;
+}
+
+.about__item {
+  padding: 0 10px;
+  background: #232a4b;
+  box-shadow: var(--pixelFrame);
+}
+
+.about__item summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.about__item summary::-webkit-details-marker {
+  display: none;
+}
+
+.about__item summary::before {
+  content: '+';
+  width: 18px;
+  color: var(--sol);
+  font-weight: 800;
+  transition: transform var(--base) var(--easeOutBack);
+}
+
+.about__item[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.about__item p {
+  margin: 0 0 10px 18px;
+  color: var(--textDim);
+  font-size: var(--textSm);
+  line-height: 1.4;
+}
+
+/* ---------- Atajos del modo libre ---------- */
+.picker__quick {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker__menu.picker__story::after {
+    animation: none;
+  }
+}

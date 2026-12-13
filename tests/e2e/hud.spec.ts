@@ -388,19 +388,41 @@ test.describe('HUD responsive', () => {
           .map(({ label, rect }) => `${label}: ${Math.round(rect.left)} ${Math.round(rect.width)}x${Math.round(rect.height)}`),
       );
 
-    // Portada: un botón grande, historia, guía y desafío; sin partida previa no hay "repetir".
-    await expect(picker.locator('.picker__start')).toBeVisible();
-    await expect(picker.locator('.picker__again')).toBeHidden();
-    await expect(picker.locator('.picker__story')).toBeVisible();
-    await expect(picker.locator('.picker__help')).toBeVisible();
+    // Portada mínima, en orden: historia, libre, ajustes y acerca de.
+    const menu = picker.locator('.picker__menu');
+    await expect(menu).toHaveCount(4);
+    expect(await menu.evaluateAll((els) => els.map((el) => el.querySelector('.picker__menuTitle')?.textContent))).toEqual(['Modo historia', 'Modo libre', 'Ajustes', 'Acerca de']);
+    await expect(picker.locator('.daily')).toBeHidden();
     await expect(picker.locator('.picker__tabs')).toBeHidden();
     await page.waitForTimeout(400);
     expect(await audit()).toEqual([]);
     await testInfo.attach(`home-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
 
-    // Paso 1: bando
+    // Ajustes: volumen y vibración, y volver a la portada.
+    await picker.locator('.picker__settings').click();
+    await expect(picker.locator('.picker__title')).toHaveText('Ajustes');
+    await expect(picker.locator('.pauseVolume')).toHaveCount(2);
+    const vibration = picker.locator('.settings__toggle--vibration');
+    const was = await vibration.getAttribute('aria-pressed');
+    await vibration.click();
+    await expect(vibration).not.toHaveAttribute('aria-pressed', was ?? '');
+    await vibration.click();
+    await expect(picker.locator('.picker__foot')).toBeHidden();
+    expect(await audit()).toEqual([]);
+    await picker.locator('.picker__back').click();
+    // Acerca de: preguntas que se abren.
+    await picker.locator('.picker__help').click();
+    await expect(picker.locator('.picker__title')).toHaveText('Acerca de');
+    await picker.locator('.about__item summary').first().click();
+    await expect(picker.locator('.about__item').first()).toHaveAttribute('open', '');
+    expect(await audit()).toEqual([]);
+    await picker.locator('.picker__back').click();
+
+    // Paso 1: bando, con los atajos al pie; sin partida previa no hay "repetir".
     await picker.locator('.picker__start').click();
     await expect(picker.locator('.picker__title')).toHaveText('Elegí tu bando');
+    await expect(picker.locator('.picker__again')).toBeHidden();
+    await expect(picker.locator('.daily')).toBeVisible();
     await expect(picker.locator('.picker__tab')).toHaveCount(5);
     await picker.locator('[data-faction="zurdos"]').click();
     await expect(picker.locator('.picker__name')).toHaveText('Zurdos');
@@ -444,6 +466,7 @@ test.describe('HUD responsive', () => {
     // Al volver al menú, "Repetir la última" arranca lo mismo con un toque.
     await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.finish('lost'));
     await page.locator('.endScreen__change').click();
+    await picker.locator('.picker__start').click();
     await expect(picker.locator('.picker__again')).toBeVisible();
     await expect(picker.locator('.picker__againSummary')).toContainText('Córdoba Capital');
     await picker.locator('.picker__again').click();
@@ -686,6 +709,7 @@ test.describe('HUD responsive', () => {
     await page.goto('./');
     await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
     await page.locator('.picker__help').click();
+    await page.locator('.about__guide').click();
     const guide = page.locator('.howTo');
     await expect(guide).toBeVisible();
     await expect(guide.locator('.howTo__title')).toHaveText('Tomá la Casa Rosada');
@@ -714,6 +738,7 @@ test.describe('HUD responsive', () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');
     await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
+    await page.locator('.picker__start').click();
     const daily = page.locator('.daily');
     await expect(daily).toBeVisible();
     await expect(daily.locator('.daily__goal')).toHaveText(/^Ganá /);
