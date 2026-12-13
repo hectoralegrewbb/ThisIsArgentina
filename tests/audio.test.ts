@@ -109,7 +109,8 @@ describe('sonido y vibración juntos', () => {
   it('sin Web Audio el motor no hace nada y no rompe', () => {
     const engine = createSoundEngine({ sfx: 1, music: 1 }, () => null);
     expect(() => {
-      engine.play('hit');
+      engine.playMusic('peronismo', 'full');
+      engine.playMenuMusic();
       engine.playMusic('peronismo', 'full');
       engine.setVolumes(0.2, 0.2);
       engine.duck(true);

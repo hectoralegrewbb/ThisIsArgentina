@@ -14,7 +14,9 @@ export function bindSound(sound: SoundEngine, store: Store<GameState>, events: E
       sound.stopMusic();
       return;
     }
-    sound.playMusic(state.factionId, phase === 'playing' ? 'full' : 'calm');
+    // En el menú de inicio suena "Boleta de Pixel"; al entrar a la partida, el tema de la facción.
+    if (phase === 'setup') sound.playMenuMusic();
+    else sound.playMusic(state.factionId, phase === 'playing' ? 'full' : 'calm');
   };
   syncMusic(store.getState());
   const { sfxVolume, musicVolume } = store.getState().preferences;
