@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { GameActions } from '../core/actions';
 import type { EventBus, GameEvents } from '../core/events';
 import { emptyStats, isPlaying, type GameState, type MatchStats, type Team } from '../core/gameState';
+import { perTeam } from '../core/teams';
 import { setBlocked } from '../core/pathfinding';
 import type { Store } from '../core/store';
 import { getFaction, type FactionDef } from '../factions';
@@ -115,7 +116,7 @@ export class MissionDirector implements Director {
   private readonly arrivedByTag = new Map<string, number>();
   private readonly structureCells = new Map<string, GridPoint>();
   private readonly stats: MatchStats = emptyStats();
-  private readonly fielded: Record<Team, number> = { player: 0, enemy: 0 };
+  private readonly fielded: Record<Team, number> = perTeam(() => 0);
   private markers: MissionMarker[] = [];
   private markerAt: GridPoint[] = [];
   private elapsed = 0;
@@ -133,7 +134,8 @@ export class MissionDirector implements Director {
       fx,
       layout,
       teamColors,
-      accents: { player: hexToNumber(factions.player.palette.accent), enemy: hexToNumber(factions.enemy.palette.accent) },
+      accents: perTeam((team) => hexToNumber(factions[team].palette.accent)),
+      foeOf: (team) => (team === 'player' ? 'enemy' : 'player'),
       now: () => this.elapsed,
       focus: (team) => deps.focus(team),
       structures: () => [],
@@ -266,7 +268,7 @@ export class MissionDirector implements Director {
   }
 
   relicStats(): { onMap: number; carried: number; delivered: Record<Team, number> } {
-    return { onMap: 0, carried: 0, delivered: { player: 0, enemy: 0 } };
+    return { onMap: 0, carried: 0, delivered: perTeam(() => 0) };
   }
 
   debugRelic(): boolean {
@@ -644,7 +646,7 @@ export class MissionDirector implements Director {
       playerAlive: this.alive('player'),
       presence: (at, radius) => {
         const center = this.anchor(at);
-        const presence = { player: 0, enemy: 0 };
+        const presence = perTeam(() => 0);
         for (const unit of units) if (!unit.isStatic && distance(unit.pos, center) <= radius) presence[unit.team] += 1;
         return presence;
       },

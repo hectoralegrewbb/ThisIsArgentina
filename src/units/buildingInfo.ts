@@ -1,3 +1,4 @@
+import type { Team } from '../core/teams';
 import type { BuildingEffect, FactionDef } from '../factions/types';
 import { matchRules } from '../match/rules';
 import { makeUnit, type UnitDef } from './types';
@@ -28,7 +29,9 @@ export const commandCenterDef = (faction: FactionDef): UnitDef =>
   });
 
 export interface BuildingContext {
-  team: 'player' | 'enemy';
+  team: Team;
+  /** De tu lado sin ser tuyo (el aliado del 2 vs 2). */
+  ally?: boolean;
   built: boolean;
   hpRatio: number;
 }
@@ -59,7 +62,15 @@ export function buildingInfo(def: UnitDef, effect: BuildingEffect, context: Buil
   const base = isCommandCenter(def.id);
   const purpose = base ? 'Tu base: produce tropas y defiende con su torreta. Si cae, se pierde la partida.' : def.passive;
   const perks = buildingPerks(def, effect);
-  if (context.team === 'enemy') {
+  if (context.team !== 'player' && context.ally) {
+    return {
+      purpose: base ? 'La base de tu aliado: si cae, te quedás solo contra los dos.' : def.passive,
+      perks,
+      tip: 'Lo maneja tu aliado. Si lo atacan, mandá tropas a cubrirlo.',
+      actions: [],
+    };
+  }
+  if (context.team !== 'player') {
     return {
       purpose: base ? 'La base rival: produce sus tropas. Derribala y ganás.' : def.passive,
       perks,

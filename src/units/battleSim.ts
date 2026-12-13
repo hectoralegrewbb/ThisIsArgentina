@@ -1,4 +1,5 @@
 import type { Team } from '../core/gameState';
+import { Alliances, perTeam } from '../core/teams';
 import { findPath, isWalkablePoint, nearestWalkable, type NavGrid } from '../core/pathfinding';
 import type { GridPoint } from '../maps/types';
 import { counterMult } from './counters';
@@ -56,12 +57,14 @@ export interface SimUnit {
   /** Quién le pegó (o a quién le pegó a un compañero cerca) y cuándo: para devolver el golpe. */
   provokedBy: string | null;
   provokedAt: number;
+  /** Bando del último golpe: quién se lleva la baja. */
+  lastHitBy?: Team | null;
 }
 
 export type SimEvent =
   | { type: 'attack'; attackerId: string; targetId: string; ranged: boolean }
   | { type: 'damage'; unitId: string; amount: number; hpRatio: number; effective?: boolean }
-  | { type: 'death'; unitId: string; team: Team; structure: boolean }
+  | { type: 'death'; unitId: string; team: Team; structure: boolean; killer: Team | null }
   | { type: 'heal'; sourceId: string; unitIds: string[] }
   | { type: 'splash'; at: GridPoint; radius: number; team: Team }
   | { type: 'debuff'; unitIds: string[]; stat: BuffStat }
@@ -121,12 +124,19 @@ export class BattleSim {
   /** Foto liviana de todos para las pasivas, se arma una vez por step. */
   private traitFrame: TraitUnit[] = [];
   /** Mejoras de la tienda: multiplicadores permanentes por bando. */
-  private readonly teamBonus: Record<Team, Record<BuffStat, number>> = { player: { dmg: 1, taken: 1, speed: 1 }, enemy: { dmg: 1, taken: 1, speed: 1 } };
+  private readonly teamBonus: Record<Team, Record<BuffStat, number>> = perTeam(() => ({ dmg: 1, taken: 1, speed: 1 }));
 
   constructor(
     private readonly nav: NavGrid,
-    private readonly bases: Record<Team, GridPoint>,
+    private readonly bases: Partial<Record<Team, GridPoint>>,
+    /** Quién es amigo de quién (en el 1 contra 1, cada uno por su lado). */
+    private readonly alliances: Alliances = new Alliances(),
   ) {}
+
+  /** ¿Se pelean? En 2 vs 2 los aliados no se tocan. */
+  hostile(a: Team, b: Team): boolean {
+    return this.alliances.hostile(a, b);
+  }
 
   addUnit(spec: { id: string; team: Team; def: UnitDef; pos: GridPoint; order?: Order }): SimUnit {
     const role = spec.def.role === 'structure' ? 'melee' : spec.def.role;
@@ -276,8 +286,8 @@ export class BattleSim {
   damageArea(byTeam: Team, center: GridPoint, radius: number, amount: number): SimEvent[] {
     const events: SimEvent[] = [{ type: 'splash', at: { ...center }, radius, team: byTeam }];
     for (const unit of this.units.values()) {
-      if (unit.team === byTeam || unit.hp <= 0 || edgeDistance(center, unit) > radius) continue;
-      this.hurt(unit, amount * this.takenMult(unit), events);
+      if (!this.hostile(unit.team, byTeam) || unit.hp <= 0 || edgeDistance(center, unit) > radius) continue;
+      this.hurt(unit, amount * this.takenMult(unit), events, false, byTeam);
     }
     return events;
   }
@@ -344,7 +354,7 @@ export class BattleSim {
       return group.length;
     }
 
-    const center = kind === 'returnBase' ? this.bases[group[0].team] : point;
+    const center = kind === 'returnBase' ? (this.bases[group[0].team] ?? point) : point;
     if (!center) return 0;
     const slots = formationSlots(group.length, nearestWalkable(this.nav, center)).map((slot) => nearestWalkable(this.nav, slot));
     for (const { unit, slot } of assignSlots(group, slots)) {
@@ -385,7 +395,7 @@ export class BattleSim {
     for (const unit of [...this.units.values()]) {
       if (unit.hp <= 0) {
         this.units.delete(unit.id);
-        events.push({ type: 'death', unitId: unit.id, team: unit.team, structure: unit.isStatic });
+        events.push({ type: 'death', unitId: unit.id, team: unit.team, structure: unit.isStatic, killer: unit.lastHitBy ?? null });
       }
     }
     return events;
@@ -479,7 +489,7 @@ export class BattleSim {
     unit.healTick -= 1;
     const healed: string[] = [];
     for (const other of this.units.values()) {
-      if (other.team !== unit.team || other.isStatic || other.hp <= 0 || other.hp >= other.maxHp) continue;
+      if (this.hostile(other.team, unit.team) || other.isStatic || other.hp <= 0 || other.hp >= other.maxHp) continue;
       if (distance(other.pos, unit.pos) > unit.heal.radius + unit.radius) continue;
       other.hp = Math.min(other.maxHp, other.hp + unit.heal.perSecond);
       healed.push(other.id);
@@ -539,7 +549,7 @@ export class BattleSim {
   private provoker(unit: SimUnit): SimUnit | undefined {
     if (!unit.provokedBy) return undefined;
     const attacker = this.validTarget(unit.provokedBy);
-    if (!attacker || attacker.team === unit.team || !canRetaliate(unit.order) || !isFresh(unit.provokedAt, this.time) || edgeDistance(unit.pos, attacker) > retaliateReach) {
+    if (!attacker || !this.hostile(attacker.team, unit.team) || !canRetaliate(unit.order) || !isFresh(unit.provokedAt, this.time) || edgeDistance(unit.pos, attacker) > retaliateReach) {
       unit.provokedBy = null;
       return undefined;
     }
@@ -548,14 +558,14 @@ export class BattleSim {
 
   /** La víctima se entera de quién le pega y los compañeros cercanos sin pelea vienen a ayudar. */
   private provoke(victim: SimUnit, attacker: SimUnit): void {
-    if (victim.team === attacker.team) return;
+    if (!this.hostile(victim.team, attacker.team)) return;
     const mark = (unit: SimUnit) => {
       unit.provokedBy = attacker.id;
       unit.provokedAt = this.time;
     };
     if (!victim.isStatic) mark(victim);
     for (const ally of this.units.values()) {
-      if (ally === victim || ally.team !== victim.team || ally.isStatic || ally.hp <= 0 || ally.targetId) continue;
+      if (ally === victim || this.hostile(ally.team, victim.team) || ally.isStatic || ally.hp <= 0 || ally.targetId) continue;
       if (!canRetaliate(ally.order) || distance(ally.pos, victim.pos) > helpRadius + victim.radius) continue;
       mark(ally);
     }
@@ -573,10 +583,11 @@ export class BattleSim {
     return (unit.order.kind === 'defend' ? defendDamageTaken : 1) * this.statMult(unit, 'taken');
   }
 
-  private hurt(target: SimUnit, raw: number, events: SimEvent[], effective = false): void {
+  private hurt(target: SimUnit, raw: number, events: SimEvent[], effective = false, by: Team | null = null): void {
     const amount = Math.max(1, Math.round(raw));
     target.hp = Math.max(0, target.hp - amount);
     target.lastHurt = this.time;
+    if (by) target.lastHitBy = by;
     events.push({ type: 'damage', unitId: target.id, amount, hpRatio: target.hp / target.maxHp, ...(effective ? { effective } : {}) });
   }
 
@@ -585,7 +596,7 @@ export class BattleSim {
     const dealt = unit.dmg * this.statMult(unit, 'dmg');
     events.push({ type: 'attack', attackerId: unit.id, targetId: target.id, ranged: unit.range > 1.5 });
     const counter = counterMult(unit.role, target.role);
-    this.hurt(target, dealt * counter * this.takenMult(target), events, counter > 1);
+    this.hurt(target, dealt * counter * this.takenMult(target), events, counter > 1, unit.team);
     this.provoke(target, unit);
     this.applyHitTraits(unit, target, dealt, events);
   }
@@ -596,14 +607,14 @@ export class BattleSim {
     if (traits.splash) {
       events.push({ type: 'splash', at: { ...target.pos }, radius: traits.splash.radius, team: unit.team });
       for (const other of this.units.values()) {
-        if (other === target || other.team !== target.team || other.hp <= 0 || edgeDistance(target.pos, other) > traits.splash.radius) continue;
-        this.hurt(other, dealt * traits.splash.ratio * this.takenMult(other), events);
+        if (other === target || !this.hostile(other.team, unit.team) || other.hp <= 0 || edgeDistance(target.pos, other) > traits.splash.radius) continue;
+        this.hurt(other, dealt * traits.splash.ratio * this.takenMult(other), events, false, unit.team);
         this.provoke(other, unit);
       }
     }
     if (traits.onHit) {
       const { stat, mult, seconds, radius } = traits.onHit;
-      const hit = radius > 0 ? [...this.units.values()].filter((other) => other.team === target.team && other.hp > 0 && !other.isStatic && distance(other.pos, target.pos) <= radius) : [target];
+      const hit = radius > 0 ? [...this.units.values()].filter((other) => this.hostile(other.team, unit.team) && other.hp > 0 && !other.isStatic && distance(other.pos, target.pos) <= radius) : [target];
       const ids = hit.map((other) => other.id);
       this.buff(ids, stat, mult, seconds, `onHit:${unit.defId}`);
       if (ids.length) events.push({ type: 'debuff', unitIds: ids, stat });
@@ -611,7 +622,7 @@ export class BattleSim {
     if (traits.healOnAttack) {
       const { amount, radius } = traits.healOnAttack;
       const hurt = [...this.units.values()]
-        .filter((other) => other.team === unit.team && !other.isStatic && other.hp > 0 && other.hp < other.maxHp && distance(other.pos, unit.pos) <= radius)
+        .filter((other) => !this.hostile(other.team, unit.team) && !other.isStatic && other.hp > 0 && other.hp < other.maxHp && distance(other.pos, unit.pos) <= radius)
         .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
       if (hurt) {
         hurt.hp = Math.min(hurt.maxHp, hurt.hp + amount);
@@ -705,7 +716,7 @@ export class BattleSim {
     let best: SimUnit | undefined;
     let bestDistance = radius;
     for (const other of this.units.values()) {
-      if (other.team === unit.team || other.hp <= 0) continue;
+      if (!this.hostile(other.team, unit.team) || other.hp <= 0) continue;
       const gap = edgeDistance(unit.pos, other);
       if (gap <= bestDistance) {
         best = other;

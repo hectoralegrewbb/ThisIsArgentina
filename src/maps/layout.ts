@@ -1,4 +1,5 @@
 import type { Team } from '../core/gameState';
+import { perTeam } from '../core/teams';
 import { createNavGrid, type NavGrid } from '../core/pathfinding';
 import { blockCells, groundGrid, impassableGround } from './ground';
 import type { GridPoint, MapDef, PropKind } from './types';
@@ -22,6 +23,8 @@ export interface MapLayout {
   casaRosada: Footprint;
   /** Lotes de 1×1 junto a cada base para el edificio de facción (en orden de preferencia). */
   buildSlots: Record<Team, Footprint[]>;
+  /** Bandos con base en este mapa (los demás lugares de bases quedan libres). */
+  seats: readonly Team[];
 }
 
 /** Lugar proporcional de una casilla pensada para el mapa original (antes de agrandarlo). */
@@ -53,10 +56,53 @@ const groundBlocked = (map: MapDef): GridPoint[] => {
   return cells;
 };
 
-/** Base de 2×2 que termina en (col,row); el rival queda en espejo sobre la diagonal. */
+/**
+ * Base de 2×2 de cada asiento. El jugador abajo a la izquierda y el rival en espejo sobre la
+ * diagonal; en los modos de varios bandos, 'third' arriba a la izquierda y 'fourth' abajo a la derecha.
+ */
 export function baseFootprint(team: Team, map: MapDef): Footprint {
   const player = { ...designed(map)(3, 6), w: 2, d: 2 };
-  return team === 'player' ? player : { col: player.row, row: player.col, w: 2, d: 2 };
+  const corner: Record<Team, { col: number; row: number }> = {
+    player,
+    enemy: { col: player.row, row: player.col },
+    third: { col: player.col, row: player.col },
+    fourth: { col: player.row, row: player.row },
+  };
+  return { ...corner[team], w: 2, d: 2 };
+}
+
+/** Lotes para edificios de cada asiento: los del jugador, reflejados hacia la esquina de cada base. */
+function buildSlotsFor(team: Team, map: MapDef): Footprint[] {
+  const player = baseFootprint('player', map);
+  const base = baseFootprint(team, map);
+  const flipCol = (col: number) => base.col + (player.col + 1 - col);
+  const flipRow = (row: number) => base.row + (player.row + 1 - row);
+  return playerBuildSlots(map).map((slot) => {
+    switch (team) {
+      case 'enemy':
+        return { ...slot, col: slot.row, row: slot.col };
+      case 'third':
+        return { ...slot, row: flipRow(slot.row) };
+      case 'fourth':
+        return { ...slot, col: flipCol(slot.col) };
+      default:
+        return slot;
+    }
+  });
+}
+
+/** Punto de reunión: frente a la base, mirando al centro del mapa. */
+function rallyFor(team: Team, base: Footprint): GridPoint {
+  switch (team) {
+    case 'player':
+      return { col: base.col + 3.5, row: base.row - 1 };
+    case 'enemy':
+      return { col: base.col - 1, row: base.row + 3.5 };
+    case 'third':
+      return { col: base.col + 3, row: base.row + 3 };
+    default:
+      return { col: base.col - 1, row: base.row - 1 };
+  }
 }
 
 export const footprintCells = (f: Footprint): GridPoint[] => {
@@ -69,11 +115,11 @@ export const footprintCells = (f: Footprint): GridPoint[] => {
  * Grilla de paso y lugares fijos del mapa. Las misiones del modo historia no tienen bases:
  * con `withBases` en false esos lotes quedan libres para caminar.
  */
-export function buildLayout(map: MapDef, withBases = true): MapLayout {
-  const bases = { player: baseFootprint('player', map), enemy: baseFootprint('enemy', map) };
+export function buildLayout(map: MapDef, withBases = true, seats: readonly Team[] = ['player', 'enemy']): MapLayout {
+  const bases = perTeam((team) => baseFootprint(team, map));
   const casaRosada = { col: map.objectiveTile.col - 1, row: map.objectiveTile.row - 1, w: 3, d: 2 };
   const blocked = [
-    ...(withBases ? [...footprintCells(bases.player), ...footprintCells(bases.enemy)] : []),
+    ...(withBases ? seats.flatMap((team) => footprintCells(bases[team])) : []),
     ...footprintCells(casaRosada),
     ...map.coverTiles,
     ...map.decorativeProps.filter((prop) => solidProps.has(prop.kind)),
@@ -83,14 +129,9 @@ export function buildLayout(map: MapDef, withBases = true): MapLayout {
   return {
     nav: createNavGrid(map.cols, map.rows, blocked),
     bases,
-    rally: {
-      player: { col: bases.player.col + 3.5, row: bases.player.row - 1 },
-      enemy: { col: bases.enemy.col - 1, row: bases.enemy.row + 3.5 },
-    },
+    rally: perTeam((team) => rallyFor(team, bases[team])),
     casaRosada,
-    buildSlots: {
-      player: playerBuildSlots(map),
-      enemy: playerBuildSlots(map).map((slot) => ({ ...slot, col: slot.row, row: slot.col })),
-    },
+    buildSlots: perTeam((team) => buildSlotsFor(team, map)),
+    seats,
   };
 }

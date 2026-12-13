@@ -2,6 +2,7 @@ import type { GameActions } from '../../core/actions';
 import type { GameState } from '../../core/gameState';
 import { loadLastSetup, loadProgress, safeStorage, type LastSetup } from '../../core/preferences';
 import type { Store } from '../../core/store';
+import { modes } from '../../core/teams';
 import { factions, getLeader } from '../../factions';
 import { getMap } from '../../maps';
 import { attachRipple, h, replayClass } from '../dom';
@@ -93,7 +94,7 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
 
   const eyebrowFor = (): string => {
     if (step === 'home' || step === 'settings' || step === 'about') return 'This Is Argentina';
-    if (step === 'map') return `${getMap(draft.mapId).name} · 1 contra 1`;
+    if (step === 'map') return `${getMap(draft.mapId).name} · ${draft.mode && draft.mode !== 'duel' ? modes[draft.mode].label : '1 contra 1'}`;
     if (step === 'leader') return factions[draft.factionId].name;
     return '1 contra 1';
   };

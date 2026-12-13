@@ -27,6 +27,7 @@ import { GameActions } from './core/actions';
 import { createGameEvents } from './core/events';
 import { GameClock } from './core/gameClock';
 import { createInitialState } from './core/gameState';
+import { perTeam } from './core/teams';
 import { createHaptics } from './core/haptics';
 import { loadLastSetup, loadPreferences, safeStorage } from './core/preferences';
 import { createStore } from './core/store';
@@ -62,7 +63,7 @@ document.addEventListener('visibilitychange', () => {
   sound.setSuspended(document.hidden);
 });
 
-const debug: BattleDebug = { finish: () => undefined, placeAnywhere: () => undefined, boom: () => false, life: () => ({ civilians: 0, cars: 0, broken: 0 }), zoom: () => 1, view: () => ({ col: 0, row: 0 }), follow: () => ({ visible: false, x: 0, y: 0, width: 0 }), tapBase: () => false, relic: () => false, relics: () => ({ onMap: 0, carried: 0, delivered: { player: 0, enemy: 0 } }) };
+const debug: BattleDebug = { finish: () => undefined, placeAnywhere: () => undefined, boom: () => false, life: () => ({ civilians: 0, cars: 0, broken: 0 }), zoom: () => 1, view: () => ({ col: 0, row: 0 }), follow: () => ({ visible: false, x: 0, y: 0, width: 0 }), tapBase: () => false, relic: () => false, relics: () => ({ onMap: 0, carried: 0, delivered: perTeam(() => 0) }) };
 
 let markReady: () => void = () => undefined;
 const gameReady = new Promise<void>((resolve) => {

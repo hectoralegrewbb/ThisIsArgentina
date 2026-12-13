@@ -11,6 +11,7 @@ import type { Army } from '../world/army';
 import { gridToWorld } from '../world/isoMath';
 import { textureKeys } from '../world/textureFactory';
 import type { WorldFx } from '../world/worldFx';
+import { perTeam } from '../core/teams';
 
 export interface AbilityRuntimeDeps {
   scene: Phaser.Scene;
@@ -22,6 +23,8 @@ export interface AbilityRuntimeDeps {
   /** Reloj de la partida en segundos. */
   now(): number;
   focus(team: Team): GridPoint;
+  /** El rival al que apunta una habilidad de este bando (en 1 contra 1, el único). */
+  foeOf(team: Team): Team;
   structures(team: Team): Array<{ id: string; isBase: boolean }>;
   grant(team: Team, amount: number): void;
   take(team: Team, amount: number): number;
@@ -35,14 +38,13 @@ interface Timers {
 }
 
 const barricadeDef = makeUnit('structure', 'barricada', 'Barricada', 'Corta el paso', { hp: 380, dmg: 0, range: 0 });
-const foeOf = (team: Team): Team => (team === 'player' ? 'enemy' : 'player');
 
 /**
  * Estado vivo de las habilidades: timers de economía (huelga, ajuste, milagro), barricadas
  * y el host que cada efecto usa para tocar la partida.
  */
 export class AbilityRuntime {
-  private readonly timers: Record<Team, Timers> = { player: this.freshTimers(), enemy: this.freshTimers() };
+  private readonly timers: Record<Team, Timers> = perTeam(() => this.freshTimers());
   /** Barricada → celda bloqueada, para liberarla al caer o vencer. */
   private readonly barricades = new Map<string, GridPoint>();
 
@@ -85,7 +87,7 @@ export class AbilityRuntime {
 
   private host(team: Team): AbilityHost {
     const { deps } = this;
-    const foe = foeOf(team);
+    const foe = deps.foeOf(team);
     const sideTeam = (side: Side): Team => (side === 'own' ? team : foe);
     return {
       team,
@@ -166,7 +168,7 @@ export class AbilityRuntime {
   private raiseBarricade(team: Team, seconds: number): boolean {
     const { army, layout, scene, fx } = this.deps;
     const focus = this.deps.focus(team);
-    const goal = layout.rally[foeOf(team)];
+    const goal = layout.rally[this.deps.foeOf(team)];
     const length = Math.max(0.001, distance(focus, goal));
     const dir = { col: (goal.col - focus.col) / length, row: (goal.row - focus.row) / length };
     const ahead = Math.min(3, length / 2);
@@ -211,7 +213,7 @@ export class AbilityRuntime {
         fx.burst(p.x, p.y - 20, [color, 0xffffff, accents[team]], 14);
         break;
       case 'debuff': {
-        const foe = this.densest(foeOf(team), where, 99) ?? this.deps.layout.rally[foeOf(team)];
+        const foe = this.densest(this.deps.foeOf(team), where, 99) ?? this.deps.layout.rally[this.deps.foeOf(team)];
         const q = gridToWorld(foe.col, foe.row);
         fx.shockwave(q.x, q.y, 0xc59bff);
         fx.burst(q.x, q.y - 20, [0xc59bff, 0x1b1626, 0xffffff], 20, 'softDot');

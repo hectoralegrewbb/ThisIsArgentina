@@ -9,7 +9,9 @@ import type { MissionSnapshot } from '../story/missionRunner';
 import { computeLevel } from './progression';
 import type { Preferences } from './preferences';
 
-export type Team = 'player' | 'enemy';
+import { getMode, type MatchMode, type Team } from './teams';
+import type { ExtraSeats } from './seats';
+export type { Team } from './teams';
 
 /** Foto de una unidad seleccionada para el HUD (la escena la refresca mientras pelea). */
 export interface SelectedUnit {
@@ -58,8 +60,8 @@ export interface MatchSnapshot {
   elapsed: number;
   difficulty: Difficulty;
   objective: { holder: Team | null; ratio: number };
-  /** Vida de cada Centro de Mando (0..1). */
-  bases: Record<Team, number>;
+  /** Vida de cada Centro de Mando en juego (0..1). */
+  bases: Partial<Record<Team, number>>;
   stats: MatchStats;
 }
 
@@ -93,6 +95,10 @@ export interface GameState {
   /** Líder elegido por el jugador y el que le tocó al rival (ids de la facción). */
   leaderId: string;
   enemyLeaderId: string;
+  /** Modo de partida (1 vs 1, 2 vs 2, todos contra todos…). */
+  mode: MatchMode;
+  /** Bots de los asientos extra ('third', 'fourth') en los modos de varios bandos. */
+  seats: ExtraSeats;
   /** Capítulo del modo historia en juego (null: partida rápida). */
   chapterId: string | null;
   /** Día del desafío diario en juego ("AAAA-MM-DD"; null: partida común). */
@@ -157,18 +163,22 @@ export interface MatchSetup {
   mapId?: string;
   leaderId?: string;
   enemyLeaderId?: string;
+  mode?: MatchMode;
+  seats?: ExtraSeats;
   chapterId?: string | null;
   dailyKey?: string | null;
 }
 
 export function createInitialState(factionId: FactionId, preferences: Preferences, setup: MatchSetup = {}): GameState {
-  const { difficulty = 'normal', enemyFactionId = 'derecha', phase = 'playing', mapId = 'plazaDeMayo', leaderId = '', enemyLeaderId = '', chapterId = null, dailyKey = null } = setup;
+  const { difficulty = 'normal', enemyFactionId = 'derecha', phase = 'playing', mapId = 'plazaDeMayo', leaderId = '', enemyLeaderId = '', mode = 'duel', seats = {}, chapterId = null, dailyKey = null } = setup;
   return {
     mapId,
     factionId,
     enemyFactionId,
     leaderId,
     enemyLeaderId,
+    mode,
+    seats,
     chapterId,
     dailyKey,
     influence: matchRules.startingInfluence,
@@ -194,7 +204,7 @@ export function createInitialState(factionId: FactionId, preferences: Preference
       elapsed: 0,
       difficulty,
       objective: { holder: null, ratio: 0 },
-      bases: { player: 1, enemy: 1 },
+      bases: Object.fromEntries(getMode(mode).seats.map((team) => [team, 1])),
       stats: emptyStats(),
     },
     production: { queue: [], progress: 0, buildSlotsFree: 0, paused: false },

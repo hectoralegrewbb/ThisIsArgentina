@@ -96,19 +96,25 @@ export type RelicEvent =
 
 const dist = (a: GridPoint, b: GridPoint): number => Math.hypot(a.col - b.col, a.row - b.row);
 
-/** Casillas donde puede aparecer uno: libres, en el medio y a la misma distancia de las dos bases. */
-export function fairSpots(cols: number, rows: number, walkable: (col: number, row: number) => boolean, homes: Record<Team, GridPoint>): GridPoint[] {
-  const spots: GridPoint[] = [];
-  for (let row = 0; row < rows; row += 1) {
-    for (let col = 0; col < cols; col += 1) {
-      if (!walkable(col, row)) continue;
-      const cell = { col: col + 0.5, row: row + 0.5 };
-      const toPlayer = dist(cell, homes.player);
-      const toEnemy = dist(cell, homes.enemy);
-      if (Math.abs(toPlayer - toEnemy) <= relicRules.fairSlack && Math.min(toPlayer, toEnemy) >= relicRules.minFromBase) spots.push(cell);
+/**
+ * Casillas donde puede aparecer uno: libres, en el medio y a la misma distancia de todas las bases.
+ * Con cuatro bases el centro parejo es chico: si casi no hay lugar, se afloja la tolerancia.
+ */
+export function fairSpots(cols: number, rows: number, walkable: (col: number, row: number) => boolean, homes: GridPoint[]): GridPoint[] {
+  const pick = (slack: number): GridPoint[] => {
+    const spots: GridPoint[] = [];
+    for (let row = 0; row < rows; row += 1) {
+      for (let col = 0; col < cols; col += 1) {
+        if (!walkable(col, row)) continue;
+        const cell = { col: col + 0.5, row: row + 0.5 };
+        const gaps = homes.map((home) => dist(cell, home));
+        if (Math.max(...gaps) - Math.min(...gaps) <= slack && Math.min(...gaps) >= relicRules.minFromBase) spots.push(cell);
+      }
     }
-  }
-  return spots;
+    return spots;
+  };
+  const strict = pick(relicRules.fairSlack);
+  return strict.length >= 12 || homes.length <= 2 ? strict : pick(relicRules.fairSlack * 2.5);
 }
 
 export class RelicField {

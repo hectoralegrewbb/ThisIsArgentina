@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { rectFromPoints, type ScreenRect } from '../core/selection';
 import type { WorldEntity } from './entity';
+import { isFoeOfPlayer } from './teamTint';
 
 /** Lo que el input de selección le pide a la escena, ya traducido a intenciones de RTS. */
 export interface SelectionIntents {
@@ -148,7 +149,7 @@ export class SelectionInput {
       const isDouble = this.lastTap?.id === unit.unitId && now - this.lastTap.at < doubleTapMs;
       this.lastTap = { id: unit.unitId, at: now };
       if (isDouble && unit.team === 'player') this.intents.selectSameType(unit);
-      else if (this.touch && unit.team === 'enemy' && this.intents.hasCommandable()) this.intents.command(worldX, worldY, unit);
+      else if (this.touch && isFoeOfPlayer(unit.team) && this.intents.hasCommandable()) this.intents.command(worldX, worldY, unit);
       else this.intents.selectUnit(unit, additive);
       return;
     }

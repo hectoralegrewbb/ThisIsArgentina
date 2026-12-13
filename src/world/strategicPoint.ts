@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { Team } from '../core/gameState';
+import { allTeams } from '../core/teams';
 import type { FactionId } from '../factions';
 import { gridToWorld } from './isoMath';
 import { pixelScale, textureKeys } from './textureFactory';
@@ -57,22 +58,23 @@ export class StrategicPoint {
     this.scene.tweens.add({ targets: this.flag, scaleY: { from: pixelScale * 0.3, to: pixelScale }, duration: 380, ease: 'Back.easeOut' });
   }
 
-  /** Barra de captura bajo el mástil: -1 rival, 0 neutral, 1 propio. Oculta si está quieto. */
-  setProgress(progress: number): void {
-    const settled = Math.abs(progress) >= 0.999 || (Math.abs(progress) < 0.001 && !this.owner);
-    const rounded = Math.round(progress * 40) / 40;
+  /**
+   * Barra de captura bajo el mástil, llena con el color de quien la tiene o la está tomando.
+   * Oculta cuando está firme o vacía.
+   */
+  setProgress(progress: number, team: Team | null): void {
+    const settled = progress >= 0.999 || progress < 0.001 || !team;
+    const rounded = settled ? -1 : Math.round(progress * 40) / 40 + (team ? allTeams.indexOf(team) : 0);
     if (rounded === this.shownProgress) return;
     this.shownProgress = rounded;
     this.meter.clear();
-    if (settled) return;
+    if (settled || !team) return;
     const width = 18 * pixelScale;
     const half = width / 2;
-    const team: Team = progress >= 0 ? 'player' : 'enemy';
     this.meter.fillStyle(0x1a1c2c, 1).fillRect(-half - pixelScale, -pixelScale, width + pixelScale * 2, pixelScale * 4);
     this.meter.fillStyle(0x3a4155, 1).fillRect(-half, 0, width, pixelScale * 2);
-    const filled = Math.round((half * Math.min(1, Math.abs(progress))) / pixelScale) * pixelScale;
-    this.meter.fillStyle(this.teamColors[team], 1).fillRect(progress >= 0 ? 0 : -filled, 0, filled, pixelScale * 2);
-    this.meter.fillStyle(0xffffff, 1).fillRect(-pixelScale / 2, -pixelScale, pixelScale, pixelScale * 4);
+    const filled = Math.round((width * Math.min(1, progress)) / pixelScale) * pixelScale;
+    this.meter.fillStyle(this.teamColors[team], 1).fillRect(-half, 0, filled, pixelScale * 2);
   }
 
   private redraw(): void {
