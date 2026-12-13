@@ -1,0 +1,103 @@
+/*
+ * Modo libre: el color del bando elegido tiñe el fondo, los botones y las tarjetas,
+ * y cambia con una transición suave al tocar otro bando (las variables están registradas como color).
+ */
+
+@property --pickColor {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #74acdf;
+}
+
+@property --pickAccent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f6b40e;
+}
+
+.picker {
+  transition: --pickColor 420ms var(--easeOut), --pickAccent 420ms var(--easeOut);
+}
+
+/* En los pasos del modo libre el bando manda: el fondo toma más de su color. */
+.picker[data-step='faction'],
+.picker[data-step='leader'],
+.picker[data-step='map'] {
+  background:
+    radial-gradient(130% 80% at 50% 0%, color-mix(in srgb, var(--pickColor) 58%, transparent), transparent 72%),
+    radial-gradient(100% 60% at 50% 105%, color-mix(in srgb, var(--pickAccent) 26%, transparent), transparent 72%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 6px),
+    color-mix(in srgb, var(--pickColor) 14%, #0b0e1c);
+}
+
+.picker[data-step='faction'] .picker__detail,
+.picker[data-step='leader'] .picker__leaderHero {
+  background: linear-gradient(160deg, color-mix(in srgb, var(--pickColor) 22%, rgba(12, 18, 32, 0.7)), rgba(12, 18, 32, 0.7));
+  box-shadow: var(--pixelFrame), inset 0 calc(var(--px) * 2) 0 0 var(--pickColor);
+}
+
+.picker__chip[aria-checked='true'],
+.picker__leader[aria-checked='true'] {
+  background: color-mix(in srgb, var(--pickColor) 55%, #232a4b);
+}
+
+.picker__identity {
+  margin: -6px 0 0;
+  color: color-mix(in srgb, var(--pickAccent) 55%, white);
+  font-size: var(--textMd);
+  font-weight: 800;
+}
+
+/* ---------- Líder: quién es, qué da y qué dice ---------- */
+.picker__step--leader .picker__leaderHero {
+  align-items: start;
+}
+
+.picker__leaderAbout {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.picker__leaderAbout.is-swapped {
+  animation: swapIn 280ms var(--easeOut);
+}
+
+.picker__leaderTitle {
+  margin: 0;
+  color: color-mix(in srgb, var(--pickColor) 60%, white);
+  font-size: var(--textLg);
+}
+
+.picker__leaderBlurb {
+  margin: 0;
+  font-size: var(--textSm);
+  line-height: 1.35;
+}
+
+.picker__leaderBuff {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--textSm);
+  font-weight: 700;
+}
+
+.picker__buffTag {
+  padding: 2px 6px;
+  color: #1a1206;
+  font-size: var(--textXs);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: var(--sol);
+  box-shadow: var(--pixelFrame);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker {
+    transition: none;
+  }
+}

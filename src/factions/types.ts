@@ -65,6 +65,8 @@ export interface LeaderDef {
   id: string;
   name: string;
   icon: string;
+  /** Quién es, en una o dos frases de sátira, para la pantalla de elección. */
+  blurb: string;
   /** La ventaja en una frase corta, para la pantalla de elección. */
   perk: string;
   quote: string;

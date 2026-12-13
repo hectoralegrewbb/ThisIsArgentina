@@ -19,11 +19,12 @@ export function createFactionStep(ctx: StepContext): PickerStep {
   });
 
   const name = h('h3', { class: 'picker__name' });
+  const identity = h('p', { class: 'picker__identity' });
   const motto = h('p', { class: 'picker__motto' });
   const units = h('ul', { class: 'picker__units' });
   const abilities = h('ol', { class: 'picker__abilities' });
   const buildings = h('ul', { class: 'picker__buildings', 'aria-label': 'Edificios' });
-  const detail = h('article', { class: 'picker__detail', 'aria-live': 'polite' }, [name, motto, units, abilities, buildings]);
+  const detail = h('article', { class: 'picker__detail', 'aria-live': 'polite' }, [name, identity, motto, units, abilities, buildings]);
   const el = h('section', { class: 'picker__step picker__step--faction', 'data-step': 'faction' }, [
     h('div', { class: 'picker__tabs', role: 'radiogroup', 'aria-label': 'Tu facción' }, tabs),
     detail,
@@ -31,6 +32,7 @@ export function createFactionStep(ctx: StepContext): PickerStep {
 
   const renderDetail = (faction: FactionDef): void => {
     name.textContent = faction.name;
+    identity.textContent = faction.identity;
     motto.textContent = faction.motto;
     units.replaceChildren(
       ...roles.map((role) => {

@@ -27,9 +27,9 @@ export const derecha: FactionDef = {
   aiMix: { melee: 0.45, ranged: 0.3, tank: 0.25 },
   buildings,
   leaders: [
-    { id: 'laMinistra', name: 'La Ministra del Orden', icon: '🚓', perk: 'Tanques de Asalto con +20% de vida', quote: 'El que las hace, las paga.', bonus: { hp: { tank: 1.2 } } },
-    { id: 'elComisario', name: 'El Comisario', icon: '🔦', perk: 'Francotiradores con +20% de daño', quote: 'Circulen, que acá no pasó nada.', bonus: { dmg: { ranged: 1.2 } } },
-    { id: 'elIntendente', name: 'El Intendente de Mano Dura', icon: '🧱', perk: '+150 de Influencia al empezar', quote: 'Acá se trabaja y se respeta.', bonus: { startInfluence: 150 } },
+    { id: 'laMinistra', name: 'La Ministra del Orden', icon: '🚓', blurb: 'Ministra del protocolo antipiquete. Para ella una calle cortada es una guerra y un jubilado, un sospechoso.', perk: 'Tanques de Asalto con +20% de vida', quote: 'El que las hace, las paga.', bonus: { hp: { tank: 1.2 } } },
+    { id: 'elComisario', name: 'El Comisario', icon: '🔦', blurb: 'Comisario de la vieja escuela: vista gorda con los de arriba, mano dura con los de abajo.', perk: 'Francotiradores con +20% de daño', quote: 'Circulen, que acá no pasó nada.', bonus: { dmg: { ranged: 1.2 } } },
+    { id: 'elIntendente', name: 'El Intendente de Mano Dura', icon: '🧱', blurb: 'Intendente de mano dura del conurbano. Una cámara en cada esquina y ninguna en la oficina de compras.', perk: '+150 de Influencia al empezar', quote: 'Acá se trabaja y se respeta.', bonus: { startInfluence: 150 } },
   ],
   abilities: [
     { id: 'ordenCerrado', name: 'Orden Cerrado', description: 'Tu ejército recibe 40% menos de daño 10 s.', level: 1, cooldownMs: 14000, icon: '⬢', aiUse: 'combat' },
