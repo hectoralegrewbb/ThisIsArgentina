@@ -394,14 +394,19 @@ Ajustador** 🪚 (Liberales, melena desordenada, campera y motosierra) y **La Co
    salita, presupuesto), recuperar dos salones y ganarle a El Ajustador, que se queda sin nafta.
    Olla en el Patio de Honor, hospital y milanesa.
 
-### 7.9 Capítulo siguiente (diseño)
+### 7.9 Capítulo 7 · La Scaloneta (2022) · epílogo · implementado
 
-**Capítulo 7 · La Scaloneta (2022) · epílogo.** Rulo con su nieta en los hombros.
-Mecánica: **festejo**. No hay pelea: todas las facciones mezcladas, y el rival es el amontonamiento.
-Personajes: **La Nieta** 🧒, **La Hinchada** 🥳, todos los personajes de la campaña de fondo.
-1. *El último penal*: juntar a los vecinos en el bar antes del penal (reclutar contra reloj).
-2. *Al Obelisco*: abrir paso en una 9 de Julio llena con gente de todas las facciones.
-3. *La vuelta*: tomar los puntos del festejo a la vez; créditos con todos los personajes saludando.
+Rulo, abuelo, con su nieta en los hombros. Zurdos con La Delegada, sin rival.
+Mecánica: **festejo**. No hay pelea: todas las facciones salen mezcladas y el rival es el amontonamiento.
+
+- **Amontonamientos** (hazard `crowd`, `src/story/crowdMeter.ts` puro + `src/match/missionCrowds.ts`): gente saltando con papelitos albicelestes. Adentro la tropa propia va al 40% de velocidad y se cansa (2,5% de vida por segundo, nunca baja del 35%: en un festejo nadie queda tirado). Con menos del 60% de vida anda cansada (82% de velocidad) también afuera: por eso sirven el kiosco, el choripán, la olla y el hospital.
+- **Abrir paso**: quedarse cantando adentro llena el aro dorado (`seconds`, más voces cantan más rápido, hasta el doble; sin nadie se apaga despacio). Lleno, la gente se corre a los costados con papelitos y "¡Abran paso!". Objetivo `cheer`: abrir N desde que empieza el paso.
+- **Vuelta olímpica** (cierre `party`, `src/world/partyFinale.ts`): los 15 personajes de la campaña, de las cinco facciones (villanos incluidos, de franco), salen de a uno a saludar y la plaza explota de papelitos.
+- Personajes: **La Nieta** 🧒 (héroe propio: camiseta a bastones, colitas y banderita), **La Hinchada** 🥳, **El Relator** 🎙. Se suman Doña Chela, la Tía Pocha, la Vendedora, El Comisario de franco, La Patrona del Silo, el Ministro de la Retención y El Ajustador sin motosierra.
+
+1. *El último penal* (fácil, Puente Pueyrredón, 7 min): buscar a la nieta, juntar tres grupos de vecinos, abrir paso a la puerta del club y mirar los penales con el relator.
+2. *Al Obelisco* (normal, 9 de Julio, 10 min): sumar hinchas de todas las facciones, abrir cuatro amontonamientos en la avenida y llevar a la nieta al pie del Obelisco.
+3. *La vuelta* (difícil, Plaza de Mayo, 9 min): reunir a cuatro personajes de otras historias, abrir cinco amontonamientos y tener Catedral, Cabildo y el centro a la vez 45 s; cierre con la vuelta olímpica.
 
 ### 7.10 Retención y sensaciones
 

@@ -5,6 +5,7 @@ import { hiperinflacion } from './hiperinflacion';
 import { toneladas } from './toneladas';
 import { vacunatorio } from './vacunatorio';
 import { motosierra } from './motosierra';
+import { scaloneta } from './scaloneta';
 
 /**
  * Campaña "Historia argentina" (GDD §7): siete capítulos, cada uno con 3 o 4 misiones por
@@ -84,7 +85,16 @@ export const campaign: CampaignChapter[] = [
     color: '#8b5cf6',
     missions: motosierra,
   },
-  { id: 'scaloneta', number: 7, year: '2022', title: 'La Scaloneta', teaser: 'Epílogo: todas las facciones festejan juntas en el Obelisco.', mechanic: 'Festejo final.', color: '#f4f1ea', missions: [] },
+  {
+    id: 'scaloneta',
+    number: 7,
+    year: '2022',
+    title: 'La Scaloneta',
+    teaser: 'Epílogo: Rulo, con su nieta en los hombros, festeja con todas las facciones juntas.',
+    mechanic: 'Festejo: no hay rival, hay gente. Cantá con los amontonamientos para que abran paso.',
+    color: '#f4f1ea',
+    missions: scaloneta,
+  },
 ];
 
 /** Todas las misiones de la campaña, en orden de juego. */

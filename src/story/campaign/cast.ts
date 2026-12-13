@@ -20,3 +20,6 @@ export const ministroAmigable = { speaker: 'El Ministro Amigable', icon: '🤝' 
 export const padrino = { speaker: 'El Padrino de la Lista', icon: '📋' };
 export const ajustador = { speaker: 'El Ajustador', icon: '🪚' };
 export const contadora = { speaker: 'La Contadora', icon: '🧮' };
+export const nieta = { speaker: 'La Nieta', icon: '🧒' };
+export const hinchada = { speaker: 'La Hinchada', icon: '🥳' };
+export const relator = { speaker: 'El Relator', icon: '🎙' };

@@ -123,6 +123,15 @@ function drawExtra(pc: PixelCanvas, extra: HeroExtra, hair: number, palette: Uni
       pc.rect(8, y + 4, 1, 4, hair).rect(16, y + 4, 1, 4, hair);
       pc.set(10, y + 1, shade(hair, 0.3)).set(13, y + 2, shade(hair, 0.3)).set(15, y + 1, shade(hair, 0.3));
       break;
+    case 'jersey':
+      // Camiseta a bastones: rayas blancas verticales sobre el celeste.
+      [10 - w, 12, 14 + w].forEach((x) => pc.rect(x, y + 12, 1, 6, 0xffffff));
+      break;
+    case 'pigtails':
+      // Dos colitas con moño celeste, una a cada lado.
+      pc.rect(7, y + 5, 1, 3, hair).rect(16, y + 5, 1, 3, hair).set(6, y + 7, hair).set(17, y + 7, hair);
+      pc.set(6, y + 5, 0x9fd4ff).set(17, y + 5, 0x9fd4ff);
+      break;
     case 'sunglasses':
       pc.rect(11, y + 8, 5, 1, 0x141418).set(12, y + 8, 0x5a6a8a).set(15, y + 8, 0x5a6a8a).set(10, y + 8, 0x141418);
       break;
@@ -186,6 +195,14 @@ function drawItem(pc: PixelCanvas, item: HeroItem, pose: Pose, spot: Spot): void
     case 'calculator':
       // Calculadora de bolsillo con la pantalla verde (siempre da menos).
       pc.rect(h.x - 1, h.y - 2, 4, 5, 0x3a3f4a).rect(h.x, h.y - 1, 2, 1, 0x9ee6a0).set(h.x, h.y + 1, cream).set(h.x + 1, h.y + 1, cream).set(h.x, h.y + 2, cream).set(h.x + 1, h.y + 2, 0xff7a59);
+      break;
+    case 'flag':
+      // Banderita: palo de madera y las tres franjas con el sol; arriba si festeja.
+      if (pose.arm === 'down') {
+        pc.line(h.x, h.y - 6, h.x, h.y + 1, wood).rect(h.x + 1, h.y - 6, 5, 1, 0x74acdf).rect(h.x + 1, h.y - 5, 5, 1, 0xffffff).rect(h.x + 1, h.y - 4, 5, 1, 0x74acdf).set(h.x + 3, h.y - 5, 0xf6c445);
+      } else {
+        pc.line(h.x, h.y - 7, h.x, h.y, wood).rect(h.x + 1, h.y - 7, 6, 1, 0x74acdf).rect(h.x + 1, h.y - 6, 6, 1, 0xffffff).rect(h.x + 1, h.y - 5, 6, 1, 0x74acdf).set(h.x + 3, h.y - 6, 0xf6c445);
+      }
       break;
     case 'vaccineBox':
       // Heladerita de vacunas con el copo de nieve.

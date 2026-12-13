@@ -113,6 +113,8 @@ export interface MissionRecruit {
  *   un evento, cae como pedrada (ver `rubbleField.ts`).
  * - pass: credencial de "amigo" tirada en el piso (capítulo 5): la tropa que la levanta hace que
  *   los guardias no vean a nadie esos segundos.
+ * - crowd: amontonamiento del festejo (capítulo 7): frena y cansa a la tropa propia; quedarse
+ *   cantando adentro `seconds` hace que la gente se corra (ver `crowdMeter.ts`).
  */
 export type MissionHazard =
   | { kind: 'gas'; at: MissionAnchor; radius: number; on?: number; off?: number; tag?: string }
@@ -121,7 +123,8 @@ export type MissionHazard =
   | { kind: 'mud'; at: MissionAnchor; radius: number; tag?: string }
   | { kind: 'cure'; cure: CureKind; at: MissionAnchor; tag?: string }
   | { kind: 'rubble'; at: MissionAnchor; radius: number; tag?: string }
-  | { kind: 'pass'; at: MissionAnchor; seconds: number; tag?: string };
+  | { kind: 'pass'; at: MissionAnchor; seconds: number; tag?: string }
+  | { kind: 'crowd'; at: MissionAnchor; radius: number; seconds?: number; tag?: string };
 
 /** Estructura fija del guion (vallado, puesto, camión): no dispara y corta el paso. */
 export interface MissionStructure {
@@ -150,7 +153,9 @@ export type MissionObjective =
   /** Pasar por todos los lugares, en cualquier orden (juntar ingredientes, tomar los súper). */
   | { kind: 'collect'; at: MissionAnchor[]; radius?: number }
   /** Recuperar ministerios (de `cuts.offices`): `count` en total en la misión. */
-  | { kind: 'offices'; count: number };
+  | { kind: 'offices'; count: number }
+  /** Abrir paso entre la gente: `count` amontonamientos abiertos desde que empieza el paso. */
+  | { kind: 'cheer'; count: number };
 
 /** Lo que pasa al empezar o terminar un paso. */
 export interface MissionEvent {
@@ -189,8 +194,12 @@ export interface MissionStep {
   waves?: MissionWave[];
 }
 
-/** Cierre fijo después del último paso: la escena se cuenta sola antes de la pantalla final. */
-export type MissionFinale = 'helicopter';
+/**
+ * Cierre fijo después del último paso: la escena se cuenta sola antes de la pantalla final.
+ * - helicopter: el que se va por el techo (capítulo 1).
+ * - party: todos los personajes de la campaña salen a saludar con papelitos (capítulo 7).
+ */
+export type MissionFinale = 'helicopter' | 'party';
 
 export interface MissionScript {
   /** Nivel fijo de la facción: abre las habilidades que la misión quiere enseñar. */
@@ -219,11 +228,14 @@ export interface MissionScript {
    */
   cuts?: CutRules & { offices?: MissionAnchor[]; officeRadius?: number; officeSeconds?: number };
   finale?: MissionFinale;
+  /** Cierre "party": quiénes salen a saludar y dónde (por defecto, donde está la tropa). */
+  finaleHeroes?: HeroId[];
+  finaleAt?: MissionAnchor;
   /** Lo que se dice en cada momento del cierre. */
   finaleLines?: Partial<Record<FinaleMoment, StoryLine[]>>;
 }
 
-export type FinaleMoment = 'rotor' | 'liftoff' | 'gone';
+export type FinaleMoment = 'rotor' | 'liftoff' | 'gone' | 'parade' | 'cheer';
 
 /** Radios por defecto (casillas). */
 export const defaultReachRadius = 2;
