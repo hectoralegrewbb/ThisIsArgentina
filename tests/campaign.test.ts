@@ -80,6 +80,31 @@ describe('campaña Historia argentina', () => {
     });
   }
 
+  // Un paso que espera algo que recién aparece en un paso posterior queda trabado para siempre.
+  for (const mission of campaignMissions()) {
+    it(`${mission.id}: ningún paso espera algo que todavía no salió`, () => {
+      const script = mission.mission?.script;
+      if (!script) return;
+      const tags = new Set<string>();
+      const recruitTags: string[] = [];
+      const add = (e?: MissionEvent): void => {
+        e?.squads?.forEach((sq) => sq.tag && tags.add(sq.tag));
+        e?.structures?.forEach((st) => st.tag && tags.add(st.tag));
+        e?.recruits?.forEach((r) => recruitTags.push(r.tag ?? ''));
+      };
+      add({ squads: [...script.player, ...script.enemy].map((sq) => ({ ...sq, team: 'enemy' as const })), structures: script.structures, recruits: script.recruits });
+      script.steps.forEach((step, index) => {
+        add(step.onStart);
+        step.waves?.forEach((w) => add(w.event));
+        const o = step.objective;
+        const where = `${mission.id} paso ${index + 1}`;
+        if (o.kind === 'destroy' || o.kind === 'escort') expect(tags, `${where}: ${o.tag}`).toContain(o.tag);
+        if (o.kind === 'recruit') expect(recruitTags.filter((t) => !o.tag || t === o.tag).length, where).toBeGreaterThanOrEqual(o.count);
+        add(step.onDone);
+      });
+    });
+  }
+
   it('dic1: las vallas cierran el único paso del puente', () => {
     const mission = campaignMissions()[0];
     const script = mission.mission!.script!;

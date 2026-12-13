@@ -26,7 +26,7 @@ export const diciembreNegro: ChapterDef[] = [
     id: 'dic1',
     number: 1,
     title: 'El puente',
-    teaser: 'Siete con un bombo. Del otro lado del Riachuelo, la Capital.',
+    teaser: 'Siete con un bombo y la heladera vacía. Del otro lado del Riachuelo, la Capital y los bancos.',
     factionId: 'zurdos',
     mapId: 'puentePueyrredon',
     mission: {
@@ -35,15 +35,15 @@ export const diciembreNegro: ChapterDef[] = [
       goal: 'Sumá las 4 columnas del barrio, aguantá en la cabecera y rompé el cordón del puente.',
       cast: 'Tu columna: Rulo y 6 compañeros. Enfrente: patrullas en el barrio y El Comisario con su cordón en el puente.',
       briefing: [
-        { ...rulo, text: 'Diciembre de 2001. Hace un calor bárbaro, no hay un peso y el bombo está más afinado que la economía.' },
-        { ...donLentisimo, text: 'Queridos compatriotas... (pausa)... (pausa más larga)... ¿ya estamos al aire?' },
-        { ...rulo, text: 'Somos siete. Recorramos el barrio, juntemos a las columnas y crucemos el puente. Si alguno cae, el hospital del barrio nos lo devuelve.' },
+        { ...rulo, text: 'Diciembre de 2001. Los bancos tienen la plata de todos, el barrio no tiene ni para el boleto y el bombo está más afinado que la economía.' },
+        { ...donLentisimo, text: 'Queridos compatriotas... (pausa)... los ahorros están a salvo... en el banco... que no les va a devolver nada... ¿ya estamos al aire?' },
+        { ...rulo, text: 'Somos siete. Juntemos a las columnas y crucemos el puente. Si alguno cae, el hospital público nos lo devuelve: lo único que no cerraron.' },
       ],
       victory: [
-        { ...rulo, text: '¡Cruzamos! Del otro lado nos esperan la 9 de Julio y un montón de vecinos con hambre de cacerola.' },
-        { ...donLentisimo, text: 'Me informan... que hay gente... cruzando un puente. Voy a analizarlo con calma. Con muchísima calma.' },
+        { ...rulo, text: '¡Cruzamos! Del otro lado nos esperan la 9 de Julio y un montón de vecinos con hambre. De cacerola y de la otra.' },
+        { ...donLentisimo, text: 'Me informan... que hay pobres... cruzando un puente. Que alguien les explique... que la crisis... es de los otros.' },
       ],
-      defeat: [{ ...rulo, text: 'Nos desparramaron, pero el barrio no se rinde. Juntá a toda la gente y pasá por el hospital antes de ir al puente.' }],
+      defeat: [{ ...rulo, text: 'Nos desparramaron, pero el barrio no se rinde: rendirse es para los que tienen ahorros en dólares. Juntá a todos y pasá por el hospital.' }],
       script: {
         level: 1,
         hazards: [
@@ -68,9 +68,9 @@ export const diciembreNegro: ChapterDef[] = [
           { team: 'enemy', at: { u: 0.5132, v: 0.4605 }, name: 'Valla del cordón', hp: 260, tag: 'cordon' },
         ],
         recruits: [
-          { at: { point: 'Galpones' }, troops: [{ kind: 'melee', count: 2 }], tag: 'columna', say: [{ ...rulo, text: '¡Los de los galpones! Traigan el termo, que esto va para largo.' }] },
-          { at: { point: 'Estación' }, troops: [{ kind: 'melee', count: 1 }, { kind: 'ranged', count: 1 }], tag: 'columna', say: [{ ...rulo, text: 'Los de la estación se suman. Llegaron tarde porque el tren también.' }] },
-          { at: { point: 'Mercado' }, troops: [{ kind: 'meleeAlt', count: 2 }], tag: 'columna', say: [{ ...rulo, text: '¡Los pibes del mercado! Rápidos como un vuelto que no te dan.' }] },
+          { at: { point: 'Galpones' }, troops: [{ kind: 'melee', count: 2 }], tag: 'columna', say: [{ ...rulo, text: '¡Los de los galpones! Los echaron con la fábrica cerrada y el patrón en Miami. Traigan el termo, que esto va para largo.' }] },
+          { at: { point: 'Estación' }, troops: [{ kind: 'melee', count: 1 }, { kind: 'ranged', count: 1 }], tag: 'columna', say: [{ ...rulo, text: 'Los de la estación se suman. Llegaron tarde porque el tren también: lo privatizaron y ahora anda cuando quiere.' }] },
+          { at: { point: 'Mercado' }, troops: [{ kind: 'meleeAlt', count: 2 }], tag: 'columna', say: [{ ...rulo, text: '¡Los pibes del mercado! Rápidos como un vuelto que no te dan. Cobran en patacones, pero pegan en pesos.' }] },
           { at: { point: 'Club' }, troops: [{ kind: 'ranged', count: 2 }], tag: 'columna', say: [{ ...rulo, text: '¡El club de barrio! Vienen con la camiseta puesta y las hondas de la colonia de vacaciones.' }] },
         ],
         steps: [
@@ -84,18 +84,18 @@ export const diciembreNegro: ChapterDef[] = [
                 after: 70,
                 event: {
                   alert: '¡Patrulla en el barrio!',
-                  say: [{ ...comisario, text: 'Hay movimiento en Avellaneda. Manden un patrullero. Uno que arranque.' }],
+                  say: [{ ...comisario, text: 'Hay pobres en Avellaneda. Sí, siempre hubo. Pero ahora se mueven. Manden un patrullero, uno que arranque.' }],
                   squads: [{ team: 'enemy', at: { point: 'Cabecera' }, troops: [{ kind: 'melee', count: 3 }], unit: agente, stance: 'advance', to: { point: 'Hospital' } }],
                 },
               },
             ],
-            onDone: { say: [{ ...rulo, text: '¡Ahora sí somos un montón! Pasemos por el hospital si alguno está golpeado, y después al puente.' }] },
+            onDone: { say: [{ ...rulo, text: '¡Ahora sí somos un montón! Solos somos desocupados; juntos somos un problema para el Fondo. Hospital y al puente.' }] },
           },
           {
             title: 'Llegá al puente',
             hint: 'Llevá la columna hasta la cabecera del puente.',
             objective: { kind: 'reach', at: { point: 'Cabecera' }, radius: 2.8 },
-            onDone: { say: [{ ...comisario, text: 'Señores, esto es un cordón. Por acá no pasa nadie. Salvo el colectivo, que tiene abono.' }] },
+            onDone: { say: [{ ...comisario, text: 'Señores, esto es un cordón. Por acá no pasa nadie. Salvo los camiones de caudales, que tienen prioridad.' }] },
           },
           {
             title: 'Aguantá en la cabecera',
@@ -107,7 +107,7 @@ export const diciembreNegro: ChapterDef[] = [
                 after: 6,
                 event: {
                   alert: '¡Avanza el cordón!',
-                  say: [{ ...comisario, text: 'Un pasito adelante. Despacio. Que se note que vamos.' }],
+                  say: [{ ...comisario, text: 'Un pasito adelante. Despacio. Que se note que cuidamos la propiedad. La de ellos, no la de ustedes.' }],
                   squads: [{ team: 'enemy', at: { u: 0.4, v: 0.4 }, troops: [{ kind: 'meleeAlt', count: 2 }, { kind: 'melee', count: 1 }], unit: agente, stance: 'advance', to: { point: 'Cabecera' } }],
                 },
               },
@@ -133,12 +133,12 @@ export const diciembreNegro: ChapterDef[] = [
                 after: 25,
                 event: {
                   alert: '¡Refuerzos del otro lado!',
-                  say: [{ ...comisario, text: 'Manden a dos más. No, a tres. Bueno, a los que haya.' }],
+                  say: [{ ...comisario, text: 'Manden a dos más. No, a tres. Bueno, a los que no estén custodiando un banco, o sea, a ninguno.' }],
                   squads: [{ team: 'enemy', at: { point: 'Avenida' }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: cordon, stance: 'advance', to: { point: 'Cabecera' } }],
                 },
               },
             ],
-            onDone: { say: [{ ...rulo, text: '¡Se abrió el puente! Que suene el bombo.' }] },
+            onDone: { say: [{ ...rulo, text: '¡Se abrió el puente! Que suene el bombo, que se vayan todos y que no vuelva ninguno.' }] },
           },
           {
             title: 'Cruzá a la Capital',
@@ -167,16 +167,16 @@ export const diciembreNegro: ChapterDef[] = [
       goal: 'Sumá a los vecinos, pará al hidrante, llevá a las caceroleras al Obelisco y aguantá ahí.',
       cast: 'Tu columna: Rulo, 8 compañeros y 6 caceroleras. Enfrente: gases, el hidrante y la Policía.',
       briefing: [
-        { ...rulo, text: 'La 9 de Julio, la avenida más ancha del mundo. Ideal para que nos vean desde el helicóptero.' },
-        { ...donaChela, text: 'Nosotras ponemos la cacerola, ustedes ponen el cuerpo. Y no me pisen el ruedo, que es nuevo.' },
+        { ...rulo, text: 'La 9 de Julio, la avenida más ancha del mundo. Igual de ancha que la grieta entre el que tiene y el que no.' },
+        { ...donaChela, text: 'Nosotras ponemos la cacerola, ustedes ponen el cuerpo. La cacerola está vacía, por eso suena tan fuerte.' },
         { ...rulo, text: 'Las caceroleras no pelean, pero al lado de ellas corremos más y pegamos con ganas. Cuidalas: el gas frena y el hidrante empuja.' },
-        { ...donLentisimo, text: 'Ante el ruido de cacerolas... he decidido... formar una comisión... que estudie... el ruido.' },
+        { ...donLentisimo, text: 'Ante el ruido de cacerolas... he decidido... decretar el estado de sitio... que es como un corralito... pero para la gente.' },
       ],
       victory: [
-        { ...donaChela, text: '¡Llegamos al Obelisco! Y con la cacerola sin abollar, que es lo más difícil.' },
-        { ...rulo, text: 'Mañana, la Plaza de Mayo. Hoy, un mate y a dormir con el ruido de fondo.' },
+        { ...donaChela, text: '¡Llegamos al Obelisco! Lo único en este país que sigue para arriba.' },
+        { ...rulo, text: 'Mañana, la Plaza de Mayo. Hoy, un mate cocido y a dormir con el ruido de fondo. Del Fondo, no: de las cacerolas.' },
       ],
-      defeat: [{ ...donaChela, text: 'Nos mojaron hasta los ruleros. Volvamos, pero esta vez por detrás de los colectivos.' }],
+      defeat: [{ ...donaChela, text: 'Nos mojaron hasta los ruleros. El agua la tienen, lo que no tienen es vergüenza. Volvamos por detrás de los colectivos.' }],
       script: {
         level: 2,
         player: [
@@ -200,8 +200,8 @@ export const diciembreNegro: ChapterDef[] = [
           { kind: 'cover', at: { u: 0.58, v: 0.74 } },
         ],
         recruits: [
-          { at: { point: 'Corrientes' }, troops: [{ kind: 'melee', count: 2 }], tag: 'vecinos', say: [{ ...rulo, text: 'Los de Corrientes se suman. Salieron del teatro y siguieron la función acá.' }] },
-          { at: { point: 'Retiro' }, troops: [{ kind: 'ranged', count: 2 }], tag: 'vecinos', say: [{ ...rulo, text: '¡Llegaron los de Retiro! Con hondas y con hambre.' }] },
+          { at: { point: 'Corrientes' }, troops: [{ kind: 'melee', count: 2 }], tag: 'vecinos', say: [{ ...rulo, text: 'Los de Corrientes se suman. Clase media con el sueldo atrapado en el banco: descubrieron que también son pueblo.' }] },
+          { at: { point: 'Retiro' }, troops: [{ kind: 'ranged', count: 2 }], tag: 'vecinos', say: [{ ...rulo, text: '¡Llegaron los de Retiro! Con hondas y con hambre. Lo segundo no lo eligieron.' }] },
         ],
         steps: [
           {
@@ -233,7 +233,7 @@ export const diciembreNegro: ChapterDef[] = [
                 },
               },
             ],
-            onDone: { say: [{ ...donaChela, text: '¡Se quedó sin agua! Como el país. Ahora sí, al Obelisco.' }] },
+            onDone: { say: [{ ...donaChela, text: '¡Se quedó sin agua! Como el país, que se quedó sin nada después de pagarle al Fondo. Al Obelisco.' }] },
           },
           {
             title: 'Escoltá a las caceroleras',
@@ -252,7 +252,7 @@ export const diciembreNegro: ChapterDef[] = [
                 after: 38,
                 event: {
                   alert: '¡Más policía por Corrientes!',
-                  say: [{ ...comisario, text: 'Atención: despejen la avenida. Y si pueden, también el Metrobus.' }],
+                  say: [{ ...comisario, text: 'Atención: despejen la avenida. Los bancos de la cuadra piden silencio para contar.' }],
                   squads: [{ team: 'enemy', at: { point: 'Teatro Colón' }, troops: [{ kind: 'melee', count: 3 }], unit: agente, stance: 'advance', to: { objective: true } }],
                 },
               },
@@ -279,7 +279,7 @@ export const diciembreNegro: ChapterDef[] = [
                 after: 30,
                 event: {
                   alert: '¡La Montada por el Colón!',
-                  say: [{ ...comisario, text: 'Que salga la Montada. Los caballos también cobran horas extra.' }],
+                  say: [{ ...comisario, text: 'Que salga la Montada. Los caballos comen mejor que la mitad del país, que se ganen el pasto.' }],
                   squads: [{ team: 'enemy', at: { point: 'Teatro Colón' }, troops: [{ kind: 'meleeAlt', count: 2 }], unit: montada, stance: 'advance', to: { objective: true } }],
                 },
               },
@@ -301,13 +301,13 @@ export const diciembreNegro: ChapterDef[] = [
       goal: 'Sumá a los vecinos, despejá la Plaza y aguantá la Pirámide, la Catedral y el Cabildo juntos 90 segundos.',
       cast: 'Tu columna: Rulo, 12 compañeros y 3 caceroleras. Enfrente: oleadas de la Policía y, al final, la Montada.',
       briefing: [
-        { ...rulo, text: 'La Plaza de Mayo. Acá está medio país, y la otra mitad lo está mirando por la tele.' },
-        { ...donLentisimo, text: 'Desde el balcón veo... muchísima gente... ¿es un acto mío? Ah. No.' },
+        { ...rulo, text: 'La Plaza de Mayo. Acá está medio país. La otra mitad lo mira por la tele, que todavía no les embargaron.' },
+        { ...donLentisimo, text: 'Desde el balcón veo... muchísima gente... ¿es un acto mío? Ah. No. Son los que pagan el ajuste.' },
         { ...rulo, text: 'Tomamos los tres lugares y los aguantamos juntos. Si uno queda vacío, el reloj se enfría. La Barricada ayuda.' },
       ],
       victory: [
-        { ...rulo, text: 'La Plaza es de la gente. Desde acá la Rosada se ve tan cerca que da miedo.' },
-        { ...donLentisimo, text: 'Que alguien... prepare... el plan B. El que tiene hélices.' },
+        { ...rulo, text: 'La Plaza es del pueblo, como siempre debió ser. Desde acá la Rosada se ve tan cerca que da miedo. A ellos.' },
+        { ...donLentisimo, text: 'Que alguien... prepare... el plan B. El que tiene hélices. El plan A era que pague el pueblo, y ya lo usamos.' },
       ],
       defeat: [{ ...rulo, text: 'Nos sacaron de la Plaza. Repartí mejor la gente: un grupo por lugar y la Barricada donde más aprieta.' }],
       script: {
@@ -328,8 +328,8 @@ export const diciembreNegro: ChapterDef[] = [
           { at: { u: 0.62, v: 0.88 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: agente, stance: 'guard' },
         ],
         recruits: [
-          { at: { u: 0.5, v: 0.86 }, troops: [{ kind: 'melee', count: 2 }], tag: 'vecinos', say: [{ ...donaChela, text: 'Los del edificio de la esquina bajaron en pantuflas. Cuentan igual.' }] },
-          { at: { u: 0.86, v: 0.5 }, troops: [{ kind: 'meleeAlt', count: 2 }], tag: 'vecinos', say: [{ ...rulo, text: '¡Los estudiantes! Dejaron el parcial para marzo.' }] },
+          { at: { u: 0.5, v: 0.86 }, troops: [{ kind: 'melee', count: 2 }], tag: 'vecinos', say: [{ ...donaChela, text: 'Los del edificio de la esquina bajaron en pantuflas. Ayer decían que los piqueteros eran vagos. Hoy les tocaron el plazo fijo.' }] },
+          { at: { u: 0.86, v: 0.5 }, troops: [{ kind: 'meleeAlt', count: 2 }], tag: 'vecinos', say: [{ ...rulo, text: '¡Los estudiantes de la pública! Dejaron el parcial para marzo. La universidad gratuita también se defiende en la calle.' }] },
         ],
         steps: [
           {
@@ -348,13 +348,13 @@ export const diciembreNegro: ChapterDef[] = [
             title: 'Entrá a la Plaza',
             hint: 'Llevá la columna hasta la Pirámide.',
             objective: { kind: 'reach', at: { u: 0.6, v: 0.6 }, radius: 2.5 },
-            onDone: { say: [{ ...comisario, text: 'Atención: se va a despejar la Plaza. Despéjense solos, así no hacemos fuerza.' }] },
+            onDone: { say: [{ ...comisario, text: 'Atención: se va a despejar la Plaza. Despéjense solos, así no hacemos fuerza. La fuerza la guardamos para los pobres.' }] },
           },
           {
             title: 'Despejá la Plaza',
             hint: 'Sacá a los que cuidan la Catedral y el Cabildo. Quedan {n}.',
             objective: { kind: 'defeat', count: 6 },
-            onStart: { say: [{ ...rulo, text: 'Hay policía en la Catedral y en el Cabildo. Sin despejar, no se toma nada.' }] },
+            onStart: { say: [{ ...rulo, text: 'Hay policía en la Catedral y en el Cabildo. Cuidan las piedras, que valen más que nosotros. Sin despejar, no se toma nada.' }] },
           },
           {
             title: 'Tomá los tres lugares',
@@ -406,12 +406,12 @@ export const diciembreNegro: ChapterDef[] = [
       cast: 'Tu columna: Rulo, 14 compañeros, el camión y 4 caceroleras. Enfrente: el vallado y el último cordón.',
       briefing: [
         { ...rulo, text: 'Es ahora. Vallas, cordón y la puerta de la Rosada. Que suene el bombo como nunca.' },
-        { ...donLentisimo, text: 'Estoy evaluando... la situación... con la serenidad que me caracteriza... ¿Alguien vio las llaves del helicóptero?' },
-        { ...donaChela, text: 'Rulo, traje la cacerola grande. La de los ñoquis del 29.' },
+        { ...donLentisimo, text: 'Estoy evaluando... la situación... con la serenidad que me caracteriza... ¿Alguien vio las llaves del helicóptero? Y los dólares, ¿ya salieron?' },
+        { ...donaChela, text: 'Rulo, traje la cacerola grande. La de los ñoquis del 29. Hoy no hay ñoquis, pero el ruido es gratis.' },
       ],
       victory: [
-        { ...rulo, text: 'Esa noche nadie durmió. Las cacerolas sonaron hasta que salió el sol.' },
-        { ...donaChela, text: 'Diciembre negro, final feliz. Bueno, feliz por un rato: esto es Argentina.' },
+        { ...rulo, text: 'Esa noche nadie durmió. Las cacerolas sonaron hasta que salió el sol. Ese día aprendimos quién manda cuando el pueblo se junta.' },
+        { ...donaChela, text: 'Diciembre negro, final feliz. Bueno, feliz por un rato: los bancos ya estaban pensando el próximo corralito.' },
       ],
       defeat: [{ ...rulo, text: 'La puerta sigue cerrada. Respirá, juntá a la gente y probá por el costado de las vallas.' }],
       script: {
@@ -445,7 +445,7 @@ export const diciembreNegro: ChapterDef[] = [
             title: 'Pará al hidrante',
             hint: 'El hidrante cuida el vallado. Pegale de costado.',
             objective: { kind: 'destroy', tag: 'hidrante' },
-            onStart: { say: [{ ...rulo, text: 'Primero el hidrante, que si no nos manda de vuelta a Avellaneda nadando.' }] },
+            onStart: { say: [{ ...rulo, text: 'Primero el hidrante, que si no nos manda de vuelta a Avellaneda nadando. En el barrio no hay agua, pero para esto siempre hay.' }] },
             waves: [
               { after: 25, event: { alert: '¡Salen del Cabildo!', squads: [{ team: 'enemy', at: { u: 0.62, v: 0.88 }, troops: [{ kind: 'melee', count: 2 }, { kind: 'ranged', count: 1 }], unit: agente, stance: 'advance', to: { u: 0.7, v: 0.7 } }] } },
             ],
@@ -466,7 +466,7 @@ export const diciembreNegro: ChapterDef[] = [
             title: 'Rompé el último cordón',
             hint: 'El Comisario y su cordón tapan la puerta. Quedan {n}.',
             objective: { kind: 'destroy', tag: 'ultimoCordon' },
-            onStart: { say: [{ ...comisario, text: 'Este es el último cordón. Lo dije en los otros también, pero este es en serio.' }] },
+            onStart: { say: [{ ...comisario, text: 'Este es el último cordón. Lo dije en los otros también, pero este es en serio. Atrás hay gente importante: los que se llevaron la plata.' }] },
             waves: [
               {
                 after: 22,
@@ -482,17 +482,17 @@ export const diciembreNegro: ChapterDef[] = [
             title: 'Llegá a la puerta',
             hint: 'Llevá a la columna hasta la puerta de la Rosada.',
             objective: { kind: 'reach', at: { objective: true }, radius: 2 },
-            onStart: { say: [{ ...comisario, text: 'Me ordenan resistir hasta nuevo aviso. El aviso tarda: lo tiene que firmar Don Lentísimo.' }] },
+            onStart: { say: [{ ...comisario, text: 'Me ordenan resistir hasta nuevo aviso. El aviso tarda: lo tiene que firmar Don Lentísimo, y está ocupado buscando la terraza.' }] },
             waves: [{ after: 6, event: { alert: '¡Salen de la Casa Rosada!', squads: [{ team: 'enemy', at: { objective: true }, troops: [{ kind: 'meleeAlt', count: 2 }, { kind: 'ranged', count: 2 }], unit: agente, stance: 'guard' }] } }],
           },
         ],
         finale: 'helicopter',
         finaleLines: {
-          rotor: [{ ...donLentisimo, text: 'Bueno... creo que... ya es hora... de irme. Despacito.' }],
+          rotor: [{ ...donLentisimo, text: 'Bueno... creo que... ya es hora... de irme. Despacito. El país... se lo dejo... a los bancos... que igual ya era de ellos.' }],
           liftoff: [{ ...rulo, text: '¡Se va! ¡Se va por arriba!' }],
           gone: [
-            { ...donaChela, text: '¡Y se llevó la birome del decreto!' },
-            { ...rulo, text: 'Ganó la Plaza. Ganó la gente. Mañana vemos qué hacemos con el país.' },
+            { ...donaChela, text: '¡Y se llevó la birome del decreto! Lo único que no nos habían sacado todavía.' },
+            { ...rulo, text: 'Ganó la Plaza. Ganó la gente. Ahora falta lo difícil: que el país sea de los que lo trabajan.' },
           ],
         },
       },
