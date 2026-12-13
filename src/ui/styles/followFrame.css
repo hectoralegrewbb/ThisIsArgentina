@@ -110,17 +110,12 @@ body[data-bp='xl'] .pip {
 }
 
 @keyframes pipOpen {
-  from {
-    opacity: 0;
-    transform: scale(0.7) translateY(-12px);
-  }
+  from { opacity: 0; transform: translateY(calc(var(--px) * -4)); animation-timing-function: steps(4, end); }
 }
 
 @keyframes pipSwap {
-  40% {
-    transform: scale(0.94);
-    filter: brightness(1.6);
-  }
+  0% { animation-timing-function: steps(1, end); }
+  40% { transform: translateY(var(--px)); filter: brightness(1.6); animation-timing-function: steps(1, end); }
 }
 
 @keyframes pipLive {
