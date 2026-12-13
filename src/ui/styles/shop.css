@@ -303,17 +303,12 @@ body[data-input='pointer'] .shopItem[data-status='available']:hover {
 }
 
 @keyframes shopBought {
-  40% {
-    transform: scale(1.05);
-    filter: brightness(1.5);
-  }
+  0% { animation-timing-function: steps(1, end); }
+  40% { transform: translateY(calc(var(--px) * -1)); filter: brightness(1.5); animation-timing-function: steps(2, end); }
 }
 
 @keyframes shopSpark {
-  to {
-    transform: translate(var(--dx), var(--dy)) scale(0.4);
-    opacity: 0;
-  }
+  to { transform: translate(var(--dx), var(--dy)); opacity: 0; }
 }
 
 @keyframes shopGlow {
