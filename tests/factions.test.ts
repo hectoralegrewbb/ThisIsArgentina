@@ -151,7 +151,8 @@ describe('simulación con habilidades', () => {
     run(shielded, 3);
     const lost = (sim: BattleSim) => sim.get('p')!.maxHp - sim.get('p')!.hp;
     expect(lost(plain)).toBeGreaterThan(0);
-    expect(lost(shielded)).toBeCloseTo(lost(plain) / 2, 0);
+    // Cada golpe se redondea a entero: con tres golpes la mitad puede correrse hasta un punto y medio.
+    expect(Math.abs(lost(shielded) - lost(plain) / 2)).toBeLessThanOrEqual(1.5);
   });
 
   it('el daño en área pega solo a rivales dentro del radio', () => {

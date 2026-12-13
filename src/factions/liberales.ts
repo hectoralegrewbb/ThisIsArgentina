@@ -13,7 +13,7 @@ export const liberales: FactionDef = {
   identity: 'Economía, eficiencia y tecnología.',
   palette: { primary: '#2fb67c', secondary: '#ffffff', accent: '#3b82f6' },
   units: {
-    melee: makeUnit('melee', 'seguridadPrivada', 'Seguridad Privada', 'Tanque barato', { hp: 150 }),
+    melee: makeUnit('melee', 'seguridadPrivada', 'Seguridad Privada', 'Tanque barato', { hp: 130 }),
     ranged: makeUnit('ranged', 'analistaDeMercado', 'Analista de Mercado', 'Debuffea la defensa enemiga'),
     tank: makeUnit('tank', 'tanqueDeInversion', 'Tanque de Inversión', 'Más caro, más daño', { cost: 180, dmg: 58 }),
     structure: buildings[0],
