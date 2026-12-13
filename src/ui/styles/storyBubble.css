@@ -23,7 +23,7 @@
   cursor: pointer;
   opacity: 0;
   transform: translateX(-24px);
-  transition: opacity 220ms var(--easeOut), transform 360ms var(--easeOutBack);
+  transition: opacity 210ms steps(3, end), transform 320ms steps(4, end);
 }
 
 .storyBubble.is-open {
@@ -98,24 +98,24 @@
 
 /* Sueño: cada palabra aparece despacito y cae medio pixel, como bostezando. */
 .storyBubble[data-mood='sleepy'] .storyBubble__ch.is-on {
-  transition: opacity 360ms var(--easeOut);
+  transition: opacity 360ms steps(3, end);
 }
 
 .storyBubble[data-mood='sleepy'] .storyBubble__word.is-on {
-  animation: yawn 700ms var(--easeOut);
+  animation: yawn 700ms steps(2, end);
 }
 
 /* Apurados: las letras llegan con un saltito. */
 .storyBubble[data-mood='fast'] .storyBubble__ch.is-on {
-  animation: zip 120ms var(--easeOut);
+  animation: zip 120ms steps(1, end);
 }
 
 .storyBubble__more {
   position: absolute;
   right: 6px;
-  bottom: 2px;
+  bottom: 3px;
   color: var(--sol);
-  font-size: 0.55rem;
+  line-height: 0;
   opacity: 0;
 }
 
@@ -134,7 +134,7 @@ body[data-input='touch'] .storyBubble {
   gap: 6px;
   padding: 5px 8px 7px;
   opacity: 0;
-  transform: translateY(-8px);
+  transform: translateY(-6px);
 }
 
 body[data-bp='xs'] .storyBubble.is-open,
@@ -164,10 +164,11 @@ body[data-input='touch'] .storyBubble__text {
 
 @keyframes shoutShake {
   0% {
-    transform: translateX(-1px) scale(1.12);
+    transform: translate(-1px, -1px);
+    filter: brightness(1.4);
   }
   50% {
-    transform: translateX(1px) rotate(-2deg);
+    transform: translateX(1px);
   }
   100% {
     transform: none;
@@ -176,7 +177,7 @@ body[data-input='touch'] .storyBubble__text {
 
 @keyframes yawn {
   from {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
   }
   to {
     transform: none;
@@ -185,7 +186,7 @@ body[data-input='touch'] .storyBubble__text {
 
 @keyframes zip {
   from {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
   }
   to {
     transform: none;

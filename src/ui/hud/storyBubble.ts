@@ -18,7 +18,9 @@ export function createStoryBubble(ctx: HudContext): HudComponent {
   const spoken = h('span', { class: 'storyBubble__sr' });
   const shown = h('span', { class: 'storyBubble__typed', 'aria-hidden': 'true' });
   const text = h('p', { class: 'storyBubble__text' }, [spoken, shown]);
-  const more = h('span', { class: 'storyBubble__more', 'aria-hidden': 'true', text: '▼' });
+  const more = h('span', { class: 'storyBubble__more', 'aria-hidden': 'true' });
+  // Flechita de "hay más" en píxeles (5×3), no con el ▼ de la tipografía.
+  more.innerHTML = '<svg viewBox="0 0 5 3" width="15" height="9" shape-rendering="crispEdges"><path d="M0 0h5v1h-1v1h-1v1h-1v-1h-1v-1h-1z" fill="currentColor"/></svg>';
   const el = h('button', { class: 'storyBubble', type: 'button', 'aria-live': 'polite', hidden: true }, [
     icon,
     h('span', { class: 'storyBubble__body' }, [speaker, text]),

@@ -5,7 +5,8 @@ import { h, replayClass } from '../dom';
 export const priceRatio = (price: Pick<PriceSnapshot, 'start' | 'value' | 'limit'>): number =>
   Math.max(0, Math.min(1, Math.log(price.value / price.start) / Math.log(price.limit / price.start)));
 
-const money = (value: number): string => `₳ ${value.toLocaleString('es-AR')}`;
+/** Australes con "A" (como en los carteles de la época): la letra pixel no trae el signo ₳. */
+const money = (value: number): string => `A ${value.toLocaleString('es-AR')}`;
 
 /**
  * Cartel de precios en vivo (capítulo de la hiperinflación): el precio grande, la raya del

@@ -1058,7 +1058,7 @@ test.describe('Recolectables', () => {
     const price = page.locator('#hud .goal__price');
     await expect(price).toBeVisible();
     await expect(price.locator('.price__item')).toHaveText('Kilo de pan');
-    await expect(price.locator('.price__value')).toContainText('₳');
+    await expect(price.locator('.price__value')).toContainText('A ');
     // El cartel entra en pantalla y no la tapa: queda dentro del ancho y arriba.
     const box = await price.boundingBox();
     const viewport = page.viewportSize();

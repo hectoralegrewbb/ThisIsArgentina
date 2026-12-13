@@ -21,7 +21,7 @@
   padding: 4px 6px 5px;
   background: rgba(0, 0, 0, 0.35);
   box-shadow: var(--pixelFrame);
-  transition: background 300ms ease;
+  transition: background 300ms steps(3, end);
 }
 
 .price[hidden] {
@@ -76,8 +76,10 @@
   inset: 0;
   transform-origin: 0 50%;
   transform: scaleX(var(--ratio, 0));
-  background: linear-gradient(90deg, #ffd166, #ef476f);
-  transition: transform 500ms var(--easeOutBack);
+  /* Bloque plano con la punta roja: sin degradé. */
+  background: #ffd166;
+  box-shadow: inset calc(var(--px) * -1) 0 0 0 #ef476f;
+  transition: transform 480ms steps(4, end);
 }
 
 .price__fuse {
@@ -114,25 +116,24 @@
 }
 
 .price.is-up {
-  animation: priceUp 650ms var(--easeOutBack);
+  animation: priceUp 650ms steps(1, end);
 }
 
 .price.is-up .price__value {
-  animation: priceValue 650ms ease;
+  animation: priceValue 650ms steps(1, end);
 }
 
 @keyframes priceUp {
   0% { transform: translateX(0); background: rgba(239, 71, 111, 0.55); }
-  15% { transform: translateX(-3px); }
-  30% { transform: translateX(3px); }
-  45% { transform: translateX(-2px); }
-  60% { transform: translateX(1px); }
-  100% { transform: translateX(0); }
+  15% { transform: translateX(calc(var(--px) * -1)); }
+  30% { transform: translateX(var(--px)); }
+  45% { transform: translateX(calc(var(--px) * -1)); }
+  60%, 100% { transform: translateX(0); }
 }
 
 @keyframes priceValue {
-  0% { transform: scale(1.35); color: #ef476f; }
-  100% { transform: scale(1); }
+  0% { transform: translateY(calc(var(--px) * -1)); color: #ef476f; }
+  40%, 100% { transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -155,7 +156,7 @@
   padding: 4px 6px 5px;
   background: rgba(0, 0, 0, 0.35);
   box-shadow: var(--pixelFrame);
-  transition: background 300ms ease;
+  transition: background 300ms steps(3, end);
 }
 
 .alarm[hidden] {
@@ -194,8 +195,9 @@
   inset: 0;
   transform-origin: 0 50%;
   transform: scaleX(var(--level, 0));
-  background: linear-gradient(90deg, #ffe7a3, #ff4a4a);
-  transition: transform 200ms linear;
+  background: #ff8a3d;
+  box-shadow: inset calc(var(--px) * -1) 0 0 0 #ff4a4a;
+  transition: transform 200ms steps(2, end);
 }
 
 .alarm[data-state='seen'] .alarm__status {
@@ -220,7 +222,7 @@
 }
 
 .alarm.is-tripped {
-  animation: alarmTrip 700ms var(--easeOutBack);
+  animation: alarmTrip 700ms steps(1, end);
 }
 
 @keyframes alarmBlink {
@@ -228,11 +230,11 @@
 }
 
 @keyframes alarmTrip {
-  0% { transform: scale(1.06); background: rgba(255, 74, 74, 0.7); }
-  20% { transform: translateX(-3px); }
-  40% { transform: translateX(3px); }
-  60% { transform: translateX(-2px); }
-  100% { transform: none; }
+  0% { filter: brightness(1.3); background: rgba(255, 74, 74, 0.7); }
+  20% { transform: translateX(calc(var(--px) * -1)); }
+  40% { transform: translateX(var(--px)); }
+  60% { transform: translateX(calc(var(--px) * -1)); filter: none; }
+  80%, 100% { transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -299,7 +301,7 @@
   font-size: 0.62rem;
   background: rgba(116, 172, 223, 0.22);
   box-shadow: var(--pixelFrame);
-  transition: background 250ms ease, opacity 250ms ease;
+  transition: background 240ms steps(3, end), opacity 240ms steps(3, end);
 }
 
 .cuts__name {
@@ -313,12 +315,12 @@
   position: absolute;
   left: 8%;
   right: 8%;
-  top: 50%;
-  height: 2px;
+  top: calc(50% - var(--px) / 2);
+  height: var(--px);
   background: #ff4a4a;
-  transform: scaleX(0) rotate(-8deg);
+  transform: scaleX(0);
   transform-origin: 0 50%;
-  transition: transform 220ms var(--easeOutBack);
+  transition: transform 210ms steps(3, end);
 }
 
 .cuts__chip.is-cut {
@@ -327,27 +329,27 @@
 }
 
 .cuts__chip.is-cut::after {
-  transform: scaleX(1) rotate(-8deg);
+  transform: scaleX(1);
 }
 
 .cuts__chip.is-slashed {
-  animation: cutSlash 520ms var(--easeOutBack);
+  animation: cutSlash 520ms steps(1, end);
 }
 
 .cuts__chip.is-back {
-  animation: cutBack 620ms var(--easeOutBack);
+  animation: cutBack 620ms steps(1, end);
 }
 
 @keyframes cutSlash {
-  0% { transform: scale(1.12); background: rgba(255, 74, 74, 0.7); }
-  30% { transform: translateX(-3px) rotate(-3deg); }
-  60% { transform: translateX(2px) rotate(2deg); }
+  0% { filter: brightness(1.3); background: rgba(255, 74, 74, 0.7); }
+  30% { transform: translateX(calc(var(--px) * -1)); }
+  60% { transform: translateX(var(--px)); filter: none; }
   100% { transform: none; }
 }
 
 @keyframes cutBack {
-  0% { transform: scale(0.8); background: rgba(116, 172, 223, 0.8); }
-  60% { transform: scale(1.12); }
+  0% { transform: translateY(var(--px)); background: rgba(116, 172, 223, 0.8); }
+  50% { transform: translateY(calc(var(--px) * -1)); filter: brightness(1.2); }
   100% { transform: none; }
 }
 

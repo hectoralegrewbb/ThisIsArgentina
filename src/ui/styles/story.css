@@ -107,7 +107,7 @@
   background: #1d2442;
   box-shadow: var(--pixelFrame), inset 0 calc(var(--px) * 2) 0 0 var(--chapterColor);
   cursor: pointer;
-  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+  transition: transform var(--fast) steps(1, end), filter var(--fast) steps(1, end);
 }
 
 .story__chapterArt {
@@ -169,7 +169,7 @@
 }
 
 .story__chapter[data-status='open'] {
-  animation: chapterGlow 2.2s ease-in-out infinite;
+  animation: chapterGlow 2.2s steps(1, end) infinite;
 }
 
 /* Títulos de sección en la portada ("Historia argentina", "Más historias"). */
@@ -216,8 +216,9 @@
   display: block;
   width: calc(var(--progress, 0) * 100%);
   height: 100%;
-  background: linear-gradient(90deg, var(--chapterColor), color-mix(in srgb, var(--chapterColor) 55%, white));
-  transition: width 600ms var(--easeOut);
+  background: var(--chapterColor);
+  box-shadow: inset 0 var(--px) 0 0 color-mix(in srgb, var(--chapterColor) 55%, white);
+  transition: width 600ms steps(4, end);
 }
 
 @keyframes yearPulse {
@@ -245,7 +246,7 @@
 
 .story__chapters.is-swapped,
 .story__briefing.is-swapped {
-  animation: swapIn 280ms var(--easeOut);
+  animation: swapIn 280ms steps(3, end);
 }
 
 .story__dialogue {
@@ -261,7 +262,7 @@
   align-items: flex-start;
   gap: 10px;
   opacity: 0;
-  animation: lineIn 380ms var(--easeOutBack) forwards;
+  animation: lineIn 360ms steps(3, end) forwards;
   animation-delay: calc(var(--i, 0) * 420ms + 120ms);
 }
 
@@ -324,7 +325,7 @@
   box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--panelLight), var(--pixelDrop);
   cursor: pointer;
   text-shadow: 0 var(--px) 0 rgba(0, 0, 0, 0.45);
-  transition: transform var(--fast) var(--easeOut), filter var(--fast);
+  transition: transform var(--fast) steps(1, end), filter var(--fast) steps(1, end);
 }
 
 /* ---------- Cierre del capítulo en la pantalla final ---------- */
@@ -407,7 +408,7 @@ body[data-input='pointer'] .story__play:hover {
 @keyframes lineIn {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.97);
+    transform: translateY(calc(var(--px) * 3));
   }
   to {
     opacity: 1;
@@ -417,7 +418,7 @@ body[data-input='pointer'] .story__play:hover {
 
 @keyframes chapterGlow {
   50% {
-    box-shadow: var(--pixelFrame), inset 0 calc(var(--px) * 2) 0 0 var(--chapterColor), 0 0 14px color-mix(in srgb, var(--chapterColor) 55%, transparent);
+    box-shadow: var(--pixelFrame), inset 0 0 0 var(--px) var(--chapterColor), 0 0 0 var(--px) color-mix(in srgb, var(--chapterColor) 55%, transparent);
   }
 }
 
@@ -428,10 +429,10 @@ body[data-input='pointer'] .story__play:hover {
     transform: none;
   }
   80% {
-    transform: rotate(-10deg);
+    transform: translateX(calc(var(--px) * -1));
   }
   90% {
-    transform: rotate(8deg);
+    transform: translateX(var(--px));
   }
 }
 
