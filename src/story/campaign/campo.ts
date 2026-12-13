@@ -1,6 +1,7 @@
 import type { ChapterDef } from '../chapters';
 import type { MissionAnchor, MissionSquad, SquadUnit } from '../missionScript';
 import { desempatador, donCosecha, ministroRetencion, patronaSilo, rulo } from './cast';
+import { neighborsJoin } from './reinforce';
 
 /**
  * Capítulo 3 · El campo (2008). Rulo maneja un camión y queda varado en un corte de ruta: esta vez
@@ -115,6 +116,7 @@ export const campo: ChapterDef[] = [
             title: 'Cortá la ruta',
             hint: 'El puente, el cruce y la ruta sur, los tres a la vez. Quedan {n}.',
             objective: { kind: 'holdAll', at: cortes, seconds: 85, radius: 2.4 },
+            reinforce: neighborsJoin({ every: 22, max: 3, at: { point: 'Chacra' }, to: { point: 'Cruce' }, alert: '¡Llegan chacareros de la colonia!' }),
             onStart: { say: [{ ...donCosecha, text: 'Un tractor en cada corte. Donde para el tractor, no pasa nadie.' }] },
             waves: [
               { after: 12, event: { alert: '¡Contrapiquetes por el peaje!', squads: [{ team: 'enemy', at: fromNorth, troops: [{ kind: 'melee', count: 3 }], unit: contrapiquete, stance: 'advance', to: { point: 'Puente' } }] } },
@@ -217,7 +219,7 @@ export const campo: ChapterDef[] = [
             objective: { kind: 'hold', at: { point: 'Pueblo' }, seconds: 50, radius: 3 },
             onStart: { say: [{ ...patronaSilo, text: 'Ahora que nos vean. Que nadie se vaya de la plaza hasta que lleguen las cámaras. Los de las cámaras son amigos del pool de siembra.' }] },
             waves: [
-              { after: 8, event: { alert: '¡Vienen a desarmar la plaza!', squads: [{ team: 'enemy', at: { u: 0.95, v: 0.3 }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 1 }], unit: contrapiquete, stance: 'advance', to: { point: 'Pueblo' } }] } },
+              { after: 8, event: { alert: '¡Vienen a desarmar la plaza!', squads: [{ team: 'enemy', at: { u: 0.62, v: 0.03 }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 1 }], unit: contrapiquete, stance: 'advance', to: { point: 'Pueblo' } }] } },
               { after: 28, event: { alert: '¡Más voceros por la ruta!', squads: [{ team: 'enemy', at: fromNorth, troops: [{ kind: 'ranged', count: 2 }, { kind: 'melee', count: 2 }], unit: vocero, stance: 'advance', to: { point: 'Pueblo' } }] } },
             ],
           },
@@ -293,6 +295,7 @@ export const campo: ChapterDef[] = [
             title: 'Aguantá la plaza',
             hint: 'Los tres lugares a la vez, sin rivales adentro, mientras se vota. Quedan {n}.',
             objective: { kind: 'holdAll', at: [{ point: 'Pasaje Juramento' }, { point: 'Parque a la Bandera' }, { objective: true }], seconds: 100, radius: 2.6 },
+            reinforce: neighborsJoin({ every: 24, max: 3, at: { point: 'Costanera' }, to: { objective: true }, alert: '¡Bajan rosarinos de la Costanera!' }),
             onStart: {
               alert: 'Empieza la votación en el Senado',
               say: [{ ...patronaSilo, text: 'Ya están votando. Un tractor en cada lugar, y que nadie se mueva hasta que terminen. Los peones tampoco: hoy no se paga el día.' }],

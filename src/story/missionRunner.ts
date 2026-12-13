@@ -34,6 +34,8 @@ export interface MissionWorld {
   enemyAlive?: number;
   /** Amontonamientos que todavía no abrieron paso. */
   crowdsClosed?: number;
+  /** Rivales que vienen en camino (con orden de avanzar o moverse), estén donde estén. */
+  enemyIncoming?: number;
 }
 
 export type LossReason = 'wiped' | 'escort' | 'time' | 'prices' | 'alarm';
@@ -44,6 +46,8 @@ export type MissionOutput =
   | { type: 'wave'; index: number; wave: number }
   /** Bajan refuerzos propios (el `reinforce` del paso). */
   | { type: 'reinforce'; index: number }
+  /** Sostener o aguantar sin rivales cerca ni oleadas por venir: el reloj corre más rápido. */
+  | { type: 'clear'; index: number }
   /** Pasó por uno de los lugares de un paso "juntá" (`place` es su índice). */
   | { type: 'collected'; index: number; place: number }
   /** El cartel remarcó: `level` subas en total. */
@@ -85,6 +89,15 @@ const holdDecay = 0.5;
 const wipeGrace = 0.5;
 /** Segundos para recuperar un ministerio, si el guion no dice otra cosa. */
 const defaultOfficeSeconds = 4;
+/**
+ * Cuando ya salieron todas las oleadas del paso y no hay rivales cerca, esperar no tiene
+ * gracia: el reloj de sostener/aguantar corre a este ritmo para que no sea difícil "por esperar".
+ */
+export const clearPace = 3;
+/** Radio alrededor del lugar en el que un rival todavía cuenta como amenaza. */
+export const clearRadius = 8;
+/** Segundos de calma seguida antes de apurar el reloj (no se apura entre dos golpes). */
+export const clearGrace = 2;
 
 /**
  * Avanza un guion de misión paso a paso. Es puro: no conoce Phaser ni la simulación,
@@ -104,7 +117,15 @@ export class MissionRunner {
   private elapsed = 0;
   private done = false;
   private wavesFired = 0;
+  /** Segundos de aguante que cuentan para "survive" (pueden correr a ritmo `clearPace`). */
+  private survived = 0;
+  /** Ya se avisó en este paso que el reloj corre más rápido. */
+  private clearAnnounced = false;
+  /** Segundos seguidos sin amenaza en este paso. */
+  private calmFor = 0;
   private reinforced = 0;
+  /** Segundo del paso en que bajó el último refuerzo. */
+  private lastReinforceAt = 0;
   private visited = new Set<number>();
   /** Amontonamientos ya abiertos cuando empezó el paso (abrir paso cuenta desde ahí). */
   private cheerBase: number | null = null;
@@ -155,6 +176,14 @@ export class MissionRunner {
     return this.index;
   }
 
+  /**
+   * ¿Algún paso que viene después vuelve a escoltar a los de esta etiqueta? Entonces los que
+   * llegan se quedan en el mapa (siguen camino) en vez de salir festejando.
+   */
+  escortContinues(tag: string): boolean {
+    return this.script.steps.slice(this.index + 1).some((step) => step.objective.kind === 'escort' && step.objective.tag === tag);
+  }
+
   get finished(): boolean {
     return this.done;
   }
@@ -183,7 +212,7 @@ export class MissionRunner {
     }
     // Las oleadas que salen en este cuadro todavía no pusieron a su gente en el mapa.
     this.wavesSettled = !this.wavesPending(step);
-    const waves = [...this.dueWaves(step), ...this.dueReinforce(step), ...this.trackCollect(step, world)];
+    const waves = [...this.dueWaves(step), ...this.dueReinforce(step, world), ...this.trackCollect(step, world)];
     const priced = this.stepPrices(dt, world);
     if (priced === 'over') {
       this.done = true;
@@ -196,7 +225,15 @@ export class MissionRunner {
       return [...waves, { type: 'lost', reason: 'alarm' }];
     }
     waves.push(...alarmed, ...this.stepCuts(dt, world));
-    this.trackHold(step, world, dt);
+    const quiet = this.isQuiet(step, world);
+    const pace = quiet && this.calmFor >= clearGrace ? clearPace : 1;
+    this.calmFor = quiet ? this.calmFor + dt : 0;
+    if (pace > 1 && !this.clearAnnounced) {
+      this.clearAnnounced = true;
+      waves.push({ type: 'clear', index: this.index });
+    }
+    this.survived += dt * pace;
+    this.trackHold(step, world, dt * pace);
     if (this.cheerBase === null) this.cheerBase = world.cheered ?? 0;
     if (this.ratio(step, world) < 1) return waves;
     const out: MissionOutput[] = [...waves, { type: 'stepDone', index: this.index }];
@@ -234,7 +271,11 @@ export class MissionRunner {
     this.held = 0;
     this.kills = 0;
     this.wavesFired = 0;
+    this.survived = 0;
+    this.clearAnnounced = false;
+    this.calmFor = 0;
     this.reinforced = 0;
+    this.lastReinforceAt = 0;
     this.wavesSettled = false;
     this.visited = new Set();
     this.cheerBase = null;
@@ -252,13 +293,23 @@ export class MissionRunner {
     return out;
   }
 
-  /** Refuerzos propios del paso: uno cada `every` segundos, hasta `max`. */
-  private dueReinforce(step: MissionStep): MissionOutput[] {
+  /**
+   * Refuerzos propios del paso: uno cada `every` segundos, hasta `max`. En "sostené todos" con
+   * menos tropa que lugares el paso no se puede cumplir: siguen bajando (cada medio `every`) para
+   * que el jugador no quede trabado esperando una derrota que no llega.
+   */
+  private dueReinforce(step: MissionStep, world: MissionWorld): MissionOutput[] {
     const rule = step.reinforce;
     if (!rule) return [];
     const out: MissionOutput[] = [];
     while (this.reinforced < rule.max && (this.reinforced + 1) * rule.every <= this.stepTime) {
       this.reinforced += 1;
+      this.lastReinforceAt = this.reinforced * rule.every;
+      out.push({ type: 'reinforce', index: this.index });
+    }
+    const short = step.objective.kind === 'holdAll' && world.playerAlive < step.objective.at.length;
+    if (short && this.stepTime - this.lastReinforceAt >= rule.every / 2) {
+      this.lastReinforceAt = this.stepTime;
       out.push({ type: 'reinforce', index: this.index });
     }
     return out;
@@ -325,6 +376,24 @@ export class MissionRunner {
     return out;
   }
 
+  /**
+   * ¿Ya no hay nada que esperar en un paso de sostener/aguantar? No viene ninguna oleada más,
+   * ningún rival está en camino y no queda ninguno cerca de los lugares (o no queda ninguno).
+   * Entonces el reloj corre a `clearPace`: la dificultad es pelear, no esperar.
+   */
+  private isQuiet(step: MissionStep, world: MissionWorld): boolean {
+    const objective = step.objective;
+    if (objective.kind !== 'hold' && objective.kind !== 'holdAll' && objective.kind !== 'survive') return false;
+    if (!this.wavesSettled) return false;
+    if (world.enemyAlive === 0) return true;
+    if (objective.kind === 'survive' || (world.enemyIncoming ?? 0) > 0) return false;
+    const places = objective.kind === 'hold' ? [objective.at] : objective.at;
+    return places.every((at) => {
+      const near = world.presence(at, clearRadius);
+      return near.player > 0 && near.enemy === 0;
+    });
+  }
+
   /** Sostener: suma con tropa propia y sin rivales; sin nadie propio se enfría despacio. */
   private trackHold(step: MissionStep, world: MissionWorld, dt: number): void {
     const objective = step.objective;
@@ -388,7 +457,7 @@ export class MissionRunner {
       case 'recruit':
         return Math.max(0, objective.count - world.joined(objective.tag));
       case 'survive':
-        return Math.max(0, Math.ceil(objective.seconds - this.stepTime));
+        return Math.max(0, Math.ceil(objective.seconds - this.survived));
       case 'defeat':
         return Math.max(0, this.defeatTarget(objective.count, world) - this.kills);
       case 'destroy':
@@ -417,7 +486,7 @@ export class MissionRunner {
       case 'holdAll':
         return Math.min(1, this.held / objective.seconds);
       case 'survive':
-        return Math.min(1, this.stepTime / objective.seconds);
+        return Math.min(1, this.survived / objective.seconds);
       case 'defeat':
         return fraction(this.kills, this.defeatTarget(objective.count, world));
       case 'collect':
