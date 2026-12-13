@@ -577,6 +577,13 @@ test.describe('HUD responsive', () => {
 
     await page.evaluate(() => (window as unknown as { __tia: Tia }).__tia.finish('won'));
     const end = page.locator('.endScreen');
+    // Primero la tapa del diario cuenta lo que pasó; un toque la cierra.
+    const clipping = end.locator('.clipping');
+    await expect(clipping.locator('.clipping__name')).toHaveText('Crónica Roja');
+    await expect(clipping.locator('.clipping__hint')).toHaveClass(/is-on/);
+    await testInfo.attach(`clipping-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    await clipping.click();
+    await expect(clipping).toHaveCount(0);
     // Resumen: cuenta solo y recién después aparecen los botones; un toque lo salta.
     await expect(end.locator('.endScreen__card')).toHaveClass(/is-revealing/);
     await expect(end.locator('.endScreen__rematch')).toBeDisabled();

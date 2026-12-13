@@ -4,10 +4,12 @@ import { getMap } from '../../maps';
 import { dailyChallenge, dailyMet, recordDaily } from '../../match/dailyChallenge';
 import { difficulties, difficultyOrder, type Difficulty } from '../../match/rules';
 import { getChapter, nextChapter, type StoryLine } from '../../story/chapters';
+import { clippingFor } from '../../story/clippings';
 import { missionPar, missionResult } from '../../story/missionScore';
 import { attachRipple, h, replayClass } from '../dom';
 import type { HudComponent, HudContext } from './context';
 import { formatClock } from './matchBar';
+import { showClipping } from './clippingView';
 import { playSummary, type SummaryRow } from './missionSummary';
 
 const headlines: Record<EndPhase, Record<MatchReason, (objective: string) => string>> = {
@@ -94,6 +96,7 @@ export function createEndScreen(ctx: HudContext): HudComponent {
 
   // Resumen de misión: mientras cuenta, los botones esperan; un toque en la tarjeta lo salta.
   let skipSummary: (() => void) | null = null;
+  let closeClipping: (() => void) | null = null;
   card.addEventListener('click', (event) => {
     if (!skipSummary || (event.target instanceof Element && event.target.closest('button'))) return;
     skipSummary();
@@ -115,6 +118,7 @@ export function createEndScreen(ctx: HudContext): HudComponent {
   const show = (state: GameState): void => {
     const phase = state.match.phase;
     if (phase !== 'won' && phase !== 'lost') {
+      closeClipping?.();
       el.hidden = true;
       el.classList.remove('is-open');
       return;
@@ -139,8 +143,10 @@ export function createEndScreen(ctx: HudContext): HudComponent {
     stars.setAttribute('aria-label', `${earned} de 3 estrellas`);
     stars.hidden = phase !== 'won';
     const starEls = [...stars.children] as HTMLElement[];
+    closeClipping?.();
     skipSummary?.();
     skipSummary = null;
+    card.classList.remove('is-behind');
     if (result) {
       const rows: SummaryRow[] = [
         { label: 'Tiempo', value: Math.floor(state.match.elapsed), format: formatClock },
@@ -153,20 +159,37 @@ export function createEndScreen(ctx: HudContext): HudComponent {
       ];
       stars.title = [result.fast ? 'Rápido' : `Más rápido que ${formatClock(result.par)}`, result.careful ? 'Cuidaste a la columna' : 'Perdé menos de los que se suman'].join(' · ');
       lockButtons(true);
-      skipSummary = playSummary({
-        list: stats,
-        rows,
-        stars: starEls,
-        earned,
-        still: state.preferences.reducedMotion,
-        onRow: () => ctx.events.emit('uiSound', { id: 'coin' }),
-        onStar: (_, last) => ctx.actions.feel(last && earned === 3 ? 'levelUp' : 'capture'),
-        onDone: () => {
-          skipSummary = null;
-          lockButtons(false);
-          rematch.focus({ preventScroll: true });
-        },
-      });
+      const still = state.preferences.reducedMotion;
+      const startSummary = (): void => {
+        card.classList.remove('is-behind');
+        skipSummary = playSummary({
+          list: stats,
+          rows,
+          stars: starEls,
+          earned,
+          still,
+          onRow: () => ctx.events.emit('uiSound', { id: 'coin' }),
+          onStar: (_, last) => ctx.actions.feel(last && earned === 3 ? 'levelUp' : 'capture'),
+          onDone: () => {
+            skipSummary = null;
+            lockButtons(false);
+            rematch.focus({ preventScroll: true });
+          },
+        });
+      };
+      // Al ganar, primero la tapa del diario cuenta lo que pasó; después, el resumen.
+      const clipping = phase === 'won' ? clippingFor(state.chapterId) : undefined;
+      if (clipping) {
+        card.classList.add('is-behind');
+        closeClipping = showClipping(el, clipping, {
+          still,
+          onLand: () => ctx.events.emit('uiSound', { id: 'clipping' }),
+          onClose: () => {
+            closeClipping = null;
+            startSummary();
+          },
+        });
+      } else startSummary();
     } else {
       lockButtons(false);
       stars.title = '';
