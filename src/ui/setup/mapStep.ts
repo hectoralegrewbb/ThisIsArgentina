@@ -3,6 +3,7 @@ import { allMaps, getMap } from '../../maps';
 import { difficulties, difficultyOrder } from '../../match/rules';
 import { getMode, isCrowded, matchModes, modes } from '../../core/teams';
 import { h, replayClass } from '../dom';
+import { pixelIcon } from '../pixelIcons';
 import { choice, cycleIn, type PickerStep, type StepContext } from './pickerKit';
 import { factionOrder } from './setupDraft';
 import { mapPreview } from './mapPreview';
@@ -16,8 +17,8 @@ export function createMapStep(ctx: StepContext): PickerStep {
     }, { 'data-map': map.id, 'aria-label': map.name });
     card.replaceChildren(
       h('span', { class: 'picker__mapThumb', 'aria-hidden': 'true' }, [mapPreview(map)]),
-      h('span', { class: 'picker__mapName', text: map.bonus ? `★ ${map.name}` : map.name }),
-      h('span', { class: 'picker__mapLock', 'aria-hidden': 'true', text: '🔒' }),
+      h('span', { class: 'picker__mapName' }, [...(map.bonus ? [pixelIcon('star')] : []), map.name]),
+      h('span', { class: 'picker__mapLock', 'aria-hidden': 'true' }, [pixelIcon('lock')]),
     );
     return card;
   });

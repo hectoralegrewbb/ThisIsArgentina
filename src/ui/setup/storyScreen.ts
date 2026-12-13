@@ -8,6 +8,8 @@ import { getMap } from '../../maps';
 import { campaign, campaignChapterOf, type CampaignChapter } from '../../story/campaign';
 import { chapters, chapterStatus, getChapter, type ChapterDef } from '../../story/chapters';
 import { attachRipple, h, replayClass } from '../dom';
+import { storyIcon } from '../pixel/storyIcons';
+import { speakerPortrait } from '../speakerPortrait';
 import { campaignStatus, missionCard, storyCard, yearArt } from './storyCards';
 
 export interface StoryScreen {
@@ -78,7 +80,7 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
     const road = storyCard({
       status: roadCount === chapters.length ? 'cleared' : 'open',
       color: '#f6c445',
-      art: h('span', { class: 'story__year', text: '🏛' }),
+      art: h('span', { class: 'story__year story__year--icon' }, [storyIcon('casaRosada')]),
       number: 'Escaramuzas',
       title: 'Camino a la Rosada',
       teaser: 'Cinco plazas, cinco facciones y un sillón.',
@@ -128,7 +130,7 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
         showBriefing(chapter, here);
       });
     });
-    showList(here, 'Camino a la Rosada', count === chapters.length ? 'Modo historia · Camino completo 🏆' : `Modo historia · ${count} de ${chapters.length}`, cards);
+    showList(here, 'Camino a la Rosada', count === chapters.length ? 'Modo historia · Camino completo' : `Modo historia · ${count} de ${chapters.length}`, cards);
   };
 
   const setupLine = (chapter: ChapterDef): string => {
@@ -136,7 +138,7 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
     if (mission.cast) return mission.cast;
     const faction = factions[chapter.factionId];
     const leader = getLeader(chapter.factionId, mission.leaderId);
-    return `Jugás con ${faction.name} y ${leader.icon} ${leader.name} (${leader.perk.toLowerCase()}). Rival: ${factions[mission.enemyFactionId].name}.`;
+    return `Jugás con ${faction.name} y ${leader.name} (${leader.perk.toLowerCase()}). Rival: ${factions[mission.enemyFactionId].name}.`;
   };
 
   const showBriefing = (chapter: ChapterDef, from: View): void => {
@@ -151,7 +153,7 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
     briefing.replaceChildren(
       h('ol', { class: 'story__dialogue' }, mission.briefing.map((line, index) => {
         const item = h('li', { class: 'story__line' }, [
-          h('span', { class: 'story__lineIcon', 'aria-hidden': 'true', text: line.icon }),
+          h('span', { class: 'story__lineIcon', 'aria-hidden': 'true' }, [speakerPortrait(line.icon)]),
           h('span', { class: 'story__lineBody' }, [h('strong', { class: 'story__speaker', text: line.speaker }), h('span', { text: line.text })]),
         ]);
         item.style.setProperty('--i', String(index));

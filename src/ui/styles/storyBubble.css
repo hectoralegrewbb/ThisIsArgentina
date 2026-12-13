@@ -32,9 +32,11 @@
 }
 
 .storyBubble__icon {
+  --speakerPx: 2px;
+  display: grid;
   flex: none;
-  font-size: 1.4rem;
-  line-height: 1;
+  place-items: end center;
+  line-height: 0;
 }
 
 .storyBubble.is-open .storyBubble__icon {
@@ -140,12 +142,6 @@ body[data-bp='sm'] .storyBubble.is-open,
 body[data-input='touch'] .storyBubble.is-open {
   opacity: 0.94;
   transform: none;
-}
-
-body[data-bp='xs'] .storyBubble__icon,
-body[data-bp='sm'] .storyBubble__icon,
-body[data-input='touch'] .storyBubble__icon {
-  font-size: 1.05rem;
 }
 
 body[data-bp='xs'] .storyBubble__text,

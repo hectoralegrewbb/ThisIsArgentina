@@ -3,9 +3,11 @@ import { getMap } from '../../maps';
 import type { CampaignChapter } from '../../story/campaign';
 import { chapterStatus, type ChapterDef, type ChapterStatus } from '../../story/chapters';
 import { attachRipple, h } from '../dom';
+import { pixelIcon, type PixelIcon } from '../pixelIcons';
 import { mapPreview } from './mapPreview';
 
-export const badges: Record<ChapterStatus, string> = { cleared: '✓ Jugado', open: '▶ Disponible', locked: '🔒 Bloqueado', soon: 'Próximamente' };
+export const badges: Record<ChapterStatus, string> = { cleared: 'Jugado', open: 'Disponible', locked: 'Bloqueado', soon: 'Próximamente' };
+const badgeIcons: Partial<Record<ChapterStatus, PixelIcon>> = { cleared: 'check', open: 'play', locked: 'lock' };
 
 /** Estado de un capítulo de la campaña a partir de sus misiones. */
 export function campaignStatus(chapter: CampaignChapter, cleared: readonly string[]): ChapterStatus {
@@ -51,7 +53,8 @@ export function storyCard(options: CardOptions): HTMLElement {
       h('span', { class: 'story__stars', role: 'img', 'aria-label': `${earned} de 3 estrellas` }, [0, 1, 2].map((i) => h('span', { class: `story__star${i < earned ? ' is-earned' : ''}`, 'aria-hidden': 'true' }))),
     );
   }
-  parts.push(h('span', { class: 'story__badge', text: badges[status] }));
+  const badgeIcon = badgeIcons[status];
+  parts.push(h('span', { class: 'story__badge' }, badgeIcon ? [pixelIcon(badgeIcon), badges[status]] : [badges[status]]));
   const button = h('button', { class: 'story__chapter', type: 'button', 'data-chapter': options.id, 'data-status': status, 'aria-disabled': String(status === 'locked' || status === 'soon') }, parts);
   button.style.setProperty('--chapterColor', options.color);
   attachRipple(button);
