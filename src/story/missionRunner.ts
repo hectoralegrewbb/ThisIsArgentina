@@ -28,6 +28,8 @@ export interface MissionWorld {
   joined(tag?: string): number;
   /** Cuántos de la tropa propia están en el cono de algún guardia (infiltración). */
   spotted?: number;
+  /** Amontonamientos que ya abrieron paso en la misión (festejo). */
+  cheered?: number;
 }
 
 export type LossReason = 'wiped' | 'escort' | 'time' | 'prices' | 'alarm';
@@ -91,6 +93,8 @@ export class MissionRunner {
   private done = false;
   private wavesFired = 0;
   private visited = new Set<number>();
+  /** Amontonamientos ya abiertos cuando empezó el paso (abrir paso cuenta desde ahí). */
+  private cheerBase: number | null = null;
   private readonly prices: PriceMeter | null;
   private readonly alarm: AlarmMeter | null;
   private readonly cuts: CutLedger | null;
@@ -178,6 +182,7 @@ export class MissionRunner {
     }
     waves.push(...alarmed, ...this.stepCuts(dt, world));
     this.trackHold(step, world, dt);
+    if (this.cheerBase === null) this.cheerBase = world.cheered ?? 0;
     if (this.ratio(step, world) < 1) return waves;
     const out: MissionOutput[] = [...waves, { type: 'stepDone', index: this.index }];
     if (this.index + 1 >= this.script.steps.length) {
@@ -215,6 +220,7 @@ export class MissionRunner {
     this.kills = 0;
     this.wavesFired = 0;
     this.visited = new Set();
+    this.cheerBase = null;
     return [{ type: 'stepStarted', index }];
   }
 
@@ -300,6 +306,12 @@ export class MissionRunner {
     else if (presence.every((p) => p.player === 0)) this.held = Math.max(0, this.held - dt * holdDecay);
   }
 
+  /** Amontonamientos abiertos desde que empezó el paso. */
+  private cheeredInStep(world: MissionWorld): number {
+    const now = world.cheered ?? 0;
+    return now - (this.cheerBase ?? now);
+  }
+
   /** Cuántos de la escolta tienen que llegar. */
   private escortNeeded(objective: Extract<MissionStep['objective'], { kind: 'escort' }>, world: MissionWorld): number {
     return Math.max(1, Math.ceil((objective.share ?? 1) * world.tagSpawned(objective.tag) - 1e-9));
@@ -337,6 +349,8 @@ export class MissionRunner {
         return objective.at.length - this.visited.size;
       case 'offices':
         return Math.max(0, objective.count - (this.offices?.claimed ?? 0));
+      case 'cheer':
+        return Math.max(0, objective.count - this.cheeredInStep(world));
       default:
         return null;
     }
@@ -362,6 +376,8 @@ export class MissionRunner {
         return this.visited.size / objective.at.length;
       case 'offices':
         return Math.min(1, (this.offices?.claimed ?? 0) / objective.count);
+      case 'cheer':
+        return Math.min(1, this.cheeredInStep(world) / objective.count);
       case 'destroy': {
         const spawned = world.tagSpawned(objective.tag);
         return spawned === 0 ? 0 : 1 - world.tagAlive(objective.tag) / spawned;

@@ -30,6 +30,7 @@ import { troopDef, type TroopKind } from '../units/troops';
 import { makeUnit, type UnitDef } from '../units/types';
 import type { Army, ArmyDeath } from '../world/army';
 import { playHelicopterFinale } from '../world/helicopterFinale';
+import { playPartyFinale } from '../world/partyFinale';
 import { gridToWorld } from '../world/isoMath';
 import { MissionMarker } from '../world/missionMarker';
 import { heroLooks } from '../world/pixel/heroLooks';
@@ -43,6 +44,7 @@ import { MissionRecruits } from './missionRecruits';
 import { MissionRubble } from './missionRubble';
 import { MissionWatch } from './missionWatch';
 import { MissionCuts } from './missionCuts';
+import { MissionCrowds } from './missionCrowds';
 import type { PlacementWorld } from './placement';
 
 export interface MissionDirectorDeps {
@@ -102,6 +104,7 @@ export class MissionDirector implements Director {
   private readonly rubble: MissionRubble;
   private readonly watch: MissionWatch;
   private readonly cuts: MissionCuts;
+  private readonly crowds: MissionCrowds;
   private spotted = 0;
   /** Tropa propia en el mapa (para que el hospital devuelva a la que cae) y las que esperan volver. */
   private readonly roster = new Map<string, Pick<MissionSquad, 'troops' | 'unit' | 'gear'>>();
@@ -183,6 +186,7 @@ export class MissionDirector implements Director {
       },
     });
     this.cuts = new MissionCuts({ scene, army, fx, reducedMotion, resolve: (at) => this.anchor(at), feel: (kind) => deps.actions.feel(kind), alert: (text, tone) => deps.actions.alert(text, tone) });
+    this.crowds = new MissionCrowds({ scene, army, nav: layout.nav, fx, reducedMotion, resolve: (at) => this.anchor(at), feel: (kind) => deps.actions.feel(kind), alert: (text, tone) => deps.actions.alert(text, tone) });
     if (script.cuts?.offices?.length) this.cuts.setOffices(script.cuts.offices, script.cuts.officeRadius ?? defaultHoldRadius);
     script.hazards?.forEach((hazard) => this.addHazard(hazard, false));
     script.structures?.forEach((structure) => this.placeStructure(structure));
@@ -202,6 +206,7 @@ export class MissionDirector implements Director {
     this.cures.destroy();
     this.rubble.destroy();
     this.watch.destroy();
+    this.crowds.destroy();
     this.recruits.destroy();
     this.finale?.();
     this.finale = null;
@@ -220,6 +225,7 @@ export class MissionDirector implements Director {
     this.hazards.update(dt);
     this.cures.update(dt);
     this.rubble.update(dt);
+    this.crowds.update(dt);
     this.spotted = this.watch.update(dt, this.runner.disguised);
     if (this.finale) return;
     this.recruits.update();
@@ -284,6 +290,7 @@ export class MissionDirector implements Director {
     this.rubble.relayout();
     this.watch.relayout();
     this.cuts.relayout();
+    this.crowds.relayout();
     this.recruits.relayout();
   }
 
@@ -350,6 +357,10 @@ export class MissionDirector implements Director {
 
   /** Ganó: con cierre fijo se cuenta la escena; sin cierre, pantalla final directo. */
   private win(): void {
+    if (this.deps.script.finale === 'party') {
+      this.party();
+      return;
+    }
     if (this.deps.script.finale !== 'helicopter') {
       this.forceEnd('won');
       return;
@@ -377,6 +388,32 @@ export class MissionDirector implements Director {
         const lines = this.deps.script.finaleLines?.[moment];
         if (lines?.length) this.say(lines);
         this.deps.actions.feel(moment === 'gone' ? 'levelUp' : 'order');
+      },
+      done: () => this.forceEnd('won'),
+    });
+  }
+
+  /** Vuelta olímpica: los personajes de la campaña salen a saludar donde está la tropa. */
+  private party(): void {
+    const { script, army } = this.deps;
+    const mine = army.simUnits().filter((unit) => unit.team === 'player' && !unit.isStatic && unit.hp > 0);
+    const at = script.finaleAt
+      ? this.anchor(script.finaleAt)
+      : mine.length
+        ? { col: mine.reduce((sum, unit) => sum + unit.pos.col, 0) / mine.length, row: mine.reduce((sum, unit) => sum + unit.pos.row, 0) / mine.length }
+        : this.startFocus;
+    const center = gridToWorld(at.col, at.row);
+    this.finale = playPartyFinale({
+      scene: this.deps.scene,
+      fx: this.deps.fx,
+      reducedMotion: this.deps.store.getState().preferences.reducedMotion,
+      center: { x: center.x, y: center.y - 20 },
+      heroes: script.finaleHeroes ?? [],
+      panTo: (x, y) => this.deps.panTo(x, y),
+      beat: (moment) => {
+        const lines = script.finaleLines?.[moment];
+        if (lines?.length) this.say(lines);
+        this.deps.actions.feel(moment === 'cheer' ? 'levelUp' : 'order');
       },
       done: () => this.forceEnd('won'),
     });
@@ -532,6 +569,7 @@ export class MissionDirector implements Director {
     if (hazard.kind === 'cure') this.cures.add(hazard);
     else if (hazard.kind === 'rubble') this.rubble.add(hazard, live);
     else if (hazard.kind === 'pass') this.watch.addPass(hazard);
+    else if (hazard.kind === 'crowd') this.crowds.add(hazard, live);
     else this.hazards.add(hazard);
   }
 
@@ -615,6 +653,7 @@ export class MissionDirector implements Director {
       tagArrived: (tag, at, radius) => this.arrive(tag, at, radius),
       joined: (tag) => this.recruits.joined(tag),
       spotted: this.spotted,
+      cheered: this.crowds.cheered,
     };
   }
 
