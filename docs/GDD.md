@@ -219,6 +219,8 @@ Se ven en el paso "Elegí tu líder": grande en la ficha (con un respiro suave y
 
 **Música del menú.** El menú de inicio y la elección de partida suenan con "Boleta de Pixel" (versión B, murga 8-bit) en loop (`public/music/boletaDePixel.mp3`, `src/audio/menuTrack.ts`). Sale por el bus de música, así que respeta el volumen de música de Ajustes; entra con un fundido de 1,2 s y se apaga con otro fundido al empezar la partida, donde vuelve el tema chiptune de la facción.
 
+**Efectos grabados.** Los 20 efectos que más suenan (golpes, disparos, caídas, explosiones, derrumbes, agua, Influencia, recolectables, curación, banderas, subir de nivel y los botones y órdenes) son grabaciones 8-bit de SunoBoard en `public/sfx/<id>.mp3`, recortadas y niveladas a -16 dBFS. `src/audio/sampleDefs.ts` fija cuánto pesa cada una en la mezcla (lo frecuente bajito, lo raro grande) y `src/audio/sampleBank.ts` las carga después del primer gesto. El jitter de cada receta se vuelve variación de tono. Si un archivo falta o no carga, suena la receta por código de `sfxRecipes.ts`. Levantar o entregar un recolectable propio tiene sonido propio (`relicPickup`), y las explosiones de proyectiles y artillería ahora suenan (`WorldFx.boom`). Las obras, la reparación, el giro, los avisos y los jingles de ganar y perder siguen por código.
+
 ## 7. Modo historia: "Historia argentina" (diciembre 2026)
 
 Campaña de siete capítulos sobre momentos que el país vivió en la calle. Cada capítulo tiene 3 o 4

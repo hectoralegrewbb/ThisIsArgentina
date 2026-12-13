@@ -13,6 +13,7 @@ export const hapticPatterns = {
   order: [10, 25, 14],
   attack: [22, 20, 32],
   capture: [14, 40, 14, 40, 30],
+  relic: [10, 30, 10, 30, 24],
   alert: [60, 60, 60],
   victory: [40, 60, 40, 60, 40, 60, 160],
   defeat: [120, 80, 200],

@@ -333,7 +333,7 @@ export class GameActions {
 
   /** Novedades de los recolectables: aparece uno, lo levantás o lo entregás vos, o se lo lleva el rival. */
   relicNews(text: string, mood: 'spawned' | 'mine' | 'theirs'): void {
-    this.haptics.play(mood === 'mine' ? 'capture' : mood === 'theirs' ? 'alert' : 'tap');
+    this.haptics.play(mood === 'mine' ? 'relic' : mood === 'theirs' ? 'alert' : 'tap');
     this.events.emit('alert', { text, tone: mood === 'theirs' ? 'bad' : 'good' });
   }
 
