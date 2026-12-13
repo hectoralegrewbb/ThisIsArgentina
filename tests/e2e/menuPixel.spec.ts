@@ -20,13 +20,14 @@ test.describe('menús en pixel art', () => {
     }
   });
 
-  test('la pantalla de carga dibuja sus figuras en píxeles', async ({ page }) => {
-    await page.goto('/');
-    const figures = page.locator('.loader__figure');
-    if ((await figures.count()) === 0) return; // ya terminó de cargar
-    for (const figure of await figures.all()) {
-      await expect(figure).toHaveAttribute('shape-rendering', 'crispEdges');
-      await expect(figure).toHaveAttribute('viewBox', '0 0 16 16');
+  test('la pantalla de carga dibuja sus figuras en píxeles', async ({ request }) => {
+    // Se mira el HTML servido: la pantalla de carga puede desaparecer antes de que el test la alcance.
+    const html = await (await request.get('/')).text();
+    const figures = html.match(/<svg[^>]*class="loader__figure[^"]*"[^>]*>/g) ?? [];
+    expect(figures.length).toBe(3);
+    for (const tag of figures) {
+      expect(tag).toContain('shape-rendering="crispEdges"');
+      expect(tag).toContain('viewBox="0 0 16 16"');
     }
   });
 });
