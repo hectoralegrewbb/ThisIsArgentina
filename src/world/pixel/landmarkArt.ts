@@ -160,8 +160,36 @@ function drawCongreso(): IsoArt {
   return { canvas: pc, anchor: north };
 }
 
+/** Móvil de la tele: camioneta blanca con la franja celeste, el cartel de EN VIVO y la antena. */
+function drawMovilTele(): IsoArt {
+  const { pc, north } = createIsoArt(3, 2, 48, 8);
+  pc.ellipse(centerOf(north).x, centerOf(north).y + 2, 30, 9, shade(0x3a3f52, 0.15));
+  const body = isoBox(pc, { x: north.x + halfW * 0.25, y: north.y + halfH * 0.3 }, 2.4, 1.5, 20, { top: 0xf4f1ea, left: 0xffffff, right: 0xdcd6ca });
+  // Franja celeste a lo largo y ventanas de la cabina adelante.
+  for (let t = 0.02; t < 0.98; t += 0.02) {
+    const stripe = onFace(body.west, body.south, t, 8);
+    pc.rect(stripe.x, stripe.y, 2, 2, 0x74acdf);
+  }
+  const cab = onFace(body.south, body.east, 0.5, 16);
+  pc.rect(cab.x - 7, cab.y, 14, 6, 0x3e4a60).rect(cab.x - 6, cab.y + 1, 4, 2, 0x9fd4ff).rect(cab.x + 4, cab.y + 2, 2, 3, 0xffd23f);
+  [0.18, 0.78].forEach((t) => {
+    const wheel = onFace(body.west, body.south, t, -1);
+    pc.ellipse(wheel.x, wheel.y, 3, 2, 0x26262e).set(wheel.x, wheel.y, 0x8d93a1);
+  });
+  // Cartel EN VIVO en rojo sobre el costado.
+  const sign = onFace(body.west, body.south, 0.45, 17);
+  pc.rect(sign.x - 8, sign.y, 16, 5, 0xd83a3a).rect(sign.x - 6, sign.y + 2, 1, 1, 0xffffff).rect(sign.x - 3, sign.y + 2, 6, 1, 0xffffff).ellipse(sign.x + 6, sign.y + 2, 1, 1, 0xffffff);
+  // Antena parabólica en el techo.
+  const roof = { x: body.south.x - halfW * 0.4, y: body.south.y - 20 - halfH * 0.9 };
+  pc.rect(roof.x, roof.y - 12, 2, 12, 0x6b7385).ellipse(roof.x + 2, roof.y - 17, 9, 6, 0x9aa1b0).ellipse(roof.x + 3, roof.y - 18, 6, 4, 0xe8eef4);
+  pc.line(roof.x + 3, roof.y - 18, roof.x + 9, roof.y - 23, 0x6b7385).set(roof.x + 9, roof.y - 24, 0xd83a3a);
+  pc.outline(ink);
+  return { canvas: pc, anchor: north };
+}
+
 const painters: Record<ObjectiveArt, () => IsoArt> = {
   congreso: drawCongreso,
+  movilTele: drawMovilTele,
   cartel: drawCartel,
   casaRosada: drawCasaRosada,
   obelisco: drawObelisco,

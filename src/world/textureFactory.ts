@@ -51,4 +51,5 @@ export const textureKeys = {
   relic: (kind: string): string => `relic:${kind}`,
   snack: (kind: string): string => `snack:${kind}`,
   rubble: (kind: string): string => `rubble:${kind}`,
+  pass: 'mission:pass',
 } as const;

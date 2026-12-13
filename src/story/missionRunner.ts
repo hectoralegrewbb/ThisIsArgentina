@@ -1,3 +1,4 @@
+import { AlarmMeter, type AlarmSnapshot } from './alarmMeter';
 import { PriceMeter, type PriceSnapshot } from './priceMeter';
 import {
   defaultHoldRadius,
@@ -24,9 +25,11 @@ export interface MissionWorld {
   tagArrived(tag: string, at: MissionAnchor, radius: number): number;
   /** Grupos de reclutas que ya se sumaron (con esa etiqueta, o todos). */
   joined(tag?: string): number;
+  /** Cuántos de la tropa propia están en el cono de algún guardia (infiltración). */
+  spotted?: number;
 }
 
-export type LossReason = 'wiped' | 'escort' | 'time' | 'prices';
+export type LossReason = 'wiped' | 'escort' | 'time' | 'prices' | 'alarm';
 
 export type MissionOutput =
   | { type: 'stepStarted'; index: number }
@@ -36,6 +39,8 @@ export type MissionOutput =
   | { type: 'collected'; index: number; place: number }
   /** El cartel remarcó: `level` subas en total. */
   | { type: 'priceUp'; level: number; value: number }
+  /** Sonó la alarma (`trips` veces en total). */
+  | { type: 'alarm'; trips: number }
   | { type: 'won' }
   | { type: 'lost'; reason: LossReason };
 
@@ -55,6 +60,8 @@ export interface MissionSnapshot {
   price: PriceSnapshot | null;
   /** Lugares del paso "juntá" que ya se tocaron (índices). */
   collected: number[];
+  /** Alarma de infiltración, si la misión la tiene. */
+  alarm: AlarmSnapshot | null;
 }
 
 /** Tiempo sin nadie adentro antes de que una toma empiece a enfriarse. */
@@ -76,9 +83,21 @@ export class MissionRunner {
   private wavesFired = 0;
   private visited = new Set<number>();
   private readonly prices: PriceMeter | null;
+  private readonly alarm: AlarmMeter | null;
 
   constructor(private readonly script: MissionScript) {
     this.prices = script.prices ? new PriceMeter(script.prices) : null;
+    this.alarm = script.alarm ? new AlarmMeter(script.alarm) : null;
+  }
+
+  /** Credencial de amigo: los guardias no ven a nadie esos segundos. */
+  disguise(seconds: number): void {
+    this.alarm?.disguise(seconds);
+  }
+
+  /** Para la escena: con credencial los conos se ven apagados. */
+  get disguised(): boolean {
+    return this.alarm?.disguised ?? false;
   }
 
   /** Congela los precios (eventos del guion); Infinity los para. */
@@ -127,6 +146,12 @@ export class MissionRunner {
       return [...waves, { type: 'lost', reason: 'prices' }];
     }
     waves.push(...priced);
+    const alarmed = this.stepAlarm(dt, world);
+    if (alarmed === 'over') {
+      this.done = true;
+      return [...waves, { type: 'lost', reason: 'alarm' }];
+    }
+    waves.push(...alarmed);
     this.trackHold(step, world, dt);
     if (this.ratio(step, world) < 1) return waves;
     const out: MissionOutput[] = [...waves, { type: 'stepDone', index: this.index }];
@@ -153,6 +178,7 @@ export class MissionRunner {
       counter,
       price: this.prices?.snapshot() ?? null,
       collected: [...this.visited],
+      alarm: this.alarm?.snapshot() ?? null,
     };
   }
 
@@ -207,6 +233,16 @@ export class MissionRunner {
       out.push(event);
     }
     return out;
+  }
+
+  /** La alarma sube mientras te ven; si suena demasiadas veces, se pierde. */
+  private stepAlarm(dt: number, world: MissionWorld): MissionOutput[] | 'over' {
+    if (!this.alarm || !this.script.alarm) return [];
+    if (!this.alarm.step(dt, world.spotted ?? 0)) return [];
+    const { trips } = this.alarm.snapshot();
+    const limit = this.script.alarm.tripsToLose;
+    if (limit !== undefined && trips >= limit) return 'over';
+    return [{ type: 'alarm', trips }];
   }
 
   /** Sostener: suma con tropa propia y sin rivales; sin nadie propio se enfría despacio. */

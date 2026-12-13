@@ -3,6 +3,7 @@ import { campo } from './campo';
 import { diciembreNegro } from './diciembreNegro';
 import { hiperinflacion } from './hiperinflacion';
 import { toneladas } from './toneladas';
+import { vacunatorio } from './vacunatorio';
 
 /**
  * Campaña "Historia argentina" (GDD §7): siete capítulos, cada uno con 3 o 4 misiones por
@@ -62,7 +63,16 @@ export const campaign: CampaignChapter[] = [
     color: '#9aa3b5',
     missions: toneladas,
   },
-  { id: 'vacunatorio', number: 5, year: '2021', title: 'Vacunatorio VIP', teaser: 'Entrar sin que te vean.', mechanic: 'Infiltración.', color: '#74acdf', missions: [] },
+  {
+    id: 'vacunatorio',
+    number: 5,
+    year: '2021',
+    title: 'Vacunatorio VIP',
+    teaser: 'Rulo hace la fila de la vacuna y se entera de que hay otra fila.',
+    mechanic: 'Infiltración: guardias que miran, alarma y credenciales de amigo.',
+    color: '#74acdf',
+    missions: vacunatorio,
+  },
   { id: 'motosierra', number: 6, year: '2023', title: 'La motosierra', teaser: 'El ajuste como jefe final.', mechanic: 'El jefe recorta lo que tenés.', color: '#8b5cf6', missions: [] },
   { id: 'scaloneta', number: 7, year: '2022', title: 'La Scaloneta', teaser: 'Epílogo: todas las facciones festejan juntas en el Obelisco.', mechanic: 'Festejo final.', color: '#f4f1ea', missions: [] },
 ];

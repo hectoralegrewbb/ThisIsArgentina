@@ -141,3 +141,103 @@
     animation: none;
   }
 }
+
+/* ---------- Alarma de infiltración (Vacunatorio VIP) ---------- */
+.goal:has(.goal__alarm:not([hidden])) {
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+
+.alarm {
+  flex-basis: 100%;
+  display: grid;
+  gap: 3px;
+  padding: 4px 6px 5px;
+  background: rgba(0, 0, 0, 0.35);
+  box-shadow: var(--pixelFrame);
+  transition: background 300ms ease;
+}
+
+.alarm[hidden] {
+  display: none;
+}
+
+.alarm__row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.alarm__label {
+  font-size: var(--textXs);
+  color: var(--textDim);
+  white-space: nowrap;
+}
+
+.alarm__status {
+  margin-left: auto;
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #b6ffbf;
+}
+
+.alarm__meter {
+  position: relative;
+  height: 5px;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.alarm__fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transform: scaleX(var(--level, 0));
+  background: linear-gradient(90deg, #ffe7a3, #ff4a4a);
+  transition: transform 200ms linear;
+}
+
+.alarm[data-state='seen'] .alarm__status {
+  color: #ff8a8a;
+  animation: alarmBlink 600ms steps(2) infinite;
+}
+
+.alarm[data-state='calm'] {
+  background: rgba(255, 74, 74, 0.28);
+}
+
+.alarm[data-state='calm'] .alarm__status {
+  color: #ffd166;
+}
+
+.alarm[data-state='disguised'] {
+  background: rgba(255, 210, 63, 0.22);
+}
+
+.alarm[data-state='disguised'] .alarm__status {
+  color: #ffe7a3;
+}
+
+.alarm.is-tripped {
+  animation: alarmTrip 700ms var(--easeOutBack);
+}
+
+@keyframes alarmBlink {
+  50% { opacity: 0.45; }
+}
+
+@keyframes alarmTrip {
+  0% { transform: scale(1.06); background: rgba(255, 74, 74, 0.7); }
+  20% { transform: translateX(-3px); }
+  40% { transform: translateX(3px); }
+  60% { transform: translateX(-2px); }
+  100% { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alarm.is-tripped,
+  .alarm[data-state='seen'] .alarm__status {
+    animation: none;
+  }
+}
