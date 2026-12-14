@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { registerPixelFx } from '../world/pixelFx';
 import type { RelicKind } from '../match/relics';
 import { relicArt } from '../world/pixel/relicArt';
 import { passArt } from '../world/pixel/passArt';
@@ -70,6 +71,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   private makeFx(): void {
+    registerPixelFx(this);
     registerCanvas(this, 'spark', drawSpark());
     registerCanvas(this, 'softDot', drawDot());
     registerCanvas(this, 'paper', drawPaper());

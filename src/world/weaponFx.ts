@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { PixelPen, pixelRing, pixelRise, rotatedTexture, snapAngle, sparkTexture, steppedFade } from './pixelFx';
 import { pixelScale } from './textureFactory';
 import type { MeleeSwing, ShotImpact, ShotStyle } from './weaponStyles';
 import type { WorldFx } from './worldFx';
@@ -57,8 +58,7 @@ export class WeaponFx {
         this.fx.hit(at.x, at.y, 0xf6c445);
         break;
       case 'bash': {
-        const ring = this.scene.add.image(at.x, at.y + 10, 'markerRing').setTint(0xdde7f0).setDepth(99998).setScale(pixelScale * 0.5);
-        this.scene.tweens.add({ targets: ring, scale: pixelScale * 1.6, alpha: 0, duration: 260, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+        pixelRing(this.scene, at.x, at.y + 10, { from: 4, to: 14, duration: 260, color: 0xdde7f0, depth: 99998 });
         this.fx.puff(at.x, at.y + 12, 0xdde7f0, 0.6, facing < 0);
         break;
       }
@@ -73,8 +73,9 @@ export class WeaponFx {
     const shot = this.scene.add.image(from.x, from.y, style.texture).setScale(pixelScale).setDepth(99995);
     if (style.tint !== undefined) shot.setTint(style.tint);
     const straight = style.path === 'straight' || style.path === 'wave';
-    if (straight && !style.spin) shot.setRotation(angle);
-    if (style.path === 'wave') shot.setScale(pixelScale * 0.6);
+    // Mira hacia donde va con un dibujo girado en arte (16 rumbos), nunca girando la textura.
+    if (straight && !style.spin) shot.setTexture(rotatedTexture(this.scene, style.texture, undefined, snapAngle(angle)));
+    let spinStep = -1;
     const lift = style.path === 'lob' ? Math.min(90, distance * 0.35) : style.path === 'stream' ? Math.min(30, distance * 0.12) : 0;
     const speed = style.path === 'straight' ? 0.55 : style.path === 'wave' ? 1.1 : style.path === 'stream' ? 0.9 : 1.5;
     let lastTrail = 0;
@@ -87,8 +88,12 @@ export class WeaponFx {
         const x = Phaser.Math.Linear(from.x, to.x, t);
         const y = Phaser.Math.Linear(from.y, to.y, t) - Math.sin(t * Math.PI) * lift;
         shot.setPosition(x, y);
-        if (style.spin) shot.setAngle(t * 720);
-        if (style.path === 'wave') shot.setScale(pixelScale * (0.6 + t * 0.9)).setAlpha(1 - t * 0.5);
+        const step = Math.floor(t * 8) % 4;
+        if (style.spin && step !== spinStep) {
+          spinStep = step;
+          shot.setTexture(step === 0 ? style.texture : rotatedTexture(this.scene, style.texture, undefined, step * 90));
+        }
+        if (style.path === 'wave') shot.setAlpha(0.5 + 0.5 * steppedFade(t));
         if (style.trail && !this.reducedMotion() && t - lastTrail > 0.18) {
           lastTrail = t;
           this.fx.puff(x, y + 6, style.impact === 'fire' ? 0x5a5f6e : 0xc4bdae, 0.4);
@@ -101,23 +106,22 @@ export class WeaponFx {
     });
   }
 
-  /** Haz de señal en zigzag que titila y pega. */
+  /** Haz de señal en zigzag que titila y pega, trazado en la grilla de píxeles de arte. */
   private beam(from: Point, to: Point, tint: number, onDone: () => void): void {
     const g = this.scene.add.graphics().setDepth(99995);
+    const pen = new PixelPen(g);
     const draw = (): void => {
-      g.clear();
-      g.lineStyle(pixelScale, tint, 1);
-      g.beginPath();
-      g.moveTo(from.x, from.y);
+      pen.clear().color(tint);
       const steps = 7;
-      for (let i = 1; i < steps; i += 1) {
+      let prev = from;
+      for (let i = 1; i <= steps; i += 1) {
         const t = i / steps;
-        const side = (i % 2 ? 1 : -1) * (6 + Math.random() * 6);
-        g.lineTo(Phaser.Math.Linear(from.x, to.x, t), Phaser.Math.Linear(from.y, to.y, t) + side);
+        const side = i === steps ? 0 : (i % 2 ? 1 : -1) * (6 + Math.random() * 6);
+        const next = { x: Phaser.Math.Linear(from.x, to.x, t), y: Phaser.Math.Linear(from.y, to.y, t) + side };
+        pen.line(prev.x, prev.y, next.x, next.y);
+        prev = next;
       }
-      g.lineTo(to.x, to.y);
-      g.strokePath();
-      g.lineStyle(pixelScale, 0xffffff, 0.8).lineBetween(from.x, from.y, from.x + (to.x - from.x) * 0.15, from.y + (to.y - from.y) * 0.15);
+      pen.color(0xffffff).line(from.x, from.y, from.x + (to.x - from.x) * 0.15, from.y + (to.y - from.y) * 0.15);
     };
     draw();
     this.fx.cast(from.x, from.y + 18, tint);
@@ -129,14 +133,12 @@ export class WeaponFx {
     });
   }
 
-  private muzzle(from: Point, to: Point): void {
-    const flash = this.scene.add
-      .image(from.x, from.y, 'spark')
-      .setTint(0xfff1a8)
-      .setDepth(99996)
-      .setScale(pixelScale * 1.4)
-      .setRotation(Phaser.Math.Angle.Between(from.x, from.y, to.x, to.y));
-    this.scene.tweens.add({ targets: flash, scale: pixelScale * 0.4, alpha: 0, duration: 120, onComplete: () => flash.destroy() });
+  /** Fogonazo: chispa en cruz que se achica de dibujo en dibujo (7, 5, 3 px). */
+  private muzzle(from: Point, _to: Point): void {
+    const flash = this.scene.add.image(from.x, from.y, sparkTexture, 's7').setTint(0xfff1a8).setDepth(99996).setScale(pixelScale);
+    this.scene.time.delayedCall(40, () => flash.active && flash.setFrame('s5'));
+    this.scene.time.delayedCall(80, () => flash.active && flash.setFrame('s3'));
+    this.scene.time.delayedCall(120, () => flash.destroy());
   }
 
   private impact(kind: ShotImpact, at: Point, teamColor: number, main: boolean): void {
@@ -169,21 +171,28 @@ export class WeaponFx {
     }
   }
 
-  /** Arco blanco de un golpe que barre. */
+  /** Arco de un golpe que barre: se traza en la grilla y se abre un paso antes de apagarse. */
   private arc(at: Point, facing: 1 | -1, color: number, size: number): void {
-    const g = this.scene.add.graphics({ x: at.x - facing * 10, y: at.y }).setDepth(99996);
+    const g = this.scene.add.graphics().setDepth(99996);
+    const pen = new PixelPen(g);
+    const cx = at.x - facing * 10;
+    const from = facing > 0 ? -1.3 : Math.PI - 0.2;
+    const to = facing > 0 ? 0.2 : Math.PI + 1.3;
     const r = 14 * size * pixelScale * 0.5;
-    g.lineStyle(pixelScale, color, 1);
-    g.beginPath();
-    g.arc(0, 0, r, facing > 0 ? -1.3 : Math.PI - 0.2, facing > 0 ? 0.2 : Math.PI + 1.3);
-    g.strokePath();
-    this.scene.tweens.add({ targets: g, alpha: 0, scale: 1.25, duration: 180, ease: 'Quad.easeOut', onComplete: () => g.destroy() });
+    pen.color(color).arc(cx, at.y, r, from, to);
+    this.scene.time.delayedCall(90, () => {
+      if (!g.active) return;
+      pen.clear().color(color).arc(cx, at.y, r + pixelScale * 2, from, to);
+      g.setAlpha(0.5);
+    });
+    this.scene.time.delayedCall(180, () => g.destroy());
   }
 
-  /** Iconito que salta y se va (estrella del piñazo). */
-  private pop(at: Point, texture: string, size: number): void {
+  /** Iconito que salta y se va (estrella del piñazo): sube de a píxel y da un cuarto de vuelta. */
+  private pop(at: Point, texture: string, _size: number): void {
     if (this.reducedMotion()) return;
-    const icon = this.scene.add.image(at.x + 8, at.y - 6, texture).setScale(pixelScale * size).setDepth(99997);
-    this.scene.tweens.add({ targets: icon, y: icon.y - 18, alpha: 0, angle: 90, duration: 380, ease: 'Cubic.easeOut', onComplete: () => icon.destroy() });
+    const icon = this.scene.add.image(at.x + 8, at.y - 6, texture).setScale(pixelScale).setDepth(99997);
+    this.scene.time.delayedCall(190, () => icon.active && icon.setTexture(rotatedTexture(this.scene, texture, undefined, 90)));
+    pixelRise(this.scene, icon, 6, 380, 0, () => icon.destroy());
   }
 }

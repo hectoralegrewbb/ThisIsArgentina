@@ -6,6 +6,7 @@ import type { MissionHazard } from '../story/missionScript';
 import { RubbleField, rubbleRules, type RubblePatch } from '../story/rubbleField';
 import type { Army } from '../world/army';
 import { gridToWorld } from '../world/isoMath';
+import { pixelHop, stepTurn } from '../world/pixelFx';
 import { pixelScale, textureKeys } from '../world/textureFactory';
 import { anchoredSize, layoutPointArt } from '../world/worldBuilder';
 import type { WorldFx } from '../world/worldFx';
@@ -97,7 +98,7 @@ export class MissionRubble {
   private pile(cell: GridPoint, variant: number, hidden: boolean): Pile {
     const key = textureKeys.rubble(pileKinds[variant]);
     const image = layoutPointArt(this.deps.scene.add.image(0, 0, key).setScale(pixelScale), anchoredSize(this.deps.scene, key), cell.col, cell.row, -2);
-    if (hidden) image.setAlpha(0).setScale(pixelScale * 0.4);
+    if (hidden) image.setAlpha(0);
     return { cell, image };
   }
 
@@ -109,12 +110,14 @@ export class MissionRubble {
     piles.forEach(({ cell }, i) => {
       const p = gridToWorld(cell.col + 0.5, cell.row + 0.5);
       const stone = scene.add.image(p.x + (i % 2 ? 18 : -18), p.y - fallHeight, textureKeys.rubble('stone')).setScale(pixelScale).setDepth(99990);
+      const delay = (i * duration * 0.5) / Math.max(1, piles.length);
+      // Da vueltas de a cuarto (dibujos girados exactos), no gira libre.
+      if (!reduced) stepTurn(scene, stone, { key: textureKeys.rubble('stone'), from: 0, to: 180, steps: 2, duration: duration * 0.5, delay });
       scene.tweens.add({
         targets: stone,
         x: p.x,
         y: p.y - 6,
-        angle: reduced ? 0 : 200,
-        delay: (i * duration * 0.5) / Math.max(1, piles.length),
+        delay,
         duration: duration * 0.5,
         ease: 'Quad.easeIn',
         onComplete: () => {
@@ -131,7 +134,10 @@ export class MissionRubble {
   private land(patch: RubblePatch): void {
     const piles = this.piles.get(patch.id) ?? [];
     piles.forEach(({ image }, i) =>
-      this.deps.scene.tweens.add({ targets: image, alpha: 1, scale: pixelScale, delay: i * 40, duration: 260, ease: 'Back.easeOut' }),
+      {
+        this.deps.scene.tweens.add({ targets: image, alpha: 1, delay: i * 40, duration: 160, ease: 'Stepped', easeParams: [2] });
+        pixelHop(this.deps.scene, image, 3, 260, i * 40);
+      },
     );
     const at = gridToWorld(patch.center.col, patch.center.row);
     this.deps.fx.puff(at.x, at.y - 6, 0xc4bdae, 1.3);

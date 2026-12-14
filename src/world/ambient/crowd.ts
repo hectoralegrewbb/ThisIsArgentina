@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { isWalkable, type NavGrid } from '../../core/pathfinding';
 import type { GridPoint } from '../../maps/types';
 import { gridDeltaToWorld, gridToWorld } from '../isoMath';
+import { pixelHop } from '../pixelFx';
 import { pixelScale } from '../textureFactory';
 import { civilianBodyX, civilianFootY, civilianFrame } from '../pixel/ambientArt';
 import { ambientKeys, civilianVariants } from './ambientTextures';
@@ -157,7 +158,7 @@ export class Crowd {
 
   /** Saltito de susto. */
   private hop(person: Civilian): void {
-    this.scene.tweens.add({ targets: person.sprite, scaleY: pixelScale * 1.15, duration: 90, yoyo: true, ease: 'Quad.easeOut' });
+    pixelHop(this.scene, person.sprite, 2, 180);
   }
 
   private place(person: Civilian): void {

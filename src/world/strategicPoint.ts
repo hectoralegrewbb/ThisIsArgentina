@@ -3,6 +3,7 @@ import type { Team } from '../core/gameState';
 import { allTeams } from '../core/teams';
 import type { FactionId } from '../factions';
 import { gridToWorld } from './isoMath';
+import { pixelHop, pixelRing } from './pixelFx';
 import { pixelScale, textureKeys } from './textureFactory';
 
 const neutralColor = 0xf4f6fb;
@@ -30,14 +31,14 @@ export class StrategicPoint {
     this.row = row;
     this.owner = owner;
     const p = gridToWorld(col + 0.5, row + 0.5);
-    this.pulse = scene.add.image(p.x, p.y, 'markerRing').setScale(pixelScale * 1.4).setDepth(p.y - 1).setAlpha(0.8);
+    // Onda que late de a radios dibujados; quieta si se pidió menos movimiento.
+    this.pulse = reducedMotion
+      ? scene.add.image(p.x, p.y, 'markerRing').setScale(pixelScale).setDepth(p.y - 1).setAlpha(0.8)
+      : pixelRing(scene, p.x, p.y, { from: 8, to: 15, duration: 1600, color: neutralColor, depth: p.y - 1, alpha: 0.9, ease: 'Sine.easeOut', repeat: -1 });
     this.meter = scene.add.graphics({ x: p.x, y: p.y + pixelScale * 4 }).setDepth(p.y + 1);
     this.flag = scene.add.sprite(p.x, p.y, textureKeys.flag('neutral'), 'f0').setOrigin(6 / 20, 27 / 30).setScale(pixelScale).setDepth(p.y);
     this.redraw();
 
-    if (!reducedMotion) {
-      scene.tweens.add({ targets: this.pulse, scale: { from: pixelScale, to: pixelScale * 1.9 }, alpha: { from: 0.9, to: 0 }, duration: 1600, repeat: -1, ease: 'Sine.easeOut' });
-    }
   }
 
   /** La vista giró: el mástil vuelve al centro de su casilla. */
@@ -55,7 +56,8 @@ export class StrategicPoint {
   setOwner(owner: Team | null): void {
     this.owner = owner;
     this.redraw();
-    this.scene.tweens.add({ targets: this.flag, scaleY: { from: pixelScale * 0.3, to: pixelScale }, duration: 380, ease: 'Back.easeOut' });
+    // La bandera nueva sube al mástil con un saltito de píxeles.
+    pixelHop(this.scene, this.flag, 5, 380);
   }
 
   /**

@@ -5,6 +5,8 @@ import type { MissionHazard } from '../story/missionScript';
 import type { SimUnit } from '../units/battleSim';
 import type { Army } from '../world/army';
 import { gridToWorld, tileHeight, tileWidth } from '../world/isoMath';
+import { drawIsoBlob } from '../world/pixel/fxKitArt';
+import { cachedCanvas } from '../world/pixelFx';
 import { pixelScale, textureKeys } from '../world/textureFactory';
 import { anchoredSize, layoutPointArt } from '../world/worldBuilder';
 import type { WorldFx } from '../world/worldFx';
@@ -43,6 +45,7 @@ const tiaReach = 3;
 /** Fracción de la vida por segundo que cura la Tía Pocha a los de al lado. */
 const tiaHeal = 0.035;
 const gasTint = 0xd5e4b8;
+const gasAlpha = 0.38;
 const waterTints = [0x7ec8ff, 0xffffff, 0x4aa3e0];
 
 interface Gas {
@@ -53,7 +56,7 @@ interface Gas {
   tag?: string;
   clock: number;
   active: boolean;
-  cloud: Phaser.GameObjects.Ellipse;
+  cloud: Phaser.GameObjects.Image;
   puffIn: number;
 }
 
@@ -75,8 +78,8 @@ interface Mud {
   center: GridPoint;
   radius: number;
   tag?: string;
-  puddle: Phaser.GameObjects.Ellipse;
-  shine: Phaser.GameObjects.Ellipse;
+  puddle: Phaser.GameObjects.Image;
+  shine: Phaser.GameObjects.Image;
 }
 
 export type SupportKind = 'cheer' | 'heal';
@@ -157,7 +160,7 @@ export class MissionHazards {
   clear(tags: string[]): void {
     const gone = (item: { tag?: string }): boolean => Boolean(item.tag && tags.includes(item.tag));
     for (const gas of this.gases.filter(gone)) {
-      this.deps.scene.tweens.add({ targets: gas.cloud, alpha: 0, scale: 1.3, duration: 900, onComplete: () => gas.cloud.destroy() });
+      this.deps.scene.tweens.add({ targets: gas.cloud, alpha: 0, duration: 900, ease: 'Stepped', easeParams: [4], onComplete: () => gas.cloud.destroy() });
       this.gases.splice(this.gases.indexOf(gas), 1);
     }
     for (const cover of this.covers.filter(gone)) {
@@ -168,7 +171,7 @@ export class MissionHazards {
       this.covers.splice(this.covers.indexOf(cover), 1);
     }
     for (const mud of this.muds.filter(gone)) {
-      this.deps.scene.tweens.add({ targets: [mud.puddle, mud.shine], alpha: 0, duration: 1200, onComplete: () => [mud.puddle, mud.shine].forEach((item) => item.destroy()) });
+      this.deps.scene.tweens.add({ targets: [mud.puddle, mud.shine], alpha: 0, duration: 1200, ease: 'Stepped', easeParams: [4], onComplete: () => [mud.puddle, mud.shine].forEach((item) => item.destroy()) });
       this.muds.splice(this.muds.indexOf(mud), 1);
     }
     for (const pot of this.pots.filter(gone)) {
@@ -249,19 +252,20 @@ export class MissionHazards {
   // ── Gas ────────────────────────────────────────────────────────────
 
   private addGas(center: GridPoint, spec: Extract<MissionHazard, { kind: 'gas' }>): void {
-    const cloud = this.deps.scene.add.ellipse(0, 0, 10, 10, gasTint, 0).setDepth(-50);
+    // Nube de gas dibujada a su tamaño: relleno tenue con borde tramado (sin elipse suave).
+    const rx = Math.round((spec.radius * tileWidth * Math.SQRT2) / 2 / pixelScale);
+    const key = cachedCanvas(this.deps.scene, `gasCloud:${rx}`, () => drawIsoBlob(rx, rx / 2, { fill: gasTint, alpha: 255, edge: 'dither' }));
+    const cloud = this.deps.scene.add.image(0, 0, key).setScale(pixelScale).setDepth(-50).setAlpha(0);
     const gas: Gas = { center, radius: spec.radius, on: spec.on ?? Infinity, off: spec.off ?? 0, tag: spec.tag, clock: 0, active: true, cloud, puffIn: 0 };
     this.placeCloud(gas);
-    cloud.setScale(0.2);
-    this.deps.scene.tweens.add({ targets: cloud, scale: 1, fillAlpha: 0.38, duration: 700, ease: 'Back.easeOut' });
+    this.deps.scene.tweens.add({ targets: cloud, alpha: gasAlpha, duration: 700, ease: 'Stepped', easeParams: [3] });
     this.gases.push(gas);
   }
 
   private placeCloud(gas: Gas): void {
     const p = gridToWorld(gas.center.col, gas.center.row);
     // Un círculo de la grilla se ve como una elipse aplastada en isométrico.
-    gas.cloud.setPosition(p.x, p.y).setSize(gas.radius * tileWidth * Math.SQRT2, gas.radius * tileHeight * Math.SQRT2);
-    gas.cloud.setDisplaySize(gas.radius * tileWidth * Math.SQRT2, gas.radius * tileHeight * Math.SQRT2);
+    gas.cloud.setPosition(p.x, p.y);
   }
 
   private stepGas(gas: Gas, dt: number): void {
@@ -273,9 +277,10 @@ export class MissionHazards {
     const warning = !active && period - phase < 1;
     if (active !== gas.active) {
       gas.active = active;
-      this.deps.scene.tweens.add({ targets: gas.cloud, fillAlpha: active ? 0.38 : 0, duration: active ? 350 : 800 });
+      this.deps.scene.tweens.add({ targets: gas.cloud, alpha: active ? gasAlpha : 0, duration: active ? 350 : 800, ease: 'Stepped', easeParams: [3] });
     }
-    if (warning) gas.cloud.setFillStyle(gasTint, 0.08 + 0.08 * Math.sin(gas.clock * 20));
+    // Titila en dos escalones antes de volver.
+    if (warning) gas.cloud.setAlpha(Math.sin(gas.clock * 20) > 0 ? 0.18 : 0.06);
     if (!active) return;
     gas.puffIn -= dt;
     if (gas.puffIn > 0) return;
@@ -289,14 +294,19 @@ export class MissionHazards {
   // ── Barro ──────────────────────────────────────────────────────────
 
   private addMud(center: GridPoint, spec: Extract<MissionHazard, { kind: 'mud' }>): void {
-    const puddle = this.deps.scene.add.ellipse(0, 0, 10, 10, mudTint, 0.55).setDepth(-60);
-    const shine = this.deps.scene.add.ellipse(0, 0, 10, 10, 0xb08a5c, 0.22).setDepth(-59);
+    // Charco dibujado a su tamaño: barro con borde oscuro y un brillo de agua aparte que titila.
+    const rx = Math.round((spec.radius * tileWidth * Math.SQRT2) / 2 / pixelScale);
+    const scene = this.deps.scene;
+    const puddleKey = cachedCanvas(scene, `mudPuddle:${rx}`, () => drawIsoBlob(rx, rx / 2, { fill: mudTint, alpha: 150, edge: 'solid', rim: 0x4f3520 }));
+    const sx = Math.max(2, Math.round(rx * 0.45));
+    const shineKey = cachedCanvas(scene, `mudShine:${sx}`, () => drawIsoBlob(sx, sx / 3, { fill: 0xb08a5c, alpha: 120, edge: 'dither', shine: 0xe8d4b0 }));
+    const puddle = scene.add.image(0, 0, puddleKey).setScale(pixelScale).setDepth(-60).setAlpha(0);
+    const shine = scene.add.image(0, 0, shineKey).setScale(pixelScale).setDepth(-59).setAlpha(0);
     const mud: Mud = { center, radius: spec.radius, tag: spec.tag, puddle, shine };
     this.placeMud(mud);
-    [puddle, shine].forEach((item) => item.setScale(0.3));
-    this.deps.scene.tweens.add({ targets: [puddle, shine], scale: 1, duration: 600, ease: 'Back.easeOut' });
-    // El brillo del charco respira despacito: se ve húmedo aunque nadie lo pise.
-    if (!this.deps.reducedMotion()) this.deps.scene.tweens.add({ targets: shine, fillAlpha: 0.08, duration: 1600, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: 600 });
+    scene.tweens.add({ targets: [puddle, shine], alpha: 1, duration: 600, ease: 'Stepped', easeParams: [3] });
+    // El brillo del charco titila despacito en dos escalones: se ve húmedo aunque nadie lo pise.
+    if (!this.deps.reducedMotion()) scene.tweens.add({ targets: shine, alpha: 0.4, duration: 1600, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [1], delay: 600 });
     this.muds.push(mud);
   }
 
@@ -304,8 +314,9 @@ export class MissionHazards {
     const p = gridToWorld(mud.center.col, mud.center.row);
     const w = mud.radius * tileWidth * Math.SQRT2;
     const h = mud.radius * tileHeight * Math.SQRT2;
-    mud.puddle.setPosition(p.x, p.y).setSize(w, h).setDisplaySize(w, h);
-    mud.shine.setPosition(p.x - w * 0.12, p.y - h * 0.1).setSize(w * 0.45, h * 0.35).setDisplaySize(w * 0.45, h * 0.35);
+    const snap = (v: number): number => Math.round(v / pixelScale) * pixelScale;
+    mud.puddle.setPosition(p.x, p.y);
+    mud.shine.setPosition(p.x - snap(w * 0.12), p.y - snap(h * 0.1));
   }
 
   /** Salpica a algunos de los que van por el barro: se entiende por qué van lento. */

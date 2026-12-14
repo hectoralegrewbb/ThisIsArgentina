@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { setBlocked, type NavGrid } from '../../core/pathfinding';
 import type { GridPoint, PropKind } from '../../maps/types';
+import { stepTurn } from '../pixelFx';
 import { pixelScale } from '../textureFactory';
 import type { WorldFx } from '../worldFx';
 import { anchoredSize, layoutPointArt, type PlacedProp } from '../worldBuilder';
@@ -75,7 +76,7 @@ export class PropLife {
       const { image, col, row } = p.prop;
       if (!image.active) return;
       const size = anchoredSize(this.scene, image.texture.key);
-      if (image.angle === 0) layoutPointArt(image, size, col, row);
+      if (!p.broken) layoutPointArt(image, size, col, row);
       if (p.crown) {
         layoutPointArt(p.crown, size, col, row, 0.01);
         p.baseX = p.crown.x;
@@ -132,16 +133,23 @@ export class PropLife {
       image.destroy();
       return;
     }
-    this.scene.tweens.add({
-      targets: image,
-      angle: side * 84,
+    // Cae girando sobre su pie en cuatro dibujos (vecino más cercano en arte), sin girar la textura.
+    const key = image.texture.key;
+    const frame = image.frame.name;
+    const pivot = { x: Math.round(image.originX * image.frame.width), y: Math.round(image.originY * image.frame.height) };
+    stepTurn(this.scene, image, {
+      key,
+      frame,
+      from: 0,
+      to: side * 84,
+      steps: 4,
       duration: 460,
-      ease: 'Quad.easeIn',
+      pivot,
       onComplete: () => {
         this.deps.fx.puff(image.x + side * 30, image.y, 0xc4bdae, 0.9, side < 0);
         this.deps.fx.debris(image.x + side * 40, image.y - 6, 5);
-        this.scene.tweens.add({ targets: image, angle: side * 80, duration: 120, yoyo: true });
-        this.scene.tweens.add({ targets: image, alpha: 0, delay: 1800, duration: 900, onComplete: () => image.destroy() });
+        stepTurn(this.scene, image, { key, frame, from: side * 84, to: side * 72, steps: 1, duration: 120, pivot, yoyo: true });
+        this.scene.tweens.add({ targets: image, alpha: 0, delay: 1800, duration: 900, ease: 'Stepped', easeParams: [4], onComplete: () => image.destroy() });
       },
     });
   }

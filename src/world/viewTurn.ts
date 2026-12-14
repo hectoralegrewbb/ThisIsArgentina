@@ -186,7 +186,8 @@ export class ViewTurn {
     const depth = image.depth;
     const x = image.x;
     const y = image.y;
-    const outer = scene.add.container(center.x, center.y).setScale(1, 0.5).setDepth(depth);
+    // El giro de la maqueta es la excepción aprobada a la regla pixel: el control no la cuenta.
+    const outer = scene.add.container(center.x, center.y).setScale(1, 0.5).setDepth(depth).setData('pixelAuditSkip', true);
     const spin = scene.add.container(0, 0);
     const lift = scene.add.container(0, 0).setScale(1, 2);
     outer.add(spin);

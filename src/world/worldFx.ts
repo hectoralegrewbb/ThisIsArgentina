@@ -1,9 +1,20 @@
 import Phaser from 'phaser';
-import { fontSafe } from '../core/fontSafe';
 import { playFxSprite, type FxSpriteKey } from './fxSprites';
-import { pixelScale } from './textureFactory';
+import { drawSunburst } from './pixel/fxKitArt';
+import { dotTexture, paperSpin, paperTexture, pixelRing, pixelRise, pixelTextImage, sizeOverLife, sparkTexture, steppedFade } from './pixelFx';
+import { pixelScale, registerCanvas } from './textureFactory';
 
 const argentinaColors = [0x74acdf, 0xffffff, 0xf6b40e];
+
+/** Color CSS (#rrggbb) a número. */
+const cssToNumber = (color: string): number => Number.parseInt(color.replace('#', ''), 16) || 0xffffff;
+
+/** Texturas de partícula: los puntos y chispas cambian de dibujo al achicarse; los iconos no se escalan. */
+function particleLook(texture: string, from: number, to: number): { texture: string; scale: ReturnType<typeof sizeOverLife> | number } {
+  if (texture === 'softDot') return { texture: dotTexture, scale: sizeOverLife(dotTexture, from, to) };
+  if (texture === 'spark') return { texture: sparkTexture, scale: sizeOverLife(sparkTexture, from + 2, to) };
+  return { texture, scale: pixelScale };
+}
 
 /** Efectos del mundo: partículas, ondas, textos flotantes, confetti. Respeta reducedMotion. */
 export class WorldFx {
@@ -17,39 +28,29 @@ export class WorldFx {
     private readonly reducedMotion: () => boolean,
   ) {}
 
+  /** Cartel con la letra pixel del juego: salta, flota y se apaga de a escalones. */
   floatingText(x: number, y: number, text: string, color = '#ffffff'): void {
-    const label = this.scene.add
-      .text(x, y, fontSafe(text), {
-        fontFamily: '"Pixelify Sans Variable", monospace',
-        fontSize: '22px',
-        fontStyle: '700',
-        color,
-        stroke: '#1a1c2c',
-        strokeThickness: 6,
-        resolution: Math.min(2, window.devicePixelRatio || 1),
-      })
-      .setOrigin(0.5)
-      .setDepth(100000)
-      .setScale(0.6);
-    this.scene.tweens.add({ targets: label, scale: 1, duration: 220, ease: 'Back.easeOut' });
-    this.scene.tweens.add({
-      targets: label,
-      y: y - 60,
-      alpha: 0,
-      delay: 500,
-      duration: 900,
-      ease: 'Cubic.easeIn',
-      onComplete: () => label.destroy(),
+    const label = pixelTextImage(this.scene, x, y, text, cssToNumber(color)).setDepth(100000);
+    const hop = this.scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 220,
+      onUpdate: (tween) => {
+        label.y = y - Math.round(Math.sin((tween.getValue() ?? 0) * Math.PI) * 3) * pixelScale;
+      },
     });
+    hop.once('complete', () => pixelRise(this.scene, label, 20, 900, 280, () => label.destroy()));
   }
 
   burst(x: number, y: number, tints: number[], count = 24, texture = 'spark'): void {
-    const emitter = this.scene.add.particles(x, y, texture, {
+    const look = particleLook(texture, 4, 1);
+    const emitter = this.scene.add.particles(x, y, look.texture, {
       speed: { min: 120, max: 320 },
       angle: { min: 200, max: 340 },
       gravityY: 520,
       lifespan: { min: 500, max: 900 },
-      scale: { start: pixelScale, end: 0 },
+      scale: look.scale,
+      alpha: typeof look.scale === 'number' ? { onEmit: () => 1, onUpdate: (_p, _k, t) => steppedFade(t) } : 1,
       tint: tints,
       emitting: false,
     });
@@ -59,24 +60,32 @@ export class WorldFx {
   }
 
   shockwave(x: number, y: number, color: number): void {
-    const ring = this.scene.add.image(x, y, 'markerRing').setTint(color).setDepth(99998).setScale(pixelScale);
-    this.scene.tweens.add({ targets: ring, scale: pixelScale * 8, alpha: 0, duration: 700, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    pixelRing(this.scene, x, y, { from: 8, to: 64, duration: 700, color, depth: 99998 });
   }
 
   /** Destino de una orden: anillo que se abre y flecha (o mira) que cae y rebota. */
   orderMarker(x: number, y: number, color: number, kind: 'move' | 'attack' | 'patrol'): void {
-    const ring = this.scene.add.image(x, y, 'markerRing').setTint(color).setDepth(y - 1).setScale(pixelScale * 0.4);
-    this.scene.tweens.add({ targets: ring, scale: pixelScale * 1.3, alpha: { from: 1, to: 0 }, duration: 520, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
-    const icon = this.scene.add.image(x, y - 40, kind === 'attack' ? 'markerCross' : 'markerArrow').setTint(color).setDepth(99996).setScale(pixelScale);
-    if (kind === 'attack') icon.setY(y - 12);
-    this.scene.tweens.add({
-      targets: icon,
-      y: kind === 'attack' ? y - 12 : y - 12,
-      scale: kind === 'attack' ? { from: pixelScale * 2, to: pixelScale } : pixelScale,
+    pixelRing(this.scene, x, y, { from: 3, to: 11, duration: 520, color, depth: y - 1 });
+    const icon = this.scene.add.image(x, y - 12, kind === 'attack' ? 'markerCross' : 'markerArrow').setTint(color).setDepth(99996).setScale(pixelScale);
+    // La flecha cae desde 9 px de arte y rebota; la mira se clava con un saltito.
+    const drop = kind === 'attack' ? 3 : 9;
+    this.scene.tweens.addCounter({
+      from: drop,
+      to: 0,
       duration: 260,
       ease: 'Bounce.easeOut',
+      onUpdate: (tween) => {
+        icon.y = y - 12 - Math.round(tween.getValue() ?? 0) * pixelScale;
+      },
     });
-    this.scene.tweens.add({ targets: icon, alpha: 0, delay: 520, duration: 260, onComplete: () => icon.destroy() });
+    this.scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      delay: 520,
+      duration: 260,
+      onUpdate: (tween) => icon.setAlpha(steppedFade(tween.getValue() ?? 1)),
+      onComplete: () => icon.destroy(),
+    });
   }
 
   /** Proyectil en arco del atacante al blanco. */
@@ -101,11 +110,11 @@ export class WorldFx {
 
   /** Golpe: destello pixel art y un par de chispas. */
   hit(x: number, y: number, tint: number): void {
-    this.sprite('fxHit', x, y, { scale: pixelScale * 0.7, tint: tint === 0xffffff ? undefined : tint, flipX: Math.random() < 0.5 });
-    const emitter = this.scene.add.particles(x, y, 'softDot', {
+    this.sprite('fxHit', x, y, { scale: pixelScale * 0.5, tint: tint === 0xffffff ? undefined : tint, flipX: Math.random() < 0.5 });
+    const emitter = this.scene.add.particles(x, y, dotTexture, {
       speed: { min: 60, max: 160 },
       lifespan: 260,
-      scale: { start: pixelScale * 0.8, end: 0 },
+      scale: sizeOverLife(dotTexture, 3, 1),
       tint: [tint, 0xffffff],
       emitting: false,
     });
@@ -116,12 +125,12 @@ export class WorldFx {
 
   /** Cascotes que saltan de un edificio golpeado. */
   debris(x: number, y: number, count = 4): void {
-    const emitter = this.scene.add.particles(x, y, 'softDot', {
+    const emitter = this.scene.add.particles(x, y, dotTexture, {
       speed: { min: 80, max: 200 },
       angle: { min: 200, max: 340 },
       gravityY: 600,
       lifespan: { min: 300, max: 600 },
-      scale: { start: pixelScale * 0.7, end: pixelScale * 0.3 },
+      scale: sizeOverLife(dotTexture, 3, 1),
       tint: [0xc4bdae, 0x8b8578, 0xf4f1ea],
       emitting: false,
     });
@@ -132,14 +141,13 @@ export class WorldFx {
 
   /** Salpicadura de un golpe en área: anillo corto y chispas bajas. */
   splash(x: number, y: number, radius: number, color: number): void {
-    const ring = this.scene.add.image(x, y, 'markerRing').setTint(color).setDepth(99998).setScale(pixelScale).setAlpha(0.9);
-    this.scene.tweens.add({ targets: ring, scale: pixelScale * (1 + radius * 2.2), alpha: 0, duration: 380, ease: 'Cubic.easeOut', onComplete: () => ring.destroy() });
+    pixelRing(this.scene, x, y, { from: 8, to: Math.round(8 * (1 + radius * 2.2)), duration: 380, color, depth: 99998, alpha: 0.9 });
     this.burst(x, y - 8, [color, 0xf6c445, 0xffffff], 8, 'softDot');
   }
 
   /** Andanada de artillería: silbido (caída) y explosión con humo. */
   artillery(x: number, y: number, delayMs: number, onImpact: () => void): void {
-    const shell = this.scene.add.image(x + 60, y - 260, 'spark').setScale(pixelScale).setTint(0xffe7a3).setDepth(100000);
+    const shell = this.scene.add.image(x + 60, y - 260, sparkTexture, 's5').setScale(pixelScale).setTint(0xffe7a3).setDepth(100000);
     this.scene.tweens.add({
       targets: shell,
       x,
@@ -162,11 +170,11 @@ export class WorldFx {
   heal(x: number, y: number): void {
     if (this.reducedMotion()) return;
     this.sparkle(x, y, 0x9dffa8, 0.7);
-    const emitter = this.scene.add.particles(x, y, 'spark', {
+    const emitter = this.scene.add.particles(x, y, sparkTexture, {
       speedY: { min: -60, max: -30 },
       speedX: { min: -12, max: 12 },
       lifespan: 600,
-      scale: { start: pixelScale * 0.6, end: 0 },
+      scale: sizeOverLife(sparkTexture, 5, 1),
       tint: [0x7dff8a, 0xc8ffd0],
       emitting: false,
     });
@@ -183,13 +191,14 @@ export class WorldFx {
     this.puff(x + 34, y + 4, 0xc4bdae, 1.1, true);
     this.debris(x, y - 30, 16);
     this.burst(x, y - 20, [teamColor, 0xffffff, 0x9aa1b0], 12, 'softDot');
-    const smoke = this.scene.add.particles(x, y - 10, 'softDot', {
+    // Humo: bolitas que crecen de a un píxel mientras suben y se apagan de a escalones.
+    const smoke = this.scene.add.particles(x, y - 10, dotTexture, {
       x: { min: -40, max: 40 },
       speedY: { min: -70, max: -30 },
       speedX: { min: -20, max: 20 },
       lifespan: { min: 900, max: 1600 },
-      scale: { start: pixelScale * 1.6, end: pixelScale * 3.2 },
-      alpha: { start: 0.6, end: 0 },
+      scale: sizeOverLife(dotTexture, 4, 6),
+      alpha: { onEmit: () => 0.75, onUpdate: (_p, _k, t) => 0.75 * steppedFade(t) },
       tint: [0x5a5f6e, 0x7d8291, 0x3a4155],
       emitting: false,
     });
@@ -205,17 +214,25 @@ export class WorldFx {
     this.onBoom?.(x, y, scale / pixelScale);
   }
 
-  /** Explosión con fuego y humo; el humo se desvanece antes de tocar el borde de la tira. */
+  /** Explosión con fuego y humo; el humo se apaga de a escalones antes del final de la tira. */
   explosion(x: number, y: number, scale = pixelScale): void {
     const blast = this.sprite('fxExplosion', x, y, { scale, depth: 99996 });
-    if (blast) this.scene.tweens.add({ targets: blast, alpha: 0, delay: 1100, duration: 900, ease: 'Quad.easeIn' });
+    if (blast) {
+      this.scene.tweens.addCounter({
+        from: 0,
+        to: 1,
+        delay: 1100,
+        duration: 900,
+        onUpdate: (tween) => blast.active && blast.setAlpha(steppedFade(tween.getValue() ?? 1)),
+      });
+    }
     this.shake(0.004);
     this.onExplosion?.(x, y, scale / pixelScale);
   }
 
   /** Nube de polvo: aparece algo, se va algo. */
   puff(x: number, y: number, tint = 0xffffff, size = 1, flipX = false): void {
-    this.sprite('fxPuff', x, y, { scale: pixelScale * 0.8 * size, tint, depth: y + 1, alpha: 0.9, flipX });
+    this.sprite('fxPuff', x, y, { scale: pixelScale * size, tint, depth: y + 1, flipX });
   }
 
   /** Estrellitas: algo quedó listo o se curó. */
@@ -228,30 +245,39 @@ export class WorldFx {
     this.sprite('fxCast', x, y, { scale: pixelScale, tint, depth: y + 2 });
   }
 
+  /** Sol de festejo: se abre en cuatro tamaños dibujados y titila alternando los rayos. */
   sunburst(x: number, y: number): void {
-    const rays = this.scene.add.graphics({ x, y }).setDepth(99997);
-    for (let i = 0; i < 16; i += 1) {
-      const angle = (i / 16) * Math.PI * 2;
-      rays.fillStyle(0xf6b40e, i % 2 ? 0.35 : 0.55);
-      rays.fillTriangle(0, 0, Math.cos(angle - 0.08) * 260, Math.sin(angle - 0.08) * 130, Math.cos(angle + 0.08) * 260, Math.sin(angle + 0.08) * 130);
-    }
-    rays.fillStyle(0xffe08a, 1).fillCircle(0, 0, 26);
-    rays.setScale(0).setAlpha(1);
-    this.scene.tweens.add({ targets: rays, scale: 1, angle: 40, duration: 900, ease: 'Cubic.easeOut' });
-    this.scene.tweens.add({ targets: rays, alpha: 0, delay: 700, duration: 700, onComplete: () => rays.destroy() });
+    const sizes = [24, 44, 64, 86];
+    const key = (size: number, phase: 0 | 1): string => {
+      const k = `pxSun:${size}:${phase}`;
+      if (!this.scene.textures.exists(k)) registerCanvas(this.scene, k, drawSunburst(size, phase));
+      return k;
+    };
+    const rays = this.scene.add.image(x, y, key(sizes[0], 0)).setScale(pixelScale).setDepth(99997).setAlpha(0.75);
+    this.scene.tweens.addCounter({
+      from: 0,
+      to: 1,
+      duration: 1400,
+      onUpdate: (tween) => {
+        const t = tween.getValue() ?? 0;
+        const size = sizes[Math.min(sizes.length - 1, Math.floor(t * 8))];
+        rays.setTexture(key(size, Math.floor(t * 12) % 2 ? 1 : 0));
+        if (t > 0.5) rays.setAlpha(0.75 * steppedFade((t - 0.5) * 2));
+      },
+      onComplete: () => rays.destroy(),
+    });
   }
 
   /** Papelitos de cancha: lluvia celeste, blanca y dorada pegada a la pantalla. */
   confetti(): void {
     const camera = this.scene.cameras.main;
     // scrollFactor 0 pero con zoom: cubrimos de sobra el ancho visible
-    const emitter = this.scene.add.particles(0, -camera.height * 0.3, 'paper', {
+    const emitter = this.scene.add.particles(0, -camera.height * 0.3, paperTexture, {
       x: { min: -camera.width * 0.5, max: camera.width * 1.5 },
       speedY: { min: 120, max: 260 },
       speedX: { min: -60, max: 60 },
       lifespan: 2600,
-      rotate: { start: 0, end: 540 },
-      scale: { min: pixelScale * 0.8, max: pixelScale * 1.4 },
+      scale: paperSpin(6),
       tint: argentinaColors,
       quantity: 4,
       frequency: 30,
@@ -264,15 +290,14 @@ export class WorldFx {
   /** Papelitos sueltos que flotan siempre, muy sutiles: le dan vida al fondo. */
   ambientPapers(bounds: { x: number; y: number; width: number; height: number }): void {
     if (this.reducedMotion()) return;
-    const emitter = this.scene.add.particles(0, 0, 'paper', {
+    const emitter = this.scene.add.particles(0, 0, paperTexture, {
       x: { min: bounds.x, max: bounds.x + bounds.width },
       y: { min: bounds.y, max: bounds.y + bounds.height },
       speedX: { min: 10, max: 30 },
       speedY: { min: -6, max: 12 },
       lifespan: 7000,
-      alpha: { onEmit: () => 0, onUpdate: (_particle, _key, t) => Math.sin(t * Math.PI) * 0.55 },
-      scale: { min: pixelScale * 0.6, max: pixelScale },
-      rotate: { start: 0, end: 360 },
+      alpha: { onEmit: () => 0, onUpdate: (_particle, _key, t) => (t > 0.15 && t < 0.85 ? 0.5 : 0.25) },
+      scale: paperSpin(3),
       tint: argentinaColors,
       frequency: 260,
     });

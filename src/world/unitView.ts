@@ -10,6 +10,7 @@ import { personFootY } from './pixel/personArt';
 import { personFrame, vehicleFrame } from './pixel/unitArt';
 import { pixelScale, textureKeys, unitAnimKey } from './textureFactory';
 import { tweenArtPixels, type ArtPixelTween } from './pixelTween';
+import { dotTexture, pixelRise, sizeOverLife, steppedFade } from './pixelFx';
 import { bodyPose, MotionClock } from './unitMotion';
 import { ringTintOf, targetTint } from './teamTint';
 import { TemporaryTimer } from './temporaryTimer';
@@ -143,13 +144,13 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
   /** Polvito en los pies al arrancar. */
   private kickDust(): void {
     const vehicle = this.role === 'tank';
-    const puff = this.scene.add.particles(0, 0, 'softDot', {
+    const puff = this.scene.add.particles(0, 0, dotTexture, {
       x: { min: -this.halfWidth * 0.6, max: this.halfWidth * 0.6 },
       speedX: { min: -50, max: 50 },
       speedY: { min: -26, max: -6 },
       lifespan: 420,
-      scale: { start: pixelScale * (vehicle ? 1.1 : 0.7), end: pixelScale * 1.8 },
-      alpha: { start: 0.5, end: 0 },
+      scale: sizeOverLife(dotTexture, vehicle ? 3 : 2, vehicle ? 5 : 4),
+      alpha: { onEmit: () => 0.6, onUpdate: (_p, _k, t) => 0.6 * steppedFade(t) },
       tint: [0xc4bdae, 0xe8e2d4],
       emitting: false,
     });
@@ -219,16 +220,9 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     arrow.fillStyle(0x1a1c2c, 1).fillRect(-3 * s, -2 * s, 6 * s, 4 * s);
     arrow.fillStyle(color, 1);
     const rows = up ? [[0, 1], [-1, 3], [-2, 5]] : [[-2, 5], [-1, 3], [0, 1]];
-    rows.forEach(([x, w], i) => arrow.fillRect(x * s, (i - 1.5) * s, w * s, s));
+    rows.forEach(([x, w], i) => arrow.fillRect(x * s, (i - 2) * s, w * s, s));
     arrow.setPosition(this.x + 4 * s, this.y - this.bodyHeight - 2 * s);
-    this.scene.tweens.add({
-      targets: arrow,
-      y: arrow.y + (up ? -8 : 8) * s,
-      alpha: { from: 1, to: 0 },
-      duration: 900,
-      ease: 'Cubic.easeOut',
-      onComplete: () => arrow.destroy(),
-    });
+    pixelRise(this.scene, arrow, up ? 8 : -8, 900, 0, () => arrow.destroy());
   }
 
   private restoreTint(): void {
@@ -384,7 +378,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     const head = { x: -this.facing * 14 * pixelScale, y: -4 * pixelScale };
     const stars = this.reducedMotion
       ? []
-      : [0, 1, 2].map((i) => this.scene.add.image(0, 0, 'iconStar').setScale(pixelScale * 0.8).setData('phase', (i / 3) * Math.PI * 2));
+      : [0, 1, 2].map((i) => this.scene.add.image(0, 0, 'iconStar').setScale(pixelScale).setData('phase', (i / 3) * Math.PI * 2));
     this.add(stars);
     const orbit = this.scene.tweens.addCounter({
       from: 0,
@@ -419,13 +413,13 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.scene.time.delayedCall(80, () => this.sprite.active && this.sprite.setTint(0x4a4a55));
     if (!this.reducedMotion) {
       this.scene.tweens.add({ targets: this.sprite, x: { from: -pixelScale * 2, to: pixelScale * 2 }, duration: 50, yoyo: true, repeat: 4, ease: 'Stepped', easeParams: [2] });
-      const smoke = this.scene.add.particles(0, -10 * pixelScale, 'softDot', {
+      const smoke = this.scene.add.particles(0, -10 * pixelScale, dotTexture, {
         x: { min: -8 * pixelScale, max: 8 * pixelScale },
         speedY: { min: -60, max: -30 },
         speedX: { min: -10, max: 14 },
         lifespan: { min: 700, max: 1100 },
-        scale: { start: pixelScale * 1.2, end: pixelScale * 2.6 },
-        alpha: { start: 0.55, end: 0 },
+        scale: sizeOverLife(dotTexture, 4, 6),
+        alpha: { onEmit: () => 0.65, onUpdate: (_p, _k, t) => 0.65 * steppedFade(t) },
         tint: [0x3a4155, 0x5a5f6e],
         frequency: 110,
       });
