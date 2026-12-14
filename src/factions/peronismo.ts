@@ -13,7 +13,7 @@ export const peronismo: FactionDef = {
   identity: 'Movilización popular, resistencia y logística de base.',
   palette: { primary: '#e2453c', secondary: '#ffffff', accent: '#f6c445' },
   units: {
-    melee: makeUnit('melee', 'militanteDeBase', 'Militante de Base', 'Se potencia en grupo', { hp: 130 }),
+    melee: makeUnit('melee', 'militanteDeBase', 'Militante de Base', 'Se potencia en grupo', { hp: 120 }),
     ranged: makeUnit('ranged', 'agitadorDeTribuna', 'Agitador de Tribuna', 'Cánticos que debuffean en área', { hp: 80, dmg: 14 }),
     tank: makeUnit('tank', 'colectivoBlindado', 'Colectivo Blindado', 'Transporte con cañón de agua', { dmg: 51 }),
     structure: buildings[0],
@@ -29,11 +29,11 @@ export const peronismo: FactionDef = {
   leaders: [
     { id: 'elGeneral', name: 'El General', icon: '🎖', blurb: 'Coronel que se hizo General y General que se hizo doctrina. Tres veces presidente, mil veces citado.', perk: 'Militantes de Base con +15% de vida y daño', quote: 'Mejor que decir es hacer.', bonus: { hp: { melee: 1.15 }, dmg: { melee: 1.15 } } },
     { id: 'laAbanderada', name: 'La Abanderada', icon: '🌹', blurb: 'La de los humildes: voto femenino, una fundación y un balcón que todavía le quita el sueño a la oligarquía.', perk: '+2 de Influencia por segundo', quote: 'Donde hay una necesidad, nace un derecho.', bonus: { income: 2 } },
-    { id: 'elGremialista', name: 'El Gremialista', icon: '🚚', blurb: 'Jefe de la central obrera. Negocia con una mano y con la otra tiene lista la persiana para bajarla.', perk: '+20% de velocidad de producción', quote: 'Si no hay acuerdo, paramos todo.', bonus: { production: 1.2 } },
+    { id: 'elGremialista', name: 'El Gremialista', icon: '🚚', blurb: 'Jefe de la central obrera. Negocia con una mano y con la otra tiene lista la persiana para bajarla.', perk: '+12% de velocidad de producción', quote: 'Si no hay acuerdo, paramos todo.', bonus: { production: 1.12 } },
   ],
   abilities: [
-    { id: 'movilizacion', name: 'Movilización', description: 'Invoca 5 militantes por 20 s.', level: 1, cooldownMs: 12000, icon: '✊', aiUse: 'combat' },
+    { id: 'movilizacion', name: 'Movilización', description: 'Invoca 3 militantes por 12 s.', level: 1, cooldownMs: 20000, icon: '✊', aiUse: 'combat' },
     { id: 'lealtad', name: 'Lealtad', description: 'Escudo: todo tu ejército recibe la mitad de daño 8 s.', level: 2, cooldownMs: 16000, icon: '🛡', aiUse: 'combat' },
-    { id: 'veinteDeJunio', name: '20 de junio', description: 'Refuerzo masivo por 25 s y +30% de daño 12 s.', level: 3, cooldownMs: 24000, icon: '☀', aiUse: 'combat' },
+    { id: 'veinteDeJunio', name: '20 de junio', description: 'Refuerzo masivo por 20 s y +30% de daño 12 s.', level: 3, cooldownMs: 30000, icon: '☀', aiUse: 'combat' },
   ],
 };
