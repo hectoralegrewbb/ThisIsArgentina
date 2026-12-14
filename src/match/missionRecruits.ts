@@ -5,6 +5,7 @@ import { defaultRecruitRadius, type MissionRecruit } from '../story/missionScrip
 import type { SimUnit } from '../units/battleSim';
 import { kindRole } from '../units/troops';
 import { bodyTypes } from '../world/pixel/personArt';
+import { Bob } from '../world/bob';
 import { gridToWorld } from '../world/isoMath';
 import { pixelRing, pixelTextImage, ringKey } from '../world/pixelFx';
 import { pixelScale, textureKeys, unitAnimKey } from '../world/textureFactory';
@@ -29,6 +30,8 @@ interface Post {
   label: Phaser.GameObjects.Image;
   cells: GridPoint[];
   tweens: Phaser.Tweens.Tween[];
+  /** Saltitos de cada figura y del cartel. */
+  bobs: Map<object, Bob>;
 }
 
 const recruitColor = 0x7dff8a;
@@ -58,14 +61,13 @@ export class MissionRecruits {
     const ring = scene.add.image(0, 0, ringKey(scene, 11)).setTint(recruitColor).setAlpha(0.5).setScale(pixelScale);
     // Letra pixel con contorno de tinta, dibujada en la grilla del mundo.
     const label = pixelTextImage(scene, 0, 0, '¡Sumate!', 0xb6ffbf).setDepth(99980);
-    const post: Post = { spec, center, figures, ring, label, cells, tweens: [] };
+    const post: Post = { spec, center, figures, ring, label, cells, tweens: [], bobs: new Map() };
     this.place(post);
     if (!this.deps.reducedMotion()) {
       // Saludan de a uno: un saltito cada tanto, para que se note que esperan a alguien.
-      figures.forEach((figure, i) =>
-        post.tweens.push(scene.tweens.add({ targets: figure, y: `-=${3 * pixelScale}`, duration: 260, yoyo: true, repeat: -1, repeatDelay: 1100 + i * 230, delay: i * 180, ease: 'Stepped', easeParams: [3] })),
-      );
-      post.tweens.push(scene.tweens.add({ targets: label, y: `-=${4 * pixelScale}`, duration: 700, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [4] }));
+      // El rebote va aparte de la posición, así al girar la vista siguen en su casilla.
+      figures.forEach((figure, i) => post.bobs.set(figure, new Bob(scene, figure, { lift: 3 * pixelScale, duration: 260, repeatDelay: 1100 + i * 230, delay: i * 180, steps: 3 })));
+      post.bobs.set(label, new Bob(scene, label, { lift: 4 * pixelScale, duration: 700, steps: 4 }));
       post.tweens.push(scene.tweens.add({ targets: ring, alpha: { from: 0.25, to: 0.65 }, duration: 900, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [2] }));
     }
     this.posts.push(post);
@@ -105,16 +107,28 @@ export class MissionRecruits {
   }
 
   private place(post: Post): void {
+    const put = (item: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image, x: number, y: number): void => {
+      const bob = post.bobs.get(item);
+      if (bob) bob.moveTo(x, y);
+      else item.setPosition(x, y);
+    };
     post.figures.forEach((figure, i) => {
       const p = gridToWorld(post.cells[i].col, post.cells[i].row);
-      figure.setPosition(p.x, p.y).setDepth(p.y);
+      put(figure, p.x, p.y);
+      figure.setDepth(p.y);
     });
     const c = gridToWorld(post.center.col, post.center.row);
     post.ring.setPosition(c.x, c.y).setDepth(c.y - 3);
-    post.label.setPosition(c.x, c.y - 30 * pixelScale);
+    put(post.label, c.x, c.y - 30 * pixelScale);
+  }
+
+  private stopBobs(post: Post): void {
+    post.bobs.forEach((bob) => bob.stop());
+    post.bobs.clear();
   }
 
   private dissolve(post: Post): void {
+    this.stopBobs(post);
     post.tweens.forEach((tween) => tween.remove());
     post.tweens.length = 0;
     const { scene } = this.deps;
@@ -124,6 +138,7 @@ export class MissionRecruits {
   }
 
   private remove(post: Post): void {
+    this.stopBobs(post);
     post.tweens.forEach((tween) => tween.remove());
     post.figures.forEach((figure) => figure.destroy());
     post.ring.destroy();

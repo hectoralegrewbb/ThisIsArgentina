@@ -5,6 +5,7 @@ import type { GridPoint } from '../maps/types';
 import { inSight, lookAngle, sightRules } from '../story/alarmMeter';
 import type { MissionHazard } from '../story/missionScript';
 import type { Army } from '../world/army';
+import { Bob } from '../world/bob';
 import { gridToWorld } from '../world/isoMath';
 import { PixelPen } from '../world/pixelFx';
 import { pixelScale, textureKeys } from '../world/textureFactory';
@@ -31,6 +32,7 @@ interface Pass {
   seconds: number;
   tag?: string;
   image: Phaser.GameObjects.Image;
+  bob?: Bob;
 }
 
 /** Colores del cono: tranquilo, viéndote, y apagado con la credencial. */
@@ -65,14 +67,16 @@ export class MissionWatch {
     const cell = this.deps.resolve(hazard.at);
     const image = this.deps.scene.add.image(0, 0, textureKeys.pass);
     this.place(image, cell);
-    if (!this.deps.reducedMotion()) this.deps.scene.tweens.add({ targets: image, y: image.y - pixelScale * 2, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.InOut' });
-    this.passes.push({ cell, seconds: hazard.seconds, tag: hazard.tag, image });
+    // Flota aparte de su lugar: al girar la vista la credencial sigue en su casilla.
+    const bob = this.deps.reducedMotion() ? undefined : new Bob(this.deps.scene, image, { lift: pixelScale * 2, duration: 700 });
+    this.passes.push({ cell, seconds: hazard.seconds, tag: hazard.tag, image, bob });
   }
 
   clear(tags: string[]): void {
     for (let i = this.passes.length - 1; i >= 0; i -= 1) {
       const pass = this.passes[i];
       if (!pass.tag || !tags.includes(pass.tag)) continue;
+      pass.bob?.stop();
       pass.image.destroy();
       this.passes.splice(i, 1);
     }
@@ -111,12 +115,18 @@ export class MissionWatch {
   }
 
   relayout(): void {
-    this.passes.forEach(({ cell, image }) => this.place(image, cell));
+    this.passes.forEach(({ cell, image, bob }) => {
+      this.place(image, cell);
+      if (bob) bob.moveTo(image.x, image.y);
+    });
   }
 
   destroy(): void {
     this.cones.destroy();
-    this.passes.forEach(({ image }) => image.destroy());
+    this.passes.forEach(({ image, bob }) => {
+      bob?.stop();
+      image.destroy();
+    });
     this.passes.length = 0;
     this.guards.clear();
   }
@@ -158,6 +168,7 @@ export class MissionWatch {
       const pass = this.passes[i];
       if (!mine.some((pos) => Math.hypot(pos.col - pass.cell.col, pos.row - pass.cell.row) <= pickRadius)) continue;
       this.passes.splice(i, 1);
+      pass.bob?.stop();
       const { image } = pass;
       this.deps.fx.sparkle(image.x, image.y - 20, 0xffd23f, 1.2);
       this.deps.fx.floatingText(image.x, image.y - 50, '¡Sos amigo!', '#ffe7a3');

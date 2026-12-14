@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { GridPoint } from '../maps/types';
+import { Bob } from './bob';
 import { gridToWorld } from './isoMath';
 import { pixelRing, ringKey } from './pixelFx';
 import { pixelScale } from './textureFactory';
@@ -18,6 +19,7 @@ export class MissionMarker {
   private readonly arrow: Phaser.GameObjects.Graphics;
   private readonly meter: Phaser.GameObjects.Graphics;
   private readonly tweens: Phaser.Tweens.Tween[] = [];
+  private bob: Bob | null = null;
   private shown = Number.NaN;
 
   constructor(
@@ -37,10 +39,10 @@ export class MissionMarker {
     if (!reducedMotion) {
       const p = gridToWorld(at.col, at.row);
       this.pulse = pixelRing(scene, p.x, p.y, { from: this.radiusArt, to: Math.round(this.radiusArt * 1.8), duration: 1500, color, depth: p.y - 2, alpha: 0.8, ease: 'Sine.easeOut', repeat: -1 });
-      // La flecha rebota de a píxel de arte (6 escalones), no flota en subpíxeles.
-      this.tweens.push(scene.tweens.add({ targets: this.arrow, y: `-=${6 * px}`, duration: 520, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [6] }));
     }
     this.relayout();
+    // La flecha rebota de a píxel de arte (6 escalones), aparte de su lugar: al girar sigue arriba de la marca.
+    if (!reducedMotion) this.bob = new Bob(scene, this.arrow, { lift: 6 * px, duration: 520, steps: 6 });
     // Aparece abriéndose por radios dibujados.
     this.tweens.push(
       scene.tweens.addCounter({
@@ -61,7 +63,9 @@ export class MissionMarker {
     const p = gridToWorld(this.at.col, this.at.row);
     this.ring.setPosition(p.x, p.y).setDepth(p.y - 2);
     this.pulse?.setPosition(p.x, p.y).setDepth(p.y - 2);
-    this.arrow.setPosition(p.x, p.y - pixelScale * 34).setDepth(99990);
+    if (this.bob) this.bob.moveTo(p.x, p.y - pixelScale * 34);
+    else this.arrow.setPosition(p.x, p.y - pixelScale * 34);
+    this.arrow.setDepth(99990);
     this.meter.setPosition(p.x, p.y + pixelScale * 6).setDepth(p.y + 2);
   }
 
@@ -86,6 +90,7 @@ export class MissionMarker {
     if (this.gone) return;
     this.gone = true;
     this.tweens.forEach((tween) => tween.remove());
+    this.bob?.stop();
     this.meter.destroy();
     this.arrow.destroy();
     this.pulse?.destroy();
