@@ -57,16 +57,16 @@ describe('facciones', () => {
     }
   });
 
-  it('Movilización suma 5 militantes temporales', () => {
+  it('Movilización suma 3 militantes temporales', () => {
     const { host, calls } = recordingHost();
     castAbility('movilizacion', host);
-    expect(named(calls, 'spawnTemporary')).toEqual([['melee', 5, 20]]);
+    expect(named(calls, 'spawnTemporary')).toEqual([['melee', 3, 12]]);
   });
 
   it('Huelga General frena la producción rival y lo hace más lento', () => {
     const { host, calls } = recordingHost();
     castAbility('huelgaGeneral', host);
-    expect(named(calls, 'pauseProduction')).toEqual([['foe', 15]]);
+    expect(named(calls, 'pauseProduction')).toEqual([['foe', 10]]);
     expect(named(calls, 'buffTeam')).toEqual([['foe', 'speed', 0.7, 8, 'huelgaGeneral']]);
   });
 
@@ -74,7 +74,7 @@ describe('facciones', () => {
     const base = recordingHost();
     castAbility('sabotaje', base.host);
     expect(named(base.calls, 'disableStructure')).toEqual([['base', 10]]);
-    expect(named(base.calls, 'pauseProduction')).toEqual([['foe', 10]]);
+    expect(named(base.calls, 'pauseProduction')).toEqual([['foe', 4]]);
     const empty = recordingHost({ nearestFoeStructure: () => null });
     castAbility('sabotaje', empty.host);
     expect(named(empty.calls, 'announce')).toHaveLength(1);
@@ -83,7 +83,7 @@ describe('facciones', () => {
   it('Privatización toma un edificio o, si no hay, se lleva Influencia', () => {
     const withTarget = recordingHost({ nearestFoeStructure: () => ({ id: 'outpost', isBase: false }) });
     castAbility('privatizacion', withTarget.host);
-    expect(named(withTarget.calls, 'convertStructure')).toEqual([['outpost', 5]]);
+    expect(named(withTarget.calls, 'convertStructure')).toEqual([['outpost', 8]]);
     const without = recordingHost({ nearestFoeStructure: () => null });
     castAbility('privatizacion', without.host);
     expect(named(without.calls, 'stealInfluence')).toEqual([[120]]);

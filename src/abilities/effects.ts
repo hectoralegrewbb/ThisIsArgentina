@@ -10,7 +10,7 @@ export const abilityEffects: Record<string, AbilityEffect> = {
   // Peronismo
   movilizacion: (host) => {
     host.visual('rally');
-    host.spawnTemporary('melee', 5, 20);
+    host.spawnTemporary('melee', 3, 12);
   },
   lealtad: (host) => {
     host.visual('shield');
@@ -18,8 +18,8 @@ export const abilityEffects: Record<string, AbilityEffect> = {
   },
   veinteDeJunio: (host) => {
     host.visual('reinforce');
-    host.spawnTemporary('melee', 6, 25);
-    host.spawnTemporary('tank', 1, 25);
+    host.spawnTemporary('melee', 5, 20);
+    host.spawnTemporary('tank', 1, 20);
     host.buffTeam('own', 'dmg', 1.3, 12, 'veinteDeJunio');
   },
 
@@ -28,7 +28,7 @@ export const abilityEffects: Record<string, AbilityEffect> = {
     const target = host.nearestFoeStructure(host.focus(), true);
     if (!target) return host.announce('No hay edificios rivales para sabotear', 'bad');
     host.disableStructure(target.id, 10);
-    if (target.isBase) host.pauseProduction('foe', 10);
+    if (target.isBase) host.pauseProduction('foe', 4);
     host.visual('sabotage');
   },
   barricada: (host) => {
@@ -36,7 +36,7 @@ export const abilityEffects: Record<string, AbilityEffect> = {
   },
   huelgaGeneral: (host) => {
     host.visual('debuff');
-    host.pauseProduction('foe', 15);
+    host.pauseProduction('foe', 10);
     host.buffTeam('foe', 'speed', 0.7, 8, 'huelgaGeneral');
   },
 
@@ -48,7 +48,7 @@ export const abilityEffects: Record<string, AbilityEffect> = {
   privatizacion: (host) => {
     const target = host.nearestFoeStructure(host.focus(), false);
     if (target) {
-      host.convertStructure(target.id, 5);
+      host.convertStructure(target.id, 8);
       host.visual('convert');
       return;
     }
@@ -72,7 +72,7 @@ export const abilityEffects: Record<string, AbilityEffect> = {
     for (let volley = 0; volley < 3; volley += 1) {
       const spread = volley === 0 ? 0 : 0.9;
       const angle = volley * 2.1;
-      host.strike({ col: center.col + Math.cos(angle) * spread, row: center.row + Math.sin(angle) * spread }, 1.8, 45, 350 + volley * 420);
+      host.strike({ col: center.col + Math.cos(angle) * spread, row: center.row + Math.sin(angle) * spread }, 2, 55, 350 + volley * 420);
     }
     host.buffTeam('foe', 'speed', 0.6, 4, 'fuegoDeSupresion');
   },

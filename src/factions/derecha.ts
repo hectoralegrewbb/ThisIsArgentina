@@ -13,9 +13,9 @@ export const derecha: FactionDef = {
   identity: 'Defensa, disciplina y fuego pesado.',
   palette: { primary: '#2f5fd0', secondary: '#ffffff', accent: '#d4a83a' },
   units: {
-    melee: makeUnit('melee', 'infanteriaDeLinea', 'Infantería de Línea', 'Alta defensa', { hp: 120, dmg: 11, speed: 1, buildTime: 10 }),
-    ranged: makeUnit('ranged', 'francotiradorDeElite', 'Francotirador de Elite', 'Daño alto, lento', { hp: 55, dmg: 18, range: 6, speed: 0.8, buildTime: 12 }),
-    tank: makeUnit('tank', 'tanqueDeAsalto', 'Tanque de Asalto', 'Lento, mucha armadura', { hp: 450, dmg: 58, speed: 0.5, buildTime: 32 }),
+    melee: makeUnit('melee', 'infanteriaDeLinea', 'Infantería de Línea', 'Alta defensa', { hp: 120, dmg: 11, speed: 1, buildTime: 8 }),
+    ranged: makeUnit('ranged', 'francotiradorDeElite', 'Francotirador de Elite', 'Daño alto, lento', { hp: 55, dmg: 18, range: 6, speed: 0.8, buildTime: 10 }),
+    tank: makeUnit('tank', 'tanqueDeAsalto', 'Tanque de Asalto', 'Lento, mucha armadura', { hp: 450, dmg: 58, speed: 0.5, buildTime: 28 }),
     structure: buildings[0],
   },
   extras: {
@@ -27,8 +27,8 @@ export const derecha: FactionDef = {
   aiMix: { melee: 0.45, ranged: 0.3, tank: 0.25 },
   buildings,
   leaders: [
-    { id: 'laMinistra', name: 'La Ministra del Orden', icon: '🚓', blurb: 'Ministra del protocolo antipiquete. Para ella una calle cortada es una guerra y un jubilado, un sospechoso.', perk: 'Tanques de Asalto con +20% de vida', quote: 'El que las hace, las paga.', bonus: { hp: { tank: 1.2 } } },
-    { id: 'elComisario', name: 'El Comisario', icon: '🔦', blurb: 'Comisario de la vieja escuela: vista gorda con los de arriba, mano dura con los de abajo.', perk: 'Francotiradores con +20% de daño', quote: 'Circulen, que acá no pasó nada.', bonus: { dmg: { ranged: 1.2 } } },
+    { id: 'laMinistra', name: 'La Ministra del Orden', icon: '🚓', blurb: 'Ministra del protocolo antipiquete. Para ella una calle cortada es una guerra y un jubilado, un sospechoso.', perk: 'Infantería con +15% de vida y Tanques de Asalto con +25%', quote: 'El que las hace, las paga.', bonus: { hp: { melee: 1.15, tank: 1.25 } } },
+    { id: 'elComisario', name: 'El Comisario', icon: '🔦', blurb: 'Comisario de la vieja escuela: vista gorda con los de arriba, mano dura con los de abajo.', perk: 'Francotiradores con +25% de daño', quote: 'Circulen, que acá no pasó nada.', bonus: { dmg: { ranged: 1.25 } } },
     { id: 'elIntendente', name: 'El Intendente de Mano Dura', icon: '🧱', blurb: 'Intendente de mano dura del conurbano. Una cámara en cada esquina y ninguna en la oficina de compras.', perk: '+150 de Influencia al empezar', quote: 'Acá se trabaja y se respeta.', bonus: { startInfluence: 150 } },
   ],
   abilities: [

@@ -247,7 +247,45 @@ Medido con `tests/factionBalance.test.ts`: ejércitos espejo de igual costo (sol
 | Militante de Red (K) | 120 vida | 130 | Su bonus solo vale cerca de edificios |
 | Móvil de Comunicaciones (K) | 26 daño | 34 | Casi no pegaba; el aura sigue igual |
 
-No mide habilidades, líderes ni tienda: esos se suman encima y son parejos entre facciones.
+Esta prueba no mide habilidades, líderes ni tienda; eso lo mide la de abajo.
+
+#### 6.12.1 Balance con todo el juego encendido (14 dic 2026)
+
+`tests/fullBalance.test.ts` juega partidas completas sin pantalla (`tests/balance/`): las dos IA en normal
+usan habilidades N1–N3, líder, tienda, obras, captura de puntos y el objetivo de la Casa Rosada, igual
+que en una partida real. Todas contra todas, en los dos lados, en los 6 mapas, rotando líderes
+(240 partidas en CI, unos 8 s). El test exige que cada facción gane entre 35% y 65%.
+`BALANCE_SEEDS=0,1,2,3,4,5 BALANCE_REPORT=1` mide 576 partidas y muestra cada líder.
+
+| Facción | Antes | Ahora | Sin objetivo (partida larga) antes → ahora |
+|---|---|---|---|
+| Peronismo | 73% | 59% | 75% → 59% |
+| Zurdos | 79% | 43% | 91% → 61% |
+| Liberales | 45% | 48% | 41% → 42% |
+| Derecha | 21% | 56% | 16% → 47% |
+| K | 32% | 45% | 27% → 41% |
+
+| Cambio | Antes | Ahora | Por qué |
+|---|---|---|---|
+| Sabotaje (Zurdos) sobre el Centro de Mando | frena la producción 10 s | 4 s | Con recarga de 14 s dejaba al rival sin producir casi todo el tiempo |
+| Huelga General (Zurdos) | paraliza 15 s | 10 s | Misma razón, en partidas largas |
+| Movilización (Peronismo) | 5 militantes 20 s, recarga 12 s | 3 militantes 12 s, recarga 20 s | Los temporales también alimentan el bonus de grupo; sola valía 20 puntos de victoria |
+| 20 de junio (Peronismo) | refuerzo 25 s, recarga 24 s | 20 s, recarga 30 s | El refuerzo quedaba en la cancha todo el tiempo |
+| Militante de Base (Peronismo) | 130 vida | 120 | Vuelve al valor previo a 6.12 |
+| El Gremialista / La Delegada | +20% producción | +12% | Eran los líderes más ganadores de cada facción |
+| Derecha, tiempos de producción | 10 / 12 / 32 s | 8 / 10 / 28 s | Perdía la carrera de economía en cualquier partida |
+| La Ministra del Orden (Derecha) | tanques +20% vida | infantería +15% y tanques +25% de vida | La IA casi no hace tanques: el líder no rendía |
+| El Comisario (Derecha) | tiradores +20% daño | +25% | Líder más flojo de su facción |
+| Fuego de Supresión (Derecha) | 45 de daño, radio 1,8 | 55, radio 2 | Respuesta a las masas de melee |
+| La Jefa de Campaña (Liberales) | recarga −20% | −30% | Líder más flojo del juego |
+| Privatización (Liberales) | toma el edificio 5 s | 8 s | Casi no alcanzaba a rendir |
+| La Presidenta (K) | recarga −25% | −30% y +1 de Influencia/s | Las habilidades se lanzan poco en partidas de 3 min |
+| El Economista de Patillas (K) | −12% de costo | −15% | Igual que su par liberal |
+
+En el modo historia solo cambian las tropas y habilidades (las misiones no usan líderes ni tienda):
+la Derecha produce más rápido donde produce, Movilización, 20 de junio, Sabotaje y Huelga General
+rinden menos donde aparecen, y el Militante de Base tiene 120 de vida. La prueba de ritmo de las
+misiones (`tests/pacing.test.ts`) sigue pasando.
 
 ## 7. Modo historia: "Historia argentina" (diciembre 2026)
 

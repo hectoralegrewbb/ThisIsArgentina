@@ -28,12 +28,12 @@ export const zurdos: FactionDef = {
   buildings,
   leaders: [
     { id: 'elComandante', name: 'El Comandante', icon: '⭐', blurb: 'Médico, motoquero y póster eterno. Llega a cualquier asamblea con boina y un plan continental.', perk: 'Militantes de Organización con +20% de daño', quote: 'Hasta la victoria, compañeros.', bonus: { dmg: { ranged: 1.2 } } },
-    { id: 'laDelegada', name: 'La Delegada', icon: '📣', blurb: 'Delegada de base de la fábrica recuperada. Nada se decide sin asamblea, ni siquiera el menú del comedor.', perk: '+20% de velocidad de producción', quote: 'Asamblea ya, y se vota a mano alzada.', bonus: { production: 1.2 } },
+    { id: 'laDelegada', name: 'La Delegada', icon: '📣', blurb: 'Delegada de base de la fábrica recuperada. Nada se decide sin asamblea, ni siquiera el menú del comedor.', perk: '+12% de velocidad de producción', quote: 'Asamblea ya, y se vota a mano alzada.', bonus: { production: 1.12 } },
     { id: 'elCandidato', name: 'El Candidato del Frente', icon: '🗳', blurb: 'Candidato del Frente elección tras elección. El cuatro por ciento más coherente del cuarto oscuro.', perk: '+100 de Influencia al empezar y +1 por segundo', quote: 'Cuatro por ciento y subiendo.', bonus: { startInfluence: 100, income: 1 } },
   ],
   abilities: [
-    { id: 'sabotaje', name: 'Sabotaje', description: 'Apaga el edificio rival más cercano 10 s (al Centro de Mando le frena la producción).', level: 1, cooldownMs: 14000, icon: '⚙', aiUse: 'anytime' },
+    { id: 'sabotaje', name: 'Sabotaje', description: 'Apaga el edificio rival más cercano 10 s (al Centro de Mando le frena la producción 4 s).', level: 1, cooldownMs: 14000, icon: '⚙', aiUse: 'anytime' },
     { id: 'barricada', name: 'Barricada', description: 'Levanta una barricada de 3 tramos frente a tus tropas por 20 s.', level: 2, cooldownMs: 18000, icon: '▦', aiUse: 'combat' },
-    { id: 'huelgaGeneral', name: 'Huelga General', description: 'Paraliza la producción rival 15 s y lo frena 8 s.', level: 3, cooldownMs: 26000, icon: '✋', aiUse: 'anytime' },
+    { id: 'huelgaGeneral', name: 'Huelga General', description: 'Paraliza la producción rival 10 s y lo frena 8 s.', level: 3, cooldownMs: 26000, icon: '✋', aiUse: 'anytime' },
   ],
 };
