@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
 import type { RelicKind } from '../match/relics';
+import { glowKey, pixelRise } from './pixelFx';
 import { pixelScale, textureKeys } from './textureFactory';
 
 const carriedLift = 62;
-const carriedScale = 0.75;
 
 /**
  * Un recolectable en el mapa: flota con un brillo dorado que late y una sombra que lo ancla al piso.
@@ -15,16 +15,17 @@ export class RelicView extends Phaser.GameObjects.Container {
   private readonly icon: Phaser.GameObjects.Image;
   private carried = false;
   private readonly phase = Math.random() * Math.PI * 2;
+  /** Saltito en curso (aparecer, levantar, soltar): alto en px de arte, duración y comienzo. */
+  private hop = { art: 6, duration: 420, startMs: -1 };
 
   constructor(scene: Phaser.Scene, kind: RelicKind, x: number, y: number) {
     super(scene, x, y);
     this.shadow = scene.add.image(0, 2, textureKeys.shadowSmall).setScale(pixelScale).setAlpha(0.5);
-    this.glow = scene.add.image(0, -24, 'softDot').setTint(0xf6c445).setBlendMode(Phaser.BlendModes.ADD).setScale(pixelScale * 5);
+    this.glow = scene.add.image(0, -24, glowKey(scene, 11)).setTint(0xf6c445).setScale(pixelScale);
     this.icon = scene.add.image(0, -24, textureKeys.relic(kind)).setScale(pixelScale);
     this.add([this.shadow, this.glow, this.icon]);
     scene.add.existing(this);
-    this.setDepth(y + 2).setScale(0.2);
-    scene.tweens.add({ targets: this, scale: 1, duration: 420, ease: 'Back.easeOut' });
+    this.setDepth(y + 2);
   }
 
   /** Lo levantaron o lo soltaron: cambia de tamaño con un saltito. */
@@ -32,22 +33,26 @@ export class RelicView extends Phaser.GameObjects.Container {
     if (carried === this.carried) return;
     this.carried = carried;
     this.shadow.setVisible(!carried);
-    this.glow.setScale(pixelScale * (carried ? 3 : 5));
-    this.scene.tweens.add({ targets: this, scale: { from: carried ? 1.3 : 0.6, to: carried ? carriedScale : 1 }, duration: 260, ease: 'Back.easeOut' });
+    this.glow.setTexture(glowKey(this.scene, carried ? 7 : 11));
+    this.hop = { art: 3, duration: 260, startMs: -1 };
   }
 
   /** Lugar en el mundo (pies de quien lo lleva o el piso) y latido del brillo. */
   place(x: number, y: number, timeMs: number): void {
     const t = timeMs / 1000 + this.phase;
-    const bob = this.carried ? Math.sin(t * 6) * 2 : Math.sin(t * 2.6) * 4;
+    // Flota de a píxel de arte entero.
+    if (this.hop.startMs < 0) this.hop.startMs = timeMs;
+    const hopT = (timeMs - this.hop.startMs) / this.hop.duration;
+    const hop = hopT < 1 ? Math.round(Math.sin(hopT * Math.PI) * this.hop.art) : 0;
+    const float = Math.round(this.carried ? Math.sin(t * 6) * 0.7 : Math.sin(t * 2.6) * 1.4);
+    const bob = (float - hop) * pixelScale;
     this.setPosition(x, y - (this.carried ? carriedLift : 0)).setDepth(y + (this.carried ? 40 : 2));
     this.icon.setY(-24 + bob);
-    this.glow.setY(-24 + bob).setAlpha(0.35 + Math.sin(t * 3.2) * 0.15);
-    this.shadow.setScale(pixelScale * (1 - bob / 40), pixelScale);
+    this.glow.setY(-24 + bob).setAlpha(Math.sin(t * 3.2) > 0 ? 0.5 : 0.3);
   }
 
   /** Llegó a la base: sube, se agranda y se desvanece. */
   deliver(): void {
-    this.scene.tweens.add({ targets: this, y: this.y - 50, scale: 1.6, alpha: 0, duration: 520, ease: 'Cubic.easeOut', onComplete: () => this.destroy() });
+    pixelRise(this.scene, this, 17, 520, 0, () => this.destroy());
   }
 }

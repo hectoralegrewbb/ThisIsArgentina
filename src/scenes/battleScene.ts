@@ -40,6 +40,7 @@ import { ViewTurn } from '../world/viewTurn';
 import type { RelicKind } from '../match/relics';
 import { MapLife } from '../world/ambient/mapLife';
 import { WorldFx } from '../world/worldFx';
+import { pixelAudit, type AuditNode } from '../world/pixelAudit';
 
 export interface BattleServices {
   store: Store<GameState>;
@@ -72,6 +73,8 @@ export interface BattleDebug {
   relics(): { onMap: number; carried: number; delivered: Record<Team, number> };
   /** Muestra un globo sobre la primera tropa del jugador; devuelve cuántos globos hay. */
   emote(): number;
+  /** Lo que en escena se sale de la regla pixel (vacío si está todo bien). */
+  pixelAudit(): string[];
 }
 
 const syncEveryMs = 150;
@@ -258,6 +261,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         if (id) this.army.emotes.force(id, 'heart');
         return this.army.emotes.visible();
       },
+      pixelAudit: () => pixelAudit(this.children.list as unknown as AuditNode[]),
     });
     if (!this.mission) this.spawnStartingSquads();
 

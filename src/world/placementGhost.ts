@@ -3,6 +3,7 @@ import type { Footprint } from '../maps/layout';
 import type { GridPoint } from '../maps/types';
 import { isoRaw, tileHeight, tileWidth } from './isoMath';
 import { rectToView } from './viewRotation';
+import { PixelPen } from './pixelFx';
 import { pixelScale } from './textureFactory';
 import { anchoredSize, footprintDepth, layoutIsoArt, type ArtSize } from './worldBuilder';
 
@@ -37,23 +38,26 @@ export class PlacementGhost {
 
   /** Pinta las casillas donde se puede construir (rombos tenues). */
   showZone(cells: GridPoint[]): void {
-    this.zone.clear();
-    this.zone.fillStyle(okColor, 0.12);
-    cells.forEach((cell) => this.zone.fillPoints(diamond({ ...cell, w: 1, d: 1 }), true));
+    // Rombos pintados de a píxel de arte, como el suelo.
+    const pen = new PixelPen(this.zone).clear().color(okColor, 0.12);
+    cells.forEach((cell) => pen.polygon(diamond({ ...cell, w: 1, d: 1 })));
     this.zone.setAlpha(0);
-    this.scene.tweens.add({ targets: this.zone, alpha: 1, duration: this.reducedMotion ? 0 : 220 });
+    this.scene.tweens.add({ targets: this.zone, alpha: 1, duration: this.reducedMotion ? 0 : 220, ease: 'Stepped', easeParams: [3] });
   }
 
   /** Mueve el fantasma a la huella y lo tiñe según se pueda o no. */
   moveTo(footprint: Footprint, valid: boolean): void {
     const color = valid ? okColor : badColor;
-    this.tile.clear();
-    this.tile.fillStyle(color, 0.35).fillPoints(diamond(footprint), true);
-    this.tile.lineStyle(3, color, 0.95).strokePoints(diamond(footprint), true);
+    const corners = diamond(footprint);
+    const pen = new PixelPen(this.tile).clear().color(color, 0.35).polygon(corners).color(color, 0.95);
+    corners.forEach((a, i) => {
+      const b = corners[(i + 1) % corners.length];
+      pen.line(a.x, a.y, b.x, b.y);
+    });
     layoutIsoArt(this.image, this.art, footprint);
     this.image.setDepth(footprintDepth(footprint) + 1).setVisible(true).setTint(valid ? 0xffffff : 0xff8a8a);
     if (!this.pulse && !this.reducedMotion) {
-      this.pulse = this.scene.tweens.add({ targets: this.image, alpha: { from: 0.45, to: 0.75 }, duration: 520, yoyo: true, repeat: -1 });
+      this.pulse = this.scene.tweens.add({ targets: this.image, alpha: { from: 0.45, to: 0.75 }, duration: 520, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [2] });
     }
   }
 
@@ -66,7 +70,7 @@ export class PlacementGhost {
 }
 
 /** Rombo isométrico de una huella (en coordenadas de mundo). */
-function diamond(footprint: Footprint): Phaser.Types.Math.Vector2Like[] {
+function diamond(footprint: Footprint): { x: number; y: number }[] {
   const f = rectToView(footprint);
   const north = isoRaw(f.col, f.row);
   const halfW = tileWidth / 2;

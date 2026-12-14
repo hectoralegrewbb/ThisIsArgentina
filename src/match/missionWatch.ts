@@ -6,6 +6,7 @@ import { inSight, lookAngle, sightRules } from '../story/alarmMeter';
 import type { MissionHazard } from '../story/missionScript';
 import type { Army } from '../world/army';
 import { gridToWorld } from '../world/isoMath';
+import { PixelPen } from '../world/pixelFx';
 import { pixelScale, textureKeys } from '../world/textureFactory';
 import { anchoredSize, layoutPointArt } from '../world/worldBuilder';
 import type { WorldFx } from '../world/worldFx';
@@ -131,8 +132,12 @@ export class MissionWatch {
       const a = angle - sightRules.halfAngle + (i / coneSteps) * sightRules.halfAngle * 2;
       points.push(gridToWorld(eye.col + Math.cos(a) * sightRules.range, eye.row + Math.sin(a) * sightRules.range));
     }
-    this.cones.fillStyle(color, seeing ? 0.3 : 0.16).fillPoints(points, true);
-    this.cones.lineStyle(2, color, seeing ? 0.75 : 0.35).strokePoints(points, true);
+    // Relleno y borde de a píxel de arte (sin trazos de 2 px sueltos ni bordes suaves).
+    const pen = new PixelPen(this.cones).color(color, seeing ? 0.3 : 0.16).polygon(points).color(color, seeing ? 0.75 : 0.35);
+    points.forEach((a, i) => {
+      const b = points[(i + 1) % points.length];
+      pen.line(a.x, a.y, b.x, b.y);
+    });
   }
 
   /** Un "!" sobre el guardia la primera vez que ve a alguien (como en los juegos de sigilo). */

@@ -7,6 +7,8 @@ import type { MissionHazard } from '../story/missionScript';
 import type { Army } from '../world/army';
 import { gridToWorld, tileHeight, tileWidth } from '../world/isoMath';
 import type { SnackKind } from '../world/pixel/snackArt';
+import { drawIsoBlob } from '../world/pixel/fxKitArt';
+import { cachedCanvas, glowKey } from '../world/pixelFx';
 import { pixelScale, textureKeys } from '../world/textureFactory';
 import { anchoredSize, layoutPointArt } from '../world/worldBuilder';
 import type { WorldFx } from '../world/worldFx';
@@ -36,7 +38,9 @@ interface CureView {
   building?: Phaser.GameObjects.Image;
   icon?: Phaser.GameObjects.Image;
   glow?: Phaser.GameObjects.Image;
-  ring?: Phaser.GameObjects.Ellipse;
+  ring?: Phaser.GameObjects.Image;
+  /** Momento (s) del último saltito al aparecer la comida. */
+  hopAt?: number;
   bar?: Phaser.GameObjects.Graphics;
   phase: number;
 }
@@ -69,7 +73,11 @@ export class MissionCures {
     if (hazard.cure === 'hospital') {
       const p = gridToWorld(spot.center.col, spot.center.row);
       const radius = cureRules.hospitalRadius;
-      view.ring = this.deps.scene.add.ellipse(p.x, p.y, radius * 2 * tileWidth * 0.7, radius * 2 * tileHeight * 0.7, healGreen, 0.08).setStrokeStyle(2, healGreen, 0.45).setDepth(p.y - 40);
+      // Zona de cura dibujada en píxeles: verde tenue con borde de 1 px de arte.
+      const rx = Math.round((radius * tileWidth * 0.7) / pixelScale);
+      const ry = Math.round((radius * tileHeight * 0.7) / pixelScale);
+      const key = cachedCanvas(this.deps.scene, `cureZone:${rx}x${ry}`, () => drawIsoBlob(rx, ry, { fill: healGreen, alpha: 26, edge: 'solid', rim: healGreen }));
+      view.ring = this.deps.scene.add.image(p.x, p.y, key).setScale(pixelScale).setDepth(p.y - 40);
       view.bar = this.deps.scene.add.graphics().setDepth(100000);
     }
     const { cure } = hazard;
@@ -154,26 +162,26 @@ export class MissionCures {
     layoutPointArt(image, anchoredSize(this.deps.scene, key), cell.col, cell.row);
     const y = image.y;
     image.setY(y - 60).setAlpha(0);
-    this.deps.scene.tweens.add({ targets: image, y, alpha: 1, duration: 480, ease: 'Bounce.easeOut' });
+    this.deps.scene.tweens.add({ targets: image, y, alpha: 1, duration: 480, ease: 'Bounce.easeOut', onComplete: () => image.setY(y) });
     return image;
   }
 
   private addIcon(view: CureView, snack: SnackKind): void {
     const { scene } = this.deps;
-    view.glow = scene.add.image(0, 0, 'softDot').setTint(healGreen).setBlendMode('ADD').setScale(pixelScale * 4);
+    view.glow = scene.add.image(0, 0, glowKey(scene, 8)).setTint(healGreen).setScale(pixelScale);
     view.icon = scene.add.image(0, 0, textureKeys.snack(snack)).setScale(pixelScale);
   }
 
   private hideIcon(view: CureView, forGood: boolean): void {
     const targets = [view.icon, view.glow].filter(Boolean);
-    this.deps.scene.tweens.add({ targets, scale: pixelScale * 1.6, alpha: 0, duration: 320, ease: 'Cubic.easeOut' });
+    this.deps.scene.tweens.add({ targets, alpha: 0, duration: 320, ease: 'Stepped', easeParams: [3] });
     if (forGood) this.deps.scene.time.delayedCall(340, () => targets.forEach((item) => item?.destroy()));
   }
 
   private showIcon(view: CureView): void {
-    view.icon?.setAlpha(1).setScale(pixelScale * 0.3);
-    view.glow?.setAlpha(0.4).setScale(pixelScale * 4);
-    if (view.icon) this.deps.scene.tweens.add({ targets: view.icon, scale: pixelScale, duration: 380, ease: 'Back.easeOut' });
+    view.icon?.setAlpha(1);
+    view.glow?.setAlpha(0.4);
+    view.hopAt = this.time;
     const p = gridToWorld(view.spot.center.col, view.spot.center.row);
     this.deps.fx.sparkle(p.x, p.y - iconLift * pixelScale, healGreen, 0.7);
   }
@@ -188,14 +196,17 @@ export class MissionCures {
   private bob(view: CureView): void {
     const t = this.time + view.phase;
     const still = this.deps.reducedMotion();
-    if (view.ring && !still) view.ring.setAlpha(0.8 + Math.sin(t * 2) * 0.2);
+    if (view.ring && !still) view.ring.setAlpha(Math.sin(t * 2) > 0 ? 1 : 0.7);
     if (!view.icon || !view.icon.active) return;
     const p = gridToWorld(view.spot.center.col, view.spot.center.row);
     const lift = (view.building ? 46 : iconLift) * pixelScale;
-    const bob = still ? 0 : Math.sin(t * 2.6) * 4;
+    // Flota y salta de a píxel de arte entero.
+    const hopT = view.hopAt === undefined ? 1 : (this.time - view.hopAt) / 0.38;
+    const hop = hopT < 1 ? Math.round(Math.sin(hopT * Math.PI) * 5) : 0;
+    const bob = (still ? -hop : Math.round(Math.sin(t * 2.6) * 1.4) - hop) * pixelScale;
     view.icon.setPosition(p.x, p.y - lift + bob).setDepth(p.y + 60);
     view.glow?.setPosition(p.x, p.y - lift + bob).setDepth(p.y + 59);
-    if (view.glow && view.icon.alpha === 1) view.glow.setAlpha(0.3 + Math.sin(t * 3.2) * 0.12);
+    if (view.glow && view.icon.alpha === 1) view.glow.setAlpha(Math.sin(t * 3.2) > 0 ? 0.42 : 0.26);
   }
 
   private dispose(view: CureView): void {

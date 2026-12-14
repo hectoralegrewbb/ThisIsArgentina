@@ -5,6 +5,7 @@ import type { WorldEntity } from './entity';
 import { HpTrail, hpTrailColor } from './hpTrail';
 import { gridToWorld } from './isoMath';
 import { structureDamageKey, structureIdleKey } from './structureTextures';
+import { dotTexture, PixelPen, ringKey, sizeOverLife, sparkTexture, steppedFade } from './pixelFx';
 import { pixelScale } from './textureFactory';
 import { anchoredSize, footprintDepth, isoArtPose } from './worldBuilder';
 import { ringTintOf, targetTint } from './teamTint';
@@ -92,7 +93,7 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.top = pose.y - center.y - size.anchor.y * pixelScale;
     this.halfWidth = (size.width * pixelScale) / 2;
     this.fullHeight = -this.top;
-    this.ring = scene.add.image(0, 0, 'markerRing').setScale(pixelScale * (1 + f.w)).setTint(ringTintOf(config.team)).setAlpha(0);
+    this.ring = scene.add.image(0, 0, ringKey(scene, 8 * (1 + f.w))).setScale(pixelScale).setTint(ringTintOf(config.team)).setAlpha(0);
     this.scaffold = scene.add.graphics();
     this.hpBar = scene.add.graphics();
     this.hpTrail = new HpTrail(scene, () => this.active && this.drawHp());
@@ -189,8 +190,10 @@ export class StructureView extends Phaser.GameObjects.Container implements World
   }
 
   popIn(): void {
-    this.setScale(0.2);
-    this.scene.tweens.add({ targets: this, scale: 1, duration: 360, ease: 'Back.easeOut' });
+    // Aparece de golpe en tres escalones de opacidad y con un saltito, sin crecer.
+    this.setAlpha(0);
+    this.scene.tweens.add({ targets: this, alpha: 1, duration: 240, ease: 'Stepped', easeParams: [3] });
+    if (!this.config.reducedMotion) this.hop(4, 360);
   }
 
   /** Privatización: cambia el color de su bando mientras dura. */
@@ -207,14 +210,14 @@ export class StructureView extends Phaser.GameObjects.Container implements World
   /** Sabotaje: gris y con chispas un rato. */
   showSabotage(durationMs: number): void {
     this.image.setTint(0x8f93a8);
-    const sparks = this.scene.add.particles(0, this.top * 0.6, 'spark', {
+    const sparks = this.scene.add.particles(0, this.top * 0.6, sparkTexture, {
       x: { min: -this.halfWidth * 0.5, max: this.halfWidth * 0.5 },
       speedY: { min: -90, max: -40 },
       speedX: { min: -30, max: 30 },
       gravityY: 240,
       lifespan: 500,
       frequency: this.config.reducedMotion ? 600 : 160,
-      scale: { start: pixelScale * 0.6, end: 0 },
+      scale: sizeOverLife(sparkTexture, 3, 1),
       tint: [0xf6c445, 0xffffff],
     });
     this.add(sparks);
@@ -280,12 +283,12 @@ export class StructureView extends Phaser.GameObjects.Container implements World
       return;
     }
     const y = this.top - 11 * pixelScale;
-    this.icon.setTexture(key).setVisible(true).setAlpha(1).setPosition(0, y).setScale(pixelScale * 0.4);
-    this.scene.tweens.add({ targets: this.icon, scale: pixelScale, duration: 200, ease: 'Back.easeOut' });
+    this.icon.setTexture(key).setVisible(true).setAlpha(1).setPosition(0, y).setScale(pixelScale).setFlipX(false);
     if (this.config.reducedMotion) return;
-    if (key === 'iconAlert') this.scene.tweens.add({ targets: this.icon, alpha: 0.35, duration: 260, yoyo: true, repeat: -1 });
-    else if (key === 'iconWrench') this.scene.tweens.add({ targets: this.icon, angle: { from: -25, to: 25 }, duration: 240, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-    else this.scene.tweens.add({ targets: this.icon, y: y - 2 * pixelScale, angle: { from: 0, to: -30 }, duration: 300, yoyo: true, repeat: -1, ease: 'Quad.easeIn' });
+    // Todo en píxeles enteros: la alerta titila, la llave se da vuelta (espejo) y el martillo golpea de a 1 px de arte.
+    if (key === 'iconAlert') this.scene.tweens.add({ targets: this.icon, alpha: 0.35, duration: 260, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [1] });
+    else if (key === 'iconWrench') this.scene.tweens.add({ targets: this.icon, alpha: 1, duration: 240, repeat: -1, onRepeat: () => this.icon.toggleFlipX() });
+    else this.scene.tweens.add({ targets: this.icon, y: y - 2 * pixelScale, duration: 300, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [2] });
   }
 
   /** Respiración tranquila, polvo de obra y humo o fuego según cómo está. */
@@ -295,13 +298,13 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     this.syncLook(!building && this.damage === 'ok' && !this.config.reducedMotion);
 
     if (building && !this.dust) {
-      this.dust = this.scene.add.particles(0, -pixelScale * 2, 'softDot', {
+      this.dust = this.scene.add.particles(0, -pixelScale * 2, dotTexture, {
         x: { min: -this.halfWidth * 0.6, max: this.halfWidth * 0.6 },
         speedY: { min: -30, max: -10 },
         speedX: { min: -20, max: 20 },
         lifespan: 700,
-        scale: { start: pixelScale * 0.9, end: pixelScale * 1.8 },
-        alpha: { start: 0.45, end: 0 },
+        scale: sizeOverLife(dotTexture, 3, 5),
+        alpha: { onEmit: () => 0.5, onUpdate: (_p, _k, t) => 0.5 * steppedFade(t) },
         tint: [0xc4bdae, 0xe8e2d4],
         frequency: this.config.reducedMotion ? 900 : 260,
       });
@@ -323,13 +326,13 @@ export class StructureView extends Phaser.GameObjects.Container implements World
       return;
     }
     this.smoke?.destroy();
-    this.smoke = this.scene.add.particles(0, this.top * 0.55, critical ? 'iconFlame' : 'softDot', {
+    this.smoke = this.scene.add.particles(0, this.top * 0.55, critical ? 'iconFlame' : dotTexture, {
       x: { min: -this.halfWidth * 0.4, max: this.halfWidth * 0.4 },
       speedY: { min: -70, max: -35 },
       speedX: { min: -10, max: 16 },
       lifespan: { min: 600, max: 1100 },
-      scale: critical ? { start: pixelScale, end: 0 } : { start: pixelScale * 1.1, end: pixelScale * 2.4 },
-      alpha: { start: critical ? 1 : 0.5, end: 0 },
+      scale: critical ? pixelScale : sizeOverLife(dotTexture, 4, 6),
+      alpha: { onEmit: () => (critical ? 1 : 0.55), onUpdate: (_p, _k, t) => (critical ? 1 : 0.55) * steppedFade(t) },
       tint: critical ? [0xffffff] : [0x5a5f6e, 0x7d8291],
       frequency: (critical ? 140 : 320) * (this.config.reducedMotion ? 3 : 1),
     });
@@ -358,12 +361,13 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     if (this.progress >= 1) return;
     const width = this.halfWidth * 1.1;
     const height = this.fullHeight * 0.9;
-    this.scaffold.lineStyle(pixelScale, 0xd4a83a, 0.9);
+    // Andamio de caños de 1 px de arte, parado sobre la grilla.
+    const pen = new PixelPen(this.scaffold).color(0xd4a83a, 0.9);
     for (let i = 0; i <= 2; i += 1) {
       const x = -width / 2 + (width * i) / 2;
-      this.scaffold.lineBetween(x, 0, x, -height);
+      pen.line(x, 0, x, -height);
     }
-    for (let y = 0; y > -height; y -= pixelScale * 6) this.scaffold.lineBetween(-width / 2, y, width / 2, y);
+    for (let y = 0; y > -height; y -= pixelScale * 6) pen.line(-width / 2, y, width / 2, y);
     this.drawHp();
   }
 

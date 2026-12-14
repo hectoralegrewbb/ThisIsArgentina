@@ -6,6 +6,7 @@ import type { SimUnit } from '../units/battleSim';
 import { kindRole } from '../units/troops';
 import { bodyTypes } from '../world/pixel/personArt';
 import { gridToWorld } from '../world/isoMath';
+import { pixelRing, pixelTextImage, ringKey } from '../world/pixelFx';
 import { pixelScale, textureKeys, unitAnimKey } from '../world/textureFactory';
 
 export interface RecruitDeps {
@@ -25,7 +26,7 @@ interface Post {
   center: GridPoint;
   figures: Phaser.GameObjects.Sprite[];
   ring: Phaser.GameObjects.Image;
-  label: Phaser.GameObjects.Text;
+  label: Phaser.GameObjects.Image;
   cells: GridPoint[];
   tweens: Phaser.Tweens.Tween[];
 }
@@ -54,20 +55,18 @@ export class MissionRecruits {
       if (scene.anims.exists(unitAnimKey(key, 'idle'))) sprite.play({ key: unitAnimKey(key, 'idle'), startFrame: i % 2 });
       return sprite;
     });
-    const ring = scene.add.image(0, 0, 'markerRing').setTint(recruitColor).setAlpha(0.5).setScale(pixelScale * 1.4);
-    const label = scene.add
-      .text(0, 0, '¡Sumate!', { fontFamily: '"Pixelify Sans Variable", monospace', fontSize: '18px', fontStyle: '700', color: '#b6ffbf', stroke: '#1a1c2c', strokeThickness: 5 })
-      .setOrigin(0.5)
-      .setDepth(99980);
+    const ring = scene.add.image(0, 0, ringKey(scene, 11)).setTint(recruitColor).setAlpha(0.5).setScale(pixelScale);
+    // Letra pixel con contorno de tinta, dibujada en la grilla del mundo.
+    const label = pixelTextImage(scene, 0, 0, '¡Sumate!', 0xb6ffbf).setDepth(99980);
     const post: Post = { spec, center, figures, ring, label, cells, tweens: [] };
     this.place(post);
     if (!this.deps.reducedMotion()) {
       // Saludan de a uno: un saltito cada tanto, para que se note que esperan a alguien.
       figures.forEach((figure, i) =>
-        post.tweens.push(scene.tweens.add({ targets: figure, y: `-=${3 * pixelScale}`, duration: 260, yoyo: true, repeat: -1, repeatDelay: 1100 + i * 230, delay: i * 180, ease: 'Sine.easeOut' })),
+        post.tweens.push(scene.tweens.add({ targets: figure, y: `-=${3 * pixelScale}`, duration: 260, yoyo: true, repeat: -1, repeatDelay: 1100 + i * 230, delay: i * 180, ease: 'Stepped', easeParams: [3] })),
       );
-      post.tweens.push(scene.tweens.add({ targets: label, y: `-=${4 * pixelScale}`, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' }));
-      post.tweens.push(scene.tweens.add({ targets: ring, alpha: { from: 0.25, to: 0.65 }, duration: 900, yoyo: true, repeat: -1 }));
+      post.tweens.push(scene.tweens.add({ targets: label, y: `-=${4 * pixelScale}`, duration: 700, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [4] }));
+      post.tweens.push(scene.tweens.add({ targets: ring, alpha: { from: 0.25, to: 0.65 }, duration: 900, yoyo: true, repeat: -1, ease: 'Stepped', easeParams: [2] }));
     }
     this.posts.push(post);
   }
@@ -119,8 +118,9 @@ export class MissionRecruits {
     post.tweens.forEach((tween) => tween.remove());
     post.tweens.length = 0;
     const { scene } = this.deps;
-    scene.tweens.add({ targets: [...post.figures, post.label], alpha: 0, duration: 220, onComplete: () => this.remove(post) });
-    scene.tweens.add({ targets: post.ring, scale: pixelScale * 3, alpha: 0, duration: 420, ease: 'Sine.easeOut' });
+    scene.tweens.add({ targets: [...post.figures, post.label], alpha: 0, duration: 220, ease: 'Stepped', easeParams: [2], onComplete: () => this.remove(post) });
+    pixelRing(scene, post.ring.x, post.ring.y, { from: 11, to: 26, duration: 420, color: recruitColor, depth: post.ring.depth, alpha: 0.6, ease: 'Sine.easeOut' });
+    post.ring.setVisible(false);
   }
 
   private remove(post: Post): void {
