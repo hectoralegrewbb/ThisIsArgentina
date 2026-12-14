@@ -16,7 +16,7 @@ const cordon: SquadUnit = { name: 'Policía de Cordón', passive: 'Escudo en alt
 const hidrante: SquadUnit = { name: 'Camión Hidrante', hp: 720, dmg: 4, speed: 0.6, passive: 'Moja y empuja a los que tiene cerca. Pegarle de costado' };
 const comisarioUnit: SquadUnit = { name: 'El Comisario', hp: 520, dmg: 14, speed: 0.9, passive: 'Da las órdenes desde atrás del cordón', hero: 'comisario' };
 const chelaUnit: SquadUnit = { name: 'Doña Chela', hp: 170, speed: 1.05, support: true, passive: 'No pelea: su cacerola se escucha a tres cuadras y contagia', hero: 'donaChela' };
-const montada: SquadUnit = { name: 'La Montada', hp: 240, dmg: 13, speed: 1.7, passive: 'Llega rápido y empuja; de a uno no se la para' };
+const montada: SquadUnit = { name: 'La Montada', hp: 240, dmg: 13, speed: 1.7, passive: 'Llega rápido y empuja; de a uno no se la para', art: 'montada' };
 
 const rulos = (at: MissionSquad['at']): MissionSquad => ({ at, troops: [{ kind: 'melee', count: 1 }], unit: ruloUnit, tag: 'rulo' });
 

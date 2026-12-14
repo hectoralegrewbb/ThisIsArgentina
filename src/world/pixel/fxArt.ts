@@ -65,11 +65,19 @@ export function drawProjectile(): PixelCanvas {
   return new PixelCanvas(4, 4).rect(1, 0, 2, 4, white).rect(0, 1, 4, 2, white).outline(ink);
 }
 
-/** Burbuja de escudo (Lealtad): contorno dorado con brillo. */
-export function drawShieldBubble(): PixelCanvas {
-  const pc = new PixelCanvas(19, 21);
-  pc.ellipse(9, 10, 8.5, 9.5, 0xfff3c4, 60);
-  pc.ellipseOutline(9, 10, 8.5, 9.5, 0xffe08a);
-  pc.rect(5, 4, 2, 1, white).rect(4, 5, 1, 2, white);
+/**
+ * Burbuja de escudo (Lealtad): contorno dorado con brillo. La grande (vehículos y montados) se
+ * dibuja a su tamaño, no se estira: así el contorno sigue siendo de un píxel.
+ */
+export function drawShieldBubble(large = false): PixelCanvas {
+  const w = large ? 31 : 19;
+  const h = large ? 27 : 21;
+  const cx = (w - 1) / 2;
+  const cy = (h - 1) / 2;
+  const pc = new PixelCanvas(w, h);
+  pc.ellipse(cx, cy, cx + 0.5, cy + 0.5, 0xfff3c4, 60);
+  pc.ellipseOutline(cx, cy, cx + 0.5, cy + 0.5, 0xffe08a);
+  pc.rect(Math.round(w * 0.27), 4, 2, 1, white).rect(Math.round(w * 0.21), 5, 1, 2, white);
+  if (large) pc.rect(Math.round(w * 0.27) + 3, 3, 3, 1, white);
   return pc;
 }

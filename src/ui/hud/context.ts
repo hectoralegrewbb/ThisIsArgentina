@@ -4,7 +4,7 @@ import type { GameState } from '../../core/gameState';
 import type { Store } from '../../core/store';
 import { factions, type FactionDef } from '../../factions';
 import { commandCenterDef, isCommandCenter } from '../../units/buildingInfo';
-import { customUnit, type MissionVehicle } from '../../units/customUnits';
+import { customUnit, type MissionArt } from '../../units/customUnits';
 import { kindOf, type TroopKind } from '../../units/troops';
 import type { UnitDef } from '../../units/types';
 import type { HeroId } from '../../world/pixel/heroLooks';
@@ -23,7 +23,7 @@ export interface HudComponent {
 }
 
 /** Definición, facción y tropa (null para edificios) de un defId. */
-export function findUnitDef(defId: string): { unit: UnitDef; faction: FactionDef; kind: TroopKind | 'structure'; art?: MissionVehicle; hero?: HeroId } | null {
+export function findUnitDef(defId: string): { unit: UnitDef; faction: FactionDef; kind: TroopKind | 'structure'; art?: MissionArt; hero?: HeroId } | null {
   const custom = customUnit(defId);
   if (custom) return { unit: custom.unit, faction: factions[custom.factionId], kind: custom.kind, art: custom.art, hero: custom.hero };
   for (const faction of Object.values(factions)) {

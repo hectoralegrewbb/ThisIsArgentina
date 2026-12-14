@@ -476,7 +476,7 @@ export class MissionDirector implements Director {
     const { army, actions } = this.deps;
     army.setTeamBonus('enemy', { dmg: 1 + priceDmgPerRise * level, taken: 1, speed: 1 });
     army.setTeamBonus('player', { dmg: 1, taken: 1, speed: Math.max(priceSlowFloor, 1 - priceSlowPerRise * level) });
-    actions.alert(`¡Remarcaron! ₳ ${value.toLocaleString('es-AR')}`, 'bad');
+    actions.alert(`¡Remarcaron! A ${value.toLocaleString('es-AR')}`, 'bad');
     actions.feel('alert');
   }
 
