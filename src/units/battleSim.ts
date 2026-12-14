@@ -112,6 +112,11 @@ const cornerSlack = 0.6;
 /** Segundos que una unidad ignora a un rival al que no encontró camino. */
 const unreachableFor = 4;
 const repathEvery = 0.45;
+/**
+ * Al terminar un ataque (el blanco cayó o llegó al punto) la tropa busca otro rival hasta esta
+ * distancia en vez de quedarse mirando la pelea.
+ */
+export const followUpReach = 8;
 
 export const distance = (a: GridPoint, b: GridPoint): number => Math.hypot(a.col - b.col, a.row - b.row);
 
@@ -440,7 +445,7 @@ export class BattleSim {
 
     if (unit.order.kind === 'attack' && unit.order.targetId) {
       target = this.validTarget(unit.order.targetId);
-      if (!target) this.setOrder(unit, { kind: 'idle', anchor: { ...unit.pos } }, []);
+      if (!target) this.carryOn(unit);
     }
 
     if (unit.isStatic) {
@@ -554,7 +559,7 @@ export class BattleSim {
       // en vez de quedarse "caminando" en el lugar y recalcular el camino a cada cuadro.
       this.unreachable.set(unit.id, { targetId: target.id, until: this.time + unreachableFor });
       unit.targetId = null;
-      if (unit.order.kind === 'attack' && unit.order.targetId === target.id) this.setOrder(unit, { kind: 'idle', anchor: { ...unit.pos } }, []);
+      if (unit.order.kind === 'attack' && unit.order.targetId === target.id) this.carryOn(unit);
       else unit.activity = 'idle';
       return;
     }
@@ -701,10 +706,27 @@ export class BattleSim {
       unit.path = [];
       return;
     }
+    if (order.kind === 'attack' && !order.targetId && this.carryOn(unit)) return;
     if (order.kind === 'move' || order.kind === 'returnBase' || (order.kind === 'attack' && !order.targetId)) {
       unit.order = { kind: 'idle', anchor: { ...unit.pos } };
       events.push({ type: 'arrived', unitId: unit.id });
     }
+  }
+
+  /**
+   * Terminó un ataque: si queda pelea cerca sigue con ataque-movimiento hacia el rival más
+   * cercano al que puede llegar; si no, se queda donde está. Devuelve si siguió peleando.
+   */
+  private carryOn(unit: SimUnit): boolean {
+    const next = this.nearestEnemy(unit, followUpReach);
+    const path = next ? findPath(this.nav, unit.pos, next.pos) : [];
+    if (next && path.length) {
+      this.setOrder(unit, { kind: 'attack', targetId: null, target: { ...next.pos } }, path);
+      return true;
+    }
+    if (next) this.unreachable.set(unit.id, { targetId: next.id, until: this.time + unreachableFor });
+    if (unit.order.kind === 'attack' && unit.order.targetId) this.setOrder(unit, { kind: 'idle', anchor: { ...unit.pos } }, []);
+    return false;
   }
 
   private advance(unit: SimUnit, dt: number): void {
