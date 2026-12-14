@@ -72,7 +72,7 @@ export function drawPersonFrame(pc: PixelCanvas, look: FactionLook, prop: TroopP
   pc.stamp(upper, 0, top);
 }
 
-function drawUpperBody(pc: PixelCanvas, look: FactionLook, prop: TroopProp, palette: UnitPalette, pose: Pose, body: BodyType): void {
+export function drawUpperBody(pc: PixelCanvas, look: FactionLook, prop: TroopProp, palette: UnitPalette, pose: Pose, body: BodyType): void {
   const b = pose.bob;
   const w = body.wide;
   const skin = skinTones[body.skin % skinTones.length];

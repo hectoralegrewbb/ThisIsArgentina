@@ -15,6 +15,10 @@ describe('fontSafe', () => {
     expect(fontSafe('¿Ñandú? «Sí» · 100%')).toBe('¿Ñandú? «Sí» · 100%');
   });
 
+  it('escribe los australes con A, como los carteles de la época', () => {
+    expect(fontSafe('¡Remarcaron! ₳ 1.200')).toBe('¡Remarcaron! A 1.200');
+  });
+
   it('cambia flechas por palabras', () => {
     expect(fontSafe('Producir → edificio')).toBe('Producir, después edificio');
   });

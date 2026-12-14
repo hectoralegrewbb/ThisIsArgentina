@@ -2,8 +2,10 @@ import Phaser from 'phaser';
 import type { Team } from '../core/gameState';
 import type { Activity, CombatRole } from '../units/battleSim';
 import type { TroopKind } from '../units/troops';
+import { isMount } from '../units/customUnits';
 import type { WorldEntity } from './entity';
 import { HpTrail, hpTrailColor } from './hpTrail';
+import { mountFootY } from './pixel/mountArt';
 import { personFootY } from './pixel/personArt';
 import { personFrame, vehicleFrame } from './pixel/unitArt';
 import { pixelScale, textureKeys, unitAnimKey } from './textureFactory';
@@ -75,21 +77,23 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.reducedMotion = config.reducedMotion;
     this.textureKey = config.hero ? textureKeys.hero(config.hero) : config.art ? textureKeys.unit(config.factionId, config.art) : textureKeys.unit(config.factionId, config.kind, config.role === 'tank' ? 0 : config.variant);
     const vehicle = config.role === 'tank';
-    const frame = vehicle ? vehicleFrame : personFrame;
-    this.halfWidth = (vehicle ? 16 : 6) * pixelScale;
-    this.bodyHeight = (vehicle ? 20 : 19) * pixelScale;
+    const mounted = isMount(config.art);
+    const wide = vehicle || mounted;
+    const frame = wide ? vehicleFrame : personFrame;
+    this.halfWidth = (vehicle ? 16 : mounted ? 14 : 6) * pixelScale;
+    this.bodyHeight = (vehicle ? 20 : mounted ? 25 : 19) * pixelScale;
 
-    this.ring = scene.add.image(0, 0, vehicle ? textureKeys.ringLarge : textureKeys.ringSmall).setScale(pixelScale).setTint(ringTintOf(config.team)).setVisible(false);
-    this.shadow = scene.add.image(0, 0, vehicle ? textureKeys.shadowLarge : textureKeys.shadowSmall).setScale(pixelScale);
+    this.ring = scene.add.image(0, 0, wide ? textureKeys.ringLarge : textureKeys.ringSmall).setScale(pixelScale).setTint(ringTintOf(config.team)).setVisible(false);
+    this.shadow = scene.add.image(0, 0, wide ? textureKeys.shadowLarge : textureKeys.shadowSmall).setScale(pixelScale);
     this.sprite = scene.add
       .sprite(0, 0, this.textureKey, 'idle0')
-      .setOrigin((vehicle ? 20 : 12) / frame.width, (vehicle ? 24 : personFootY + 1) / frame.height)
+      .setOrigin((wide ? 20 : 12) / frame.width, (vehicle ? 24 : mounted ? mountFootY + 1 : personFootY + 1) / frame.height)
       .setScale(pixelScale)
       .setFlipX(config.team === 'enemy' || config.team === 'third');
     this.hpBar = scene.add.graphics().setVisible(false);
     this.hpTrail = new HpTrail(scene, () => this.active && this.drawHp());
     this.once(Phaser.GameObjects.Events.DESTROY, () => this.hpTrail.destroy());
-    this.shield = scene.add.image(0, -this.bodyHeight / 2, 'shield').setScale(pixelScale * (vehicle ? 1.6 : 1)).setVisible(false);
+    this.shield = scene.add.image(0, -this.bodyHeight / 2, wide ? 'shieldLarge' : 'shield').setScale(pixelScale).setVisible(false);
     this.rig = scene.add.container(0, 0, [this.sprite]);
     this.add([this.ring, this.shadow, this.rig, this.hpBar, this.shield]);
     this.setDepth(config.y);

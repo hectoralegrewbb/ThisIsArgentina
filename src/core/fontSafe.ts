@@ -4,6 +4,8 @@
  */
 const swaps: Array<[RegExp, string]> = [
   [/\s*[→⟶]\s*/gu, ', después '],
+  // Australes como en los carteles de la época: la letra pixel no trae el signo.
+  [/₳\s*/gu, 'A '],
   [/[\p{Extended_Pictographic}\u{FE0F}\u{200D}✓✔✕✖★☆✦✧▶▸►▲▼◀◂●○■□]/gu, ''],
 ];
 

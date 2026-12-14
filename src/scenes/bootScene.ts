@@ -20,7 +20,8 @@ import { preloadFxSprites, registerFxAnims } from '../world/fxSprites';
 import { bodyTypes, drawTroopStrip } from '../world/pixel/personArt';
 import { resolveLook } from '../world/pixel/troopLooks';
 import { kindRole, troopKinds } from '../units/troops';
-import { missionVehicles } from '../units/customUnits';
+import { missionMounts, missionVehicles } from '../units/customUnits';
+import { drawMountStrip, mountFrame } from '../world/pixel/mountArt';
 import { drawHeroStrip } from '../world/pixel/heroArt';
 import { heroIds } from '../world/pixel/heroLooks';
 import { drawVehicleStrip, personFrame, unitFrameNames, vehicleFrame, type UnitPalette } from '../world/pixel/unitArt';
@@ -74,6 +75,7 @@ export class BootScene extends Phaser.Scene {
     registerCanvas(this, 'paper', drawPaper());
     registerCanvas(this, 'projectile', drawProjectile());
     registerCanvas(this, 'shield', drawShieldBubble());
+    registerCanvas(this, 'shieldLarge', drawShieldBubble(true));
     registerCanvas(this, 'markerRing', drawMarkerRing());
     registerCanvas(this, 'markerArrow', drawMarkerArrow());
     registerCanvas(this, 'markerCross', drawMarkerCross());
@@ -118,6 +120,12 @@ export class BootScene extends Phaser.Scene {
     missionVehicles.forEach((vehicle) => {
       const key = textureKeys.unit(faction.id, vehicle);
       registerStrip(this, key, drawVehicleStrip(faction.id, palette, vehicle), vehicleFrame.width, unitFrameNames);
+      registerUnitAnims(this, key);
+    });
+    // Monturas de misión (la Montada): jinete y caballo con los colores de la facción.
+    missionMounts.forEach((mount) => {
+      const key = textureKeys.unit(faction.id, mount);
+      registerStrip(this, key, drawMountStrip(faction.id, palette), mountFrame.width, unitFrameNames);
       registerUnitAnims(this, key);
     });
 

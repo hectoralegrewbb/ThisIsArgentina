@@ -1,6 +1,6 @@
 import type { Team } from '../core/gameState';
 import type { PropKind } from '../maps/types';
-import type { MissionVehicle } from '../units/customUnits';
+import type { MissionArt } from '../units/customUnits';
 import type { FactionId } from '../factions/types';
 import type { HeroId } from '../world/pixel/heroLooks';
 import type { TroopKind } from '../units/troops';
@@ -62,8 +62,8 @@ export interface SquadUnit {
   support?: boolean | 'heal';
   /** Lo que se lee en su ficha (su personalidad en una línea). */
   passive?: string;
-  /** Dibujo propio de misión en lugar del de la tropa (el tractor). */
-  art?: MissionVehicle;
+  /** Dibujo propio de misión en lugar del de la tropa (el tractor, el caballo de la Montada). */
+  art?: MissionArt;
   /** Protagonista con dibujo propio, de su facción y solo del modo historia (Rulo, la Tía Pocha). */
   hero?: HeroId;
 }
