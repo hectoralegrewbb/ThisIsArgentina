@@ -4,6 +4,7 @@ import { matchRules } from '../../match/rules';
 import { Alliances, getMode } from '../../core/teams';
 import { isFoeOfPlayer } from '../../world/teamTint';
 import { h, replayClass } from '../dom';
+import { objectiveIcon } from '../pixel/objectiveIcons';
 import type { HudComponent, HudContext } from './context';
 
 export const formatClock = (seconds: number): string => {
@@ -12,8 +13,8 @@ export const formatClock = (seconds: number): string => {
 };
 
 /**
- * Estado de la partida de un vistazo: vida de las dos bases y el objetivo del mapa
- * (quién la tiene y cuánto le falta). Late cuando algo se pone en riesgo.
+ * La partida de un vistazo: una cinchada entre las dos bases con lo que se pelea en el medio
+ * (el dibujo del objetivo del mapa, quién lo tiene y cuánto falta). Late cuando algo peligra.
  */
 export function createMatchBar(ctx: HudContext): HudComponent {
   const baseBar = (team: Team, label: string) => {
@@ -29,10 +30,18 @@ export function createMatchBar(ctx: HudContext): HudComponent {
   const playerLabel = player.el.querySelector('.matchBar__label')!;
   const enemyLabel = enemy.el.querySelector('.matchBar__label')!;
   const clock = h('span', { class: 'matchBar__clock', text: '00:00' });
-  const objective = h('div', { class: 'matchBar__objective', role: 'img', 'aria-label': 'Objetivo libre' }, [h('span', { class: 'matchBar__casa', 'aria-hidden': 'true' }), clock]);
+  const icon = h('span', { class: 'matchBar__icon', 'aria-hidden': 'true' });
+  const objective = h('div', { class: 'matchBar__objective', role: 'img', 'aria-label': 'Objetivo libre' }, [icon, clock]);
   const el = h('section', { class: 'hud__match matchBar', 'aria-label': 'Partida' }, [player.el, objective, enemy.el]);
 
   let lastHolder: Team | null = null;
+  let shownArt = '';
+  const renderIcon = (state: GameState): void => {
+    const { art } = getMap(state.mapId).objective;
+    if (art === shownArt) return;
+    shownArt = art;
+    icon.replaceChildren(objectiveIcon(art));
+  };
   /** En misión las barras son la columna propia y la policía que queda; el centro, lo que falta. */
   const renderMission = (state: GameState, mission: NonNullable<GameState['mission']>): void => {
     playerLabel.textContent = 'Columna';
@@ -46,6 +55,7 @@ export function createMatchBar(ctx: HudContext): HudComponent {
   };
   const render = (state: GameState): void => {
     const { bases, objective: hold, elapsed } = state.match;
+    renderIcon(state);
     if (state.mission) {
       ([['player', player], ['enemy', enemy]] as const).forEach(([team, bar]) => {
         const ratio = Math.max(0, Math.min(1, bases[team] ?? 0));

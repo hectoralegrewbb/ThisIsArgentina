@@ -141,6 +141,10 @@ export interface GameState {
   upgrades: OwnedUpgrades;
   /** Panel de la tienda abierto. */
   shopOpen: boolean;
+  /** Bandeja de producción abierta (el toque que la cierra no le da órdenes a nadie). */
+  trayOpen: boolean;
+  /** Ficha de papel de la tropa elegida abierta. */
+  sheetOpen: boolean;
   /** Partida en pausa (el mundo, la IA y las recargas se congelan). */
   paused: boolean;
   /** Eligiendo dónde construir (null = no). */
@@ -221,6 +225,8 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     cooldownScale: 1,
     upgrades: noUpgrades(),
     shopOpen: false,
+    trayOpen: false,
+    sheetOpen: false,
     paused: false,
     placing: null,
     mission: null,

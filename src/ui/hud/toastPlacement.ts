@@ -1,13 +1,7 @@
-/** Dónde caen los avisos: debajo de lo que ocupa la franja de arriba en su columna, nunca encima. */
-export interface Box {
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-}
+import { visibleBoxes, type Box } from './hudBlocks';
 
-/** Lo que puede estar arriba en la columna de los avisos (recursos, barra de partida, objetivo, minimapa, burbuja). */
-export const toastBlockers = '.hud__top, .hud__match, .hud__goal, .hud__minimap, .storyBubble';
+/** Lo que puede estar arriba en la columna de los avisos (recursos, cinchada, pancarta, minimapa y, en PC, la valla de obra). */
+export const toastBlockers = '.hud__top, .hud__match, .hud__goal, .hud__minimap, .placementBar';
 
 /**
  * Altura para el borde de arriba de los avisos: debajo del más bajo de los bloques que cruzan su columna
@@ -22,13 +16,32 @@ export function toastTop(blockers: Box[], column: Pick<Box, 'left' | 'right'>, m
   return Math.round(bottom + gap);
 }
 
+/** Lo que se está leyendo: la ficha de la tropa o del edificio. */
+const papers = '.unitPanel__ficha';
+/** La tele que sigue a la tropa. */
+const screens = '.pip';
+/** Todo lo que, si aparece o cambia de tamaño, obliga a reubicar un aviso que ya está al aire. */
+export const toastNeighbors = `${toastBlockers}, ${papers}, ${screens}`;
+
+const crossesRow = (box: Box, top: number, height: number): boolean => box.top < top + height && box.bottom > top;
+
+/**
+ * Un aviso nunca tapa un papel abierto: si le caería encima (acostado no hay otro hueco), la tira
+ * va pegada al borde de arriba de la pantalla.
+ */
+export const dodgePapers = (top: number, height: number, open: readonly Box[]): number => (open.some((box) => crossesRow(box, top, height)) ? 0 : top);
+
+/** Cuánto se corre el borde derecho de la tira para no pisar la tele. */
+export const dodgeScreens = (top: number, height: number, open: readonly Box[], viewportWidth: number, gap = 8): number =>
+  open.filter((box) => crossesRow(box, top, height)).reduce((inset, box) => Math.max(inset, Math.round(viewportWidth - box.left + gap)), 0);
+
 /** Mide el HUD y ubica la columna de avisos; se llama antes de mostrar cada uno. */
 export function placeToasts(container: HTMLElement, root: ParentNode = document): void {
+  container.style.right = '0px';
   const column = container.getBoundingClientRect();
   if (column.width === 0) return;
-  const blockers = Array.from(root.querySelectorAll<HTMLElement>(toastBlockers))
-    .filter((el) => !el.hidden && el.offsetParent !== null)
-    .map((el) => el.getBoundingClientRect())
-    .filter((rect) => rect.width > 0 && rect.height > 0);
-  container.style.top = `${toastTop(blockers, column, 12, window.innerHeight)}px`;
+  const lane = toastTop(visibleBoxes(toastBlockers, root), column, 12, window.innerHeight);
+  const top = dodgePapers(lane, column.height, visibleBoxes(papers, root));
+  container.style.top = `${top}px`;
+  container.style.right = `${dodgeScreens(top, column.height, visibleBoxes(screens, root), window.innerWidth)}px`;
 }

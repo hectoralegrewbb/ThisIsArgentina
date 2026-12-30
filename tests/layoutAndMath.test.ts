@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../src/core/rng';
-import { getBreakpoint, getInputMode } from '../src/ui/layout';
+import { getBreakpoint, getHudLayout, getInputMode } from '../src/ui/layout';
 import { loaderProgress } from '../src/ui/loaderCurve';
 import { gridToWorld, minimapToNormalized, normalizedToMinimap, worldToGrid } from '../src/world/isoMath';
 
@@ -19,6 +19,21 @@ describe('breakpoints del GDD', () => {
   it('detecta touch por puntero grueso', () => {
     expect(getInputMode((q) => q === '(pointer: coarse)')).toBe('touch');
     expect(getInputMode((q) => q === '(hover: hover)')).toBe('pointer');
+  });
+});
+
+describe('reparto del HUD', () => {
+  it.each([
+    [360, 740, 'touch', 'tall'],
+    [844, 390, 'touch', 'wide'],
+    [820, 1180, 'touch', 'tall'],
+    [1180, 820, 'touch', 'wide'],
+    [800, 1100, 'pointer', 'tall'],
+    [1024, 768, 'pointer', 'desk'],
+    [1440, 900, 'pointer', 'desk'],
+    [1440, 400, 'pointer', 'wide'],
+  ] as const)('%i×%i con %s → %s', (width, height, input, expected) => {
+    expect(getHudLayout(width, height, input)).toBe(expected);
   });
 });
 

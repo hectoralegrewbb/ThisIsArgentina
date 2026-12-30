@@ -1,0 +1,353 @@
+/* Arriba: lo que tenés, cómo va la partida y el minimapa, sueltos sobre la plaza y con su contorno. */
+
+/* ---------- Recursos ---------- */
+.resourceBar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--touch);
+}
+
+.resource {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.resource__body {
+  display: grid;
+  gap: 4px;
+  line-height: 1.1;
+}
+
+.resource__label {
+  display: none;
+}
+
+.resource__value {
+  font-weight: 700;
+  text-shadow: var(--textInk);
+  white-space: nowrap;
+}
+
+.resource--influence .resource__value {
+  /* Reserva lugar para cuatro cifras: que suba la plata no corre lo demás. */
+  min-width: 4ch;
+  color: var(--celesteSoft);
+}
+
+.resource__value.is-full {
+  color: var(--gold);
+}
+
+.resource.is-gain .resource__value,
+.resource__body.is-gain .resource__value {
+  animation: hop 260ms;
+}
+
+.resource.is-short {
+  animation: shake 300ms;
+}
+
+.resource.is-short .resource__value {
+  animation: blinkRed 600ms;
+}
+
+/* ---------- Medalla del nivel ---------- */
+.levelBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.levelBox__text {
+  display: none;
+}
+
+.levelRing {
+  --progress: 0;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--px) * 17);
+  height: calc(var(--px) * 17);
+  background: var(--imgMedal) 0 0 / 100% 100%;
+}
+
+.levelRing__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--imgMedalLit) 0 0 / 100% 100%;
+  clip-path: inset(calc((1 - var(--progress)) * 100%) 0 0 0);
+}
+
+.levelRing__number {
+  position: relative;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* Hay Influencia de sobra y falta una bandera: la medalla titila hasta que la tomes. */
+.levelRing.is-waiting .levelRing__fill {
+  animation: blink 900ms infinite;
+}
+
+.levelRing.is-levelUp {
+  animation: hop 420ms 2;
+}
+
+.iconButton--pause {
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+}
+
+/* ---------- La cinchada: tu base, el objetivo y la de ellos ---------- */
+.matchBar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+}
+
+.matchBar__base {
+  --bar: var(--faction);
+  flex: 1;
+  min-width: 0;
+}
+
+.matchBar__base--enemy {
+  --bar: #4f7df0;
+}
+
+.matchBar__label {
+  display: none;
+}
+
+.matchBar__track {
+  display: block;
+  height: calc(var(--px) * 5);
+  background: var(--ink);
+  box-shadow: var(--pixelFrame);
+}
+
+.matchBar__fill {
+  display: block;
+  height: 100%;
+  background: var(--bar);
+  box-shadow: inset 0 var(--px) 0 0 color-mix(in srgb, var(--bar), white 35%), inset 0 calc(var(--px) * -1) 0 0 color-mix(in srgb, var(--bar), black 30%);
+  transform-origin: 100% 50%;
+  transition: transform 240ms steps(4, end);
+}
+
+.matchBar__base--enemy .matchBar__fill {
+  transform-origin: 0 50%;
+}
+
+.matchBar__base.is-danger .matchBar__track {
+  animation: blink 700ms infinite;
+}
+
+.matchBar__base.is-hit .matchBar__track {
+  animation: shake 240ms;
+}
+
+.matchBar__objective {
+  --hold: 0;
+  --holder: var(--text);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+}
+
+.matchBar__objective[data-holder='player'] {
+  --holder: var(--faction);
+}
+
+.matchBar__objective[data-holder='enemy'] {
+  --holder: #4f7df0;
+}
+
+/* Quien lo sostiene va llenando un cartelito detrás del reloj: lleno, gana. */
+.matchBar__objective:not([data-holder='none'])::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--holder) calc(var(--hold) * 100%), var(--ink) 0);
+  box-shadow: var(--pixelFrame);
+}
+
+.matchBar__icon,
+.matchBar__clock {
+  position: relative;
+}
+
+.matchBar__icon .objectiveIcon {
+  display: block;
+  width: calc(11 * var(--px));
+  height: calc(9 * var(--px));
+}
+
+.matchBar__clock {
+  font-weight: 700;
+  text-shadow: var(--textInk);
+  white-space: nowrap;
+}
+
+.matchBar__objective.is-taken {
+  animation: hop 300ms;
+}
+
+/* ---------- Minimapa: el rombo de la plaza, sin marco ---------- */
+.minimap {
+  position: relative;
+  align-self: start;
+  width: calc(var(--px) * 62);
+}
+
+.minimap__canvas {
+  display: block;
+  width: 100%;
+  /* Dos de ancho por uno de alto, más el aire de las puntas (minimapPad). */
+  aspect-ratio: 124 / 70;
+  image-rendering: pixelated;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.minimap.is-pinged {
+  animation: hop 220ms;
+}
+
+.minimap.is-alarmed .minimap__canvas {
+  animation: shake 300ms;
+}
+
+.minimap__canvas.is-turning {
+  animation: slideLeft 260ms;
+}
+
+.minimap[data-turn='right'] .minimap__canvas.is-turning {
+  animation-name: slideRight;
+}
+
+/* Tropas quietas: un cartelito en la esquina vacía del rombo, con lugar de sobra para el dedo. */
+.idleChip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0 16px;
+  border: 0;
+  color: var(--ink);
+  font-size: var(--textXs);
+  font-weight: 700;
+  background: none;
+  cursor: pointer;
+}
+
+.idleChip::before {
+  content: '';
+  position: absolute;
+  inset: 2px 2px 18px;
+  background: var(--gold);
+  box-shadow: var(--pixelFrame);
+}
+
+.idleChip > :not(.ripple) {
+  position: relative;
+}
+
+.idleChip.is-entering {
+  animation: dropIn 260ms;
+}
+
+/* ---------- Acostado: recursos a la izquierda, la cinchada al medio ---------- */
+body[data-layout='wide'] .resourceBar {
+  gap: 10px;
+}
+
+/* ---------- PC: con sus nombres, porque sobra lugar ---------- */
+body[data-layout='desk'] .resourceBar {
+  gap: 28px;
+}
+
+body[data-layout='desk'] .levelBox__text {
+  display: grid;
+  gap: 4px;
+  line-height: 1.1;
+}
+
+body[data-layout='desk'] .factionName {
+  font-weight: 700;
+  text-shadow: var(--textInk);
+}
+
+body[data-layout='desk'] .levelHint {
+  color: var(--textDim);
+  font-size: var(--textXs);
+  text-shadow: var(--textInk);
+  white-space: nowrap;
+}
+
+body[data-layout='desk'] .levelRing.is-waiting ~ .levelBox__text .levelHint {
+  color: var(--gold);
+}
+
+body[data-layout='desk'] .resource__label {
+  display: block;
+  color: var(--textDim);
+  font-size: var(--textXs);
+  text-shadow: var(--textInk);
+}
+
+body[data-layout='desk'] .matchBar {
+  width: 520px;
+  gap: 10px;
+}
+
+body[data-layout='desk'] .matchBar__base {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+body[data-layout='desk'] .matchBar__base--player {
+  flex-direction: row;
+}
+
+body[data-layout='desk'] .matchBar__base--enemy {
+  flex-direction: row-reverse;
+}
+
+body[data-layout='desk'] .matchBar__label {
+  display: block;
+  font-size: var(--textXs);
+  text-shadow: var(--textInk);
+}
+
+body[data-layout='desk'] .matchBar__track {
+  flex: 1;
+}
+
+body[data-layout='wide'] .minimap {
+  width: var(--minimap);
+}
+
+body[data-layout='desk'] .minimap {
+  width: 252px;
+}
+
+/* ---------- Misión: solo lo que existe en la misión ---------- */
+.hud[data-mode='mission'] :is(.resource--influence, .resource--points, .levelHint) {
+  display: none;
+}

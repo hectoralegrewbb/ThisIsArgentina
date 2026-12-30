@@ -64,7 +64,7 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
   const quick = createQuickStart(actions, bonusOpen);
   steps.faction.el.append(quick.el);
 
-  const back = h('button', { class: 'picker__back', type: 'button', 'aria-label': 'Volver' }, [h('span', { 'aria-hidden': 'true', text: '‹' })]);
+  const back = h('button', { class: 'picker__back plate', type: 'button', 'aria-label': 'Volver' }, [h('span', { 'aria-hidden': 'true', text: '‹' })]);
   attachRipple(back);
   back.addEventListener('click', () => go(stepBefore(step), -1));
   const dots = wizardSteps.map((id) => h('li', { class: 'picker__dot', 'data-step': id }, [h('span', { class: 'picker__dotMark', 'aria-hidden': 'true' }), h('span', { class: 'picker__dotName', text: stepNames[id as WizardStep] })]));
@@ -73,14 +73,14 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
   const title = h('h2', { class: 'picker__title', id: 'pickerTitle' });
 
   const summary = h('p', { class: 'picker__summary' });
-  const next = h('button', { class: 'picker__next', type: 'button' }, [h('span', { class: 'picker__nextText' })]);
+  const next = h('button', { class: 'picker__next plate', type: 'button' }, [h('span', { class: 'picker__nextText' })]);
   attachRipple(next);
   next.addEventListener('click', () => {
     replayClass(next, 'is-pressed');
     const to = stepAfter(step);
     if (to) go(to, 1);
   });
-  const play = h('button', { class: 'picker__play', type: 'button', 'data-key': 'Enter' }, [h('span', { text: 'Comenzar' })]);
+  const play = h('button', { class: 'picker__play plate', type: 'button', 'data-key': 'Enter' }, [h('span', { text: 'Comenzar' })]);
   attachRipple(play);
   play.addEventListener('click', () => {
     replayClass(play, 'is-pressed');
@@ -93,7 +93,7 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
   const el = h('div', { class: 'picker', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pickerTitle', hidden: true }, [card]);
 
   const eyebrowFor = (): string => {
-    if (step === 'home' || step === 'settings' || step === 'about') return 'This Is Argentina';
+    if (step === 'settings' || step === 'about') return 'This Is Argentina';
     if (step === 'map') return `${getMap(draft.mapId).name} · ${draft.mode && draft.mode !== 'duel' ? modes[draft.mode].label : '1 contra 1'}`;
     if (step === 'leader') return factions[draft.factionId].name;
     return '1 contra 1';
@@ -111,7 +111,8 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
       dot.classList.toggle('is-done', i < index);
       dot.classList.toggle('is-current', i === index);
     });
-    eyebrow.textContent = eyebrowFor();
+    if (step === 'home') eyebrow.replaceChildren('This Is ', h('span', { class: 'is-celeste', text: 'Argentina' }));
+    else eyebrow.textContent = eyebrowFor();
     title.textContent = step === 'home' ? 'Tomá la Rosada' : steps[step].title;
     home.el.hidden = step !== 'home';
     Object.entries(steps).forEach(([id, view]) => (view.el.hidden = id !== step));

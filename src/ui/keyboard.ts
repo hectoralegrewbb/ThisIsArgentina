@@ -110,7 +110,9 @@ export function bindKeyboard(actions: GameActions, store: Store<GameState>): () 
         break;
       case 'escape':
         if (state.placing) actions.cancelPlacement();
+        else if (state.trayOpen) actions.toggleTray(false);
         else if (state.shopOpen) actions.toggleShop(false);
+        else if (state.sheetOpen) actions.toggleSheet(false);
         else if (state.pendingOrder) actions.cancelOrder();
         else if (state.selection.length) actions.deselect();
         else actions.togglePause(true);

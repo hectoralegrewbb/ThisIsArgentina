@@ -1,4 +1,4 @@
-import { aliases, glyphRows, marked, type Mark } from './pixelGlyphs';
+import { aliases, boldRows, glyphRows, marked, type Mark } from './pixelGlyphs.ts';
 
 /**
  * Letra bitmap propia: todo texto que se dibuja dentro de un arte (diarios, carteles) usa estos
@@ -19,7 +19,7 @@ export interface Bitmap {
 }
 
 /** Filas libres arriba de la mayúscula para tildes y eñes. */
-const markRoom = 2;
+export const markRoom = 2;
 /** Alto de la celda: acentos (2) + cuerpo (7) + bajadas (2). */
 export const cellHeight = 11;
 const gap = 1;
@@ -55,6 +55,14 @@ function baseBitmap(char: string): Bitmap {
   return { w, h: cellHeight, on };
 }
 
+/** Bitmap de una letra escrita como filas de '#' (sin acentos). */
+function fromRows(rows: string): Bitmap {
+  const lines = parse(rows);
+  const on = blank(lines[0].length, cellHeight);
+  lines.forEach((row, y) => [...row].forEach((c, x) => (on[y + markRoom][x] = c === '#')));
+  return { w: lines[0].length, h: cellHeight, on };
+}
+
 function embolden(b: Bitmap): Bitmap {
   const on = blank(b.w + 1, b.h);
   for (let y = 0; y < b.h; y += 1) for (let x = 0; x < b.w; x += 1) if (b.on[y][x]) on[y][x] = on[y][x + 1] = true;
@@ -86,8 +94,9 @@ function glyph(char: string, style: TextStyle): Bitmap {
   const key = `${char}|${style.bold ? 1 : 0}|${style.big ? 1 : 0}`;
   let b = cache.get(key);
   if (!b) {
-    b = baseBitmap(char);
-    if (style.bold) b = embolden(b);
+    const drawnBold = style.bold ? boldRows[char] : undefined;
+    b = drawnBold ? fromRows(drawnBold) : baseBitmap(char);
+    if (style.bold && !drawnBold) b = embolden(b);
     if (style.big) b = scale2x(b);
     cache.set(key, b);
   }
@@ -95,6 +104,12 @@ function glyph(char: string, style: TextStyle): Bitmap {
 }
 
 const unit = (style: TextStyle): number => (style.big ? 2 : 1);
+
+/** Todos los caracteres con dibujo (los usa `tools/buildPixelFont.mjs` para armar la webfont). */
+export const drawableChars = (): string[] => [...new Set([...Object.keys(glyphRows), ...Object.keys(marked), ...Object.keys(aliases)])].filter((char) => char !== 'ı');
+
+/** Grilla de un caracter, tal como sale en los diarios y en los textos flotantes del mapa. */
+export const glyphBitmap = (char: string, style: TextStyle = {}): Bitmap => glyph(char, style);
 
 /** ¿Tiene dibujo propio este caracter? (lo demás sale como '?'). */
 export function hasGlyph(char: string): boolean {

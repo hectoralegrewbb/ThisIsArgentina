@@ -1,0 +1,159 @@
+/* Ajustes y Acerca de: papeles pegados en la pared. */
+.settings__group {
+  display: grid;
+  gap: 10px;
+  padding: 13px 12px;
+}
+
+.picker__step:is(.picker__step--settings, .picker__step--about) {
+  padding-bottom: 24px;
+}
+
+/* Lo del celular no se muestra jugando con mouse. */
+body:not([data-input='touch']) .settings__group--touch {
+  display: none;
+}
+
+.settings__toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 48px;
+  padding: 4px 2px;
+  overflow: hidden;
+  border: 0;
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+
+/* Lo que este navegador no puede hacer se ve apagado, con el porqué al lado. */
+.settings__toggle:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.settings__toggleText {
+  display: grid;
+  gap: 4px;
+  line-height: 1.1;
+}
+
+.settings__toggleText span {
+  color: var(--paperDim);
+  font-size: var(--textXs);
+}
+
+/* Una perilla de luz: a la derecha y en verde, prendido. */
+.settings__switch {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 24px;
+  margin: 0 3px;
+  background: #a79c86;
+  box-shadow: 0 0 0 2px var(--paperInk);
+}
+
+.settings__knob {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  background: var(--text);
+  box-shadow: inset 0 0 0 2px var(--paperInk), inset 0 -6px 0 0 #b9c0d4;
+}
+
+.settings__toggle[aria-pressed='true'] .settings__switch {
+  background: #4f9a5b;
+}
+
+.settings__toggle[aria-pressed='true'] .settings__knob {
+  translate: 24px 0;
+}
+
+.settings__levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+  padding: 2px var(--px) 6px;
+}
+
+.settings__level {
+  font-size: var(--textSm);
+}
+
+.settings__level[aria-checked='true'] {
+  --plate: var(--gold);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+/* ---------- Acerca de ---------- */
+.about__intro {
+  display: grid;
+  gap: 10px;
+  padding: 13px 12px;
+}
+
+.about__disclaimer {
+  color: var(--paperDim);
+}
+
+.about__credits {
+  font-size: var(--textXs);
+  text-align: center;
+  text-shadow: var(--textInk);
+}
+
+.about__guide {
+  --plate: var(--pickColor);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  margin: 0 var(--px);
+  font-weight: 700;
+}
+
+.about__faq {
+  display: grid;
+  gap: 11px;
+}
+
+.about__item {
+  padding: 0 12px;
+}
+
+.about__item summary {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.about__item summary::-webkit-details-marker {
+  display: none;
+}
+
+.about__item summary::before {
+  content: '+';
+  flex: none;
+  width: 20px;
+  color: #a8322a;
+}
+
+.about__item[open] summary::before {
+  content: '-';
+}
+
+.about__item p {
+  padding: 0 0 13px 20px;
+  color: var(--paperDim);
+}

@@ -1,16 +1,28 @@
-import type { MinimapSnapshot, Team } from '../../core/gameState';
+import type { GameState, MinimapSnapshot, Team } from '../../core/gameState';
 import { seatFaction } from '../../core/seats';
 import { getMode } from '../../core/teams';
 import { getFaction } from '../../factions';
+import { getMap, getMatchMap } from '../../maps';
+import type { MapDef } from '../../maps/types';
+import { isScripted } from '../../story/chapters';
 import { isFoeOfPlayer } from '../../world/teamTint';
-import { minimapToNormalized, normalizedToMinimap } from '../../world/isoMath';
+import type { PixelCanvas } from '../../world/pixel/pixelCanvas';
 import { attachRipple, h, replayClass } from '../dom';
 import type { HudComponent, HudContext } from './context';
+import { drawMinimapGround, drawMinimapMarks, minimapCell, minimapSize } from './minimapArt';
+
+/** Cada pixel del minimapa mide esto en pantalla. */
+const pixelSize = 2;
+/** Barriendo con el dedo se siente un tope cada tanto recorrido (fracción del mapa). */
+const sweepTick = 0.09;
+const pingMs = 700;
+
+const mapOf = (state: GameState): MapDef => (isScripted(state.chapterId) ? getMap(state.mapId) : getMatchMap(state.mapId, getMode(state.mode).id));
 
 /**
- * Minimapa táctil: rombo del mapa, puntos, unidades y lo que ve la cámara. Tocar = saltar ahí.
- * Donde te atacan aparece un anillo rojo que late, y arriba a la izquierda un botón avisa
- * cuántas tropas llevan rato quietas (tocarlo las elige).
+ * Minimapa: el rombo de la plaza en miniatura, sin marco, en el mismo pixel art del mapa.
+ * Tocar salta ahí y arrastrar el dedo barre la cámara. Donde te atacan late un anillo rojo y,
+ * si hay tropas quietas, un botón las elige.
  */
 export function createMinimap(ctx: HudContext): HudComponent {
   const canvas = h('canvas', { class: 'minimap__canvas', 'aria-hidden': 'true' });
@@ -21,143 +33,90 @@ export function createMinimap(ctx: HudContext): HudComponent {
     replayClass(idleChip, 'is-pressed');
     ctx.actions.selectIdleTroops();
   });
-  const el = h('section', { class: 'hud__minimap minimap', 'aria-label': 'Minimapa. Tocá para mover la cámara' }, [
-    canvas,
-    idleChip,
-  ]);
+  const el = h('section', { class: 'hud__minimap minimap', 'aria-label': 'Minimapa. Tocá para mover la cámara' }, [canvas, idleChip]);
   const context = canvas.getContext('2d');
   let dirty = true;
   let snapshot: MinimapSnapshot = ctx.store.getState().minimap;
+  let ground: { key: string; image: ImageData } | null = null;
   const playerColor = ctx.faction.palette.primary;
   /**
-   * Color de cada bando en el minimapa: el tuyo, celeste tu aliado; en el mano a mano el rival va
-   * azul como siempre y con varios rivales cada uno con el color de su facción para distinguirlos.
+   * Color de cada bando: el tuyo, celeste tu aliado; en el mano a mano el rival va azul como
+   * siempre y con varios rivales cada uno con el color de su facción para distinguirlos.
    */
-  const colorOf = (team: Team | null, fallback: string): string => {
-    if (!team) return fallback;
+  const colorOf = (team: Team | null): string => {
+    if (!team) return '#f4f6fb';
     if (team === 'player') return playerColor;
     const state = ctx.store.getState();
     if (!isFoeOfPlayer(team)) return '#7dc8ff';
-    if (getMode(state.mode).seats.length <= 2) return fallback;
+    if (getMode(state.mode).seats.length <= 2) return '#4f7df0';
     return getFaction(seatFaction(state, team)).palette.primary;
   };
 
   const resize = (): void => {
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = Math.max(1, Math.round(rect.width * ratio));
-    canvas.height = Math.max(1, Math.round(rect.height * ratio));
+    const cssWidth = canvas.getBoundingClientRect().width;
+    if (!cssWidth) return;
+    const { width, height } = minimapSize(cssWidth, pixelSize);
+    canvas.width = width;
+    canvas.height = height;
+    canvas.style.aspectRatio = `${width} / ${height}`;
     dirty = true;
   };
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
 
+  /** El piso se dibuja una vez por mapa, giro y tamaño. */
+  const groundImage = (g: CanvasRenderingContext2D): ImageData => {
+    const state = ctx.store.getState();
+    const map = mapOf(state);
+    const key = `${map.id}:${map.cols}:${state.viewQuarter}:${canvas.width}`;
+    if (ground?.key !== key) {
+      const art: PixelCanvas = drawMinimapGround(map, state.viewQuarter, canvas.width, canvas.height);
+      const image = g.createImageData(canvas.width, canvas.height);
+      image.data.set(art.data);
+      ground = { key, image };
+    }
+    return ground.image;
+  };
+
   const draw = (): void => {
-    if (!context || !dirty) return;
+    if (!context || !dirty || canvas.width < 8) return;
     dirty = false;
-    const w = canvas.width;
-    const hgt = canvas.height;
-    const pad = w * 0.06;
-    const mw = w - pad * 2;
-    const mh = hgt - pad * 2;
-    const at = (u: number, v: number): { x: number; y: number } => {
-      const p = normalizedToMinimap(u, v, mw, mh);
-      return { x: p.x + pad, y: p.y + pad };
-    };
-    context.clearRect(0, 0, w, hgt);
-
-    const corners = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)];
-    context.beginPath();
-    corners.forEach((c, i) => (i ? context.lineTo(c.x, c.y) : context.moveTo(c.x, c.y)));
-    context.closePath();
-    context.fillStyle = '#d3c4a3';
-    context.fill();
-    context.lineWidth = w * 0.012;
-    context.strokeStyle = 'rgba(255,255,255,0.35)';
-    context.stroke();
-
-    const objective = at(0.5, 0.5);
-    context.fillStyle = '#f2b8bd';
-    context.fillRect(objective.x - w * 0.04, objective.y - w * 0.03, w * 0.08, w * 0.06);
-
-    for (const point of snapshot.points) {
-      const p = at(point.u, point.v);
-      context.beginPath();
-      context.arc(p.x, p.y, w * 0.035, 0, Math.PI * 2);
-      context.fillStyle = point.owner ? colorOf(point.owner, '#2f5fd0') : '#f4f6fb';
-      context.fill();
-      context.lineWidth = w * 0.01;
-      context.strokeStyle = '#0c1220';
-      context.stroke();
-    }
-
-    for (const unit of snapshot.units) {
-      const p = at(unit.u, unit.v);
-      context.beginPath();
-      context.arc(p.x, p.y, w * 0.022, 0, Math.PI * 2);
-      context.fillStyle = colorOf(unit.team, '#4f7df0');
-      context.fill();
-    }
-
-    // Recolectables: rombo dorado (con borde blanco si alguien lo lleva).
-    for (const relic of snapshot.relics ?? []) {
-      const p = at(relic.u, relic.v);
-      const r = w * 0.038;
-      context.beginPath();
-      context.moveTo(p.x, p.y - r);
-      context.lineTo(p.x + r, p.y);
-      context.lineTo(p.x, p.y + r);
-      context.lineTo(p.x - r, p.y);
-      context.closePath();
-      context.fillStyle = '#f6c445';
-      context.fill();
-      context.lineWidth = w * 0.012;
-      context.strokeStyle = relic.carried ? '#ffffff' : '#0c1220';
-      context.stroke();
-    }
-
+    context.putImageData(groundImage(context), 0, 0);
     const still = ctx.store.getState().preferences.reducedMotion;
-    const pulse = still ? 0.4 : (performance.now() % 700) / 700;
-    for (const ping of snapshot.pings) {
-      const p = at(ping.u, ping.v);
-      context.beginPath();
-      context.arc(p.x, p.y, w * (0.04 + 0.07 * pulse), 0, Math.PI * 2);
-      context.lineWidth = w * 0.016;
-      context.strokeStyle = `rgba(255, 74, 64, ${(0.35 + 0.65 * ping.life) * (1 - pulse * 0.6)})`;
-      context.stroke();
-      context.beginPath();
-      context.arc(p.x, p.y, w * 0.02, 0, Math.PI * 2);
-      context.fillStyle = '#ff4a40';
-      context.fill();
-    }
-    // Mientras haya pings, se redibuja cada cuadro para que el anillo lata.
+    drawMinimapMarks(context, snapshot, { width: canvas.width, height: canvas.height }, colorOf, still ? 0.5 : (performance.now() % pingMs) / pingMs);
+    // Mientras haya ataques, se redibuja cada cuadro para que el anillo lata.
     if (snapshot.pings.length && !still) dirty = true;
-
-    if (snapshot.view.length === 4) {
-      context.beginPath();
-      snapshot.view.forEach((corner, i) => {
-        const p = at(corner.u, corner.v);
-        if (i) context.lineTo(p.x, p.y);
-        else context.moveTo(p.x, p.y);
-      });
-      context.closePath();
-      context.lineWidth = w * 0.014;
-      context.strokeStyle = '#ffffff';
-      context.stroke();
-    }
   };
 
-  const jump = (event: PointerEvent): void => {
+  const cellAt = (event: PointerEvent): { u: number; v: number } => {
     const rect = canvas.getBoundingClientRect();
-    const pad = rect.width * 0.06;
-    const { u, v } = minimapToNormalized(event.clientX - rect.left - pad, event.clientY - rect.top - pad, rect.width - pad * 2, rect.height - pad * 2);
-    if (u < -0.05 || v < -0.05 || u > 1.05 || v > 1.05) return;
-    ctx.actions.jumpCamera(Math.min(1, Math.max(0, u)), Math.min(1, Math.max(0, v)));
-    el.classList.remove('is-pinged');
-    void el.offsetWidth;
-    el.classList.add('is-pinged');
+    return minimapCell(((event.clientX - rect.left) / rect.width) * canvas.width, ((event.clientY - rect.top) / rect.height) * canvas.height, canvas.width, canvas.height);
   };
-  canvas.addEventListener('pointerdown', jump);
+  const inside = (value: number): number => Math.min(1, Math.max(0, value));
+
+  let sweeping: { pointerId: number; u: number; v: number } | null = null;
+  canvas.addEventListener('pointerdown', (event) => {
+    const { u, v } = cellAt(event);
+    if (u < -0.12 || v < -0.12 || u > 1.12 || v > 1.12) return;
+    canvas.setPointerCapture(event.pointerId);
+    sweeping = { pointerId: event.pointerId, u, v };
+    ctx.actions.jumpCamera(inside(u), inside(v));
+    replayClass(el, 'is-pinged');
+  });
+  canvas.addEventListener('pointermove', (event) => {
+    if (sweeping?.pointerId !== event.pointerId) return;
+    const { u, v } = cellAt(event);
+    if (Math.hypot(u - sweeping.u, v - sweeping.v) >= sweepTick) {
+      sweeping = { pointerId: event.pointerId, u, v };
+      ctx.actions.feel('tick');
+    }
+    ctx.actions.sweepCamera(inside(u), inside(v));
+  });
+  const release = (event: PointerEvent): void => {
+    if (sweeping?.pointerId === event.pointerId) sweeping = null;
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
 
   const unsubs = [
     ctx.store.select(
@@ -172,6 +131,7 @@ export function createMinimap(ctx: HudContext): HudComponent {
       (s) => s.viewQuarter,
       (quarter, previous) => {
         // El rombo hace un medio giro corto hacia el mismo lado que el mundo.
+        dirty = true;
         el.dataset.turn = (quarter - (previous ?? 0) + 4) % 4 === 1 ? 'right' : 'left';
         replayClass(canvas, 'is-turning');
       },

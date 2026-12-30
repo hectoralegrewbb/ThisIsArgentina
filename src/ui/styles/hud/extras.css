@@ -1,0 +1,223 @@
+/* Lo que aparece de a ratos: las pestañas de girar, el recuadro que sigue a la tropa y la ayuda. */
+
+/* ---------- Girar la plaza ---------- */
+.hud > .turnEdges {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
+  min-height: 0;
+  margin-inline: calc(var(--edge) * -1);
+  pointer-events: none;
+}
+
+.turnEdge {
+  display: flex;
+  align-items: center;
+  width: 48px;
+  height: clamp(44px, 100%, 72px);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.turnEdge--right {
+  justify-content: flex-end;
+}
+
+/* Se ve una pestaña fina; el lugar para el dedo es el doble de ancho. */
+.turnEdge__face {
+  --iconPx: 2px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  width: 24px;
+  height: calc(100% - var(--px) * 2);
+  max-height: 56px;
+  background: var(--enamel);
+  box-shadow: var(--pixelFrame);
+  opacity: 0.82;
+}
+
+.turnEdge__key {
+  display: none;
+}
+
+.turnEdge:active .turnEdge__face,
+.turnEdge.is-pressed .turnEdge__face {
+  opacity: 1;
+}
+
+.turnEdge--left.is-pressed .turnEdge__face {
+  animation: slideLeft 210ms;
+}
+
+.turnEdge--right.is-pressed .turnEdge__face {
+  animation: slideRight 210ms;
+}
+
+body[data-layout='desk'] .turnEdge {
+  width: 52px;
+  height: 88px;
+}
+
+body[data-layout='desk'] .turnEdge__face {
+  --iconPx: 3px;
+  width: 40px;
+  max-height: none;
+}
+
+body[data-layout='desk'] .turnEdge__key {
+  display: block;
+  font-size: var(--textXs);
+  line-height: 1;
+}
+
+body[data-input='pointer'] .turnEdge:hover .turnEdge__face {
+  opacity: 1;
+}
+
+/* Con el recuadro abierto, la pestaña de ese lado baja. */
+body:not([data-layout='wide']) .hud:has(.pip:not([hidden])) .turnEdge--right {
+  align-self: end;
+}
+
+/* ---------- Recuadro que sigue a la tropa: una tele con su "VIVO" ---------- */
+/* El centro es transparente: es la ventana a la segunda cámara de la escena (.pip__view). */
+.pip {
+  position: relative;
+  align-self: start;
+  justify-self: end;
+  width: clamp(150px, 42vw, 240px);
+  max-height: 100%;
+  aspect-ratio: 4 / 3;
+  box-shadow: inset 0 0 0 calc(var(--px) * 2) var(--ink), inset 0 0 0 calc(var(--px) * 3) #4a5180;
+  pointer-events: auto;
+}
+
+.pip__view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.pip__bar {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 'live . pin close' 26px '. . . .' minmax(0, 1fr) 'label label label label' auto / auto minmax(0, 1fr) 44px 44px;
+  font-size: var(--textXs);
+  background: linear-gradient(var(--ink), var(--ink)) 0 0 / 100% 26px no-repeat;
+  pointer-events: none;
+}
+
+.pip__live {
+  display: flex;
+  grid-area: live;
+  align-items: center;
+  padding: 0 6px;
+  font-weight: 700;
+  background: #b13a3a;
+}
+
+.pip__live::before {
+  content: 'VIVO';
+  animation: blink 1200ms infinite;
+}
+
+/* A quién sigue, como el zócalo de la tele. */
+.pip__label {
+  grid-area: label;
+  justify-self: start;
+  margin: 0 0 calc(var(--px) * 3) calc(var(--px) * 3);
+  padding: 3px 6px;
+  line-height: 1;
+  white-space: nowrap;
+  background: var(--ink);
+}
+
+.pip__btn--pin { grid-area: pin; }
+.pip__btn--close { grid-area: close; }
+
+/* El dibujo va en la barra; el dedo tiene 44 px porque el botón baja sobre el recuadro. */
+.hud .pip__btn {
+  --iconPx: 2px;
+  display: grid;
+  place-items: start center;
+  width: 44px;
+  height: 44px;
+  padding: 4px 0 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.pip[data-pinned='true'] {
+  box-shadow: inset 0 0 0 calc(var(--px) * 2) var(--ink), inset 0 0 0 calc(var(--px) * 3) var(--gold);
+}
+
+.pip.is-opening {
+  animation: dropIn 210ms;
+}
+
+.pip.is-swapping {
+  animation: flash 240ms;
+}
+
+/* Parado cuelga más abajo: arriba, de lado a lado, pasan los avisos. */
+body[data-layout='tall'] .pip {
+  margin-top: 40px;
+}
+
+body[data-layout='desk'] .pip {
+  width: 280px;
+}
+
+/* Acostado hay poco alto: se corre para que la pestaña de girar quede en su lugar. */
+body[data-layout='wide'] .pip {
+  width: auto;
+  height: 100%;
+  max-width: 220px;
+  margin-right: 34px;
+}
+
+/* ---------- Ayuda: un papelito ---------- */
+.tooltip {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  gap: 4px;
+  max-width: min(260px, calc(100vw - 16px));
+  font-size: var(--textXs);
+  pointer-events: none;
+  animation: riseIn 120ms;
+}
+
+.tooltip[hidden] {
+  display: none;
+}
+
+.tooltip__title {
+  font-weight: 700;
+}
+
+.tooltip__title[hidden] {
+  display: none;
+}
+
+/* ---------- Menos movimiento ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .hud *,
+  .storyBubble * {
+    animation: none !important;
+  }
+}

@@ -14,7 +14,7 @@ const faq: Array<[string, string]> = [
 
 /** Acerca de y preguntas frecuentes, con la guía a un toque. */
 export function createAboutStep(actions: GameActions): PickerStep {
-  const guide = h('button', { class: 'about__guide', type: 'button' }, [h('span', { class: 'about__guideMark', 'aria-hidden': 'true', text: '?' }), h('span', { text: 'Ver la guía de cómo jugar' })]);
+  const guide = h('button', { class: 'about__guide plate', type: 'button' }, [h('span', { class: 'about__guideMark', 'aria-hidden': 'true', text: '?' }), h('span', { text: 'Ver la guía de cómo jugar' })]);
   attachRipple(guide);
   guide.addEventListener('click', () => actions.openHelp());
 
@@ -27,7 +27,6 @@ export function createAboutStep(actions: GameActions): PickerStep {
     h('h3', { class: 'settings__label', text: 'Preguntas frecuentes' }),
     h('div', { class: 'about__faq' }, faq.map(([question, answer]) => h('details', { class: 'about__item' }, [h('summary', { text: question }), h('p', { text: answer })]))),
     h('p', { class: 'about__credits', text: 'Hecho a mano en pixel art, con sonido armado por código. Proyecto independiente.' }),
-    h('p', { class: 'about__credits', text: 'Marcos y botones inspirados en «Golden UI - Bigger Than Ever Edition», de Michele "Buch" Bucelli (CC BY-SA 3.0).' }),
     h('p', { class: 'about__credits', text: 'Globos de emociones: «Animated emote bubbles», de Romain Oltra (CC0).' }),
   ]);
 

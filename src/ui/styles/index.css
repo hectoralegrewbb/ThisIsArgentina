@@ -1,0 +1,31 @@
+/* Todas las hojas, en orden: de lo general a lo particular. */
+@import './tokens.css';
+@import './materials.css';
+@import './loader.css';
+
+/* Partida */
+@import './hud/motion.css';
+@import './hud/frame.css';
+@import './hud/topBar.css';
+@import './hud/banner.css';
+@import './hud/pad.css';
+@import './hud/strip.css';
+@import './hud/orders.css';
+@import './hud/tray.css';
+@import './hud/news.css';
+@import './hud/balloon.css';
+@import './hud/extras.css';
+
+/* Lo que tapa la partida */
+@import './overlays/shop.css';
+@import './overlays/pause.css';
+@import './overlays/endScreen.css';
+@import './overlays/clipping.css';
+
+/* Menús */
+@import './menus/picker.css';
+@import './menus/home.css';
+@import './menus/steps.css';
+@import './menus/settings.css';
+@import './menus/story.css';
+@import './menus/howTo.css';

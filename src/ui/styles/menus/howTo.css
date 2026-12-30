@@ -1,0 +1,180 @@
+/* Cómo jugar: seis papelitos que se pasan con el dedo. */
+.howTo {
+  position: fixed;
+  inset: 0;
+  z-index: 46;
+  display: grid;
+  place-items: center;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+.howTo[hidden] {
+  display: none;
+}
+
+.howTo__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(16, 18, 34, 0.74);
+}
+
+.howTo__card {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  width: min(100%, 440px);
+  max-height: 100%;
+  overflow-y: auto;
+  color: var(--paperInk);
+  border: calc(var(--px) * 6) solid transparent;
+  border-image: var(--imgPaper) 6 fill / calc(var(--px) * 6) repeat;
+  padding: 0 4px 5px;
+  touch-action: pan-y;
+}
+
+.howTo.is-open .howTo__card {
+  animation: riseIn 210ms;
+}
+
+.howTo__close {
+  --iconPx: 2px;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+
+.howTo__page {
+  display: grid;
+  gap: 11px;
+  justify-items: center;
+  text-align: center;
+}
+
+.howTo__page.is-turning[data-direction='next'] {
+  animation: slideRight 210ms;
+}
+
+.howTo__page.is-turning[data-direction='prev'] {
+  animation: slideLeft 210ms;
+}
+
+.howTo__art {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 116px;
+  background:
+    var(--imgCurb) left bottom / calc(var(--px) * 24) calc(var(--px) * 6) repeat-x,
+    linear-gradient(#a9d2f5 0 0) 0 0 / 100% 45% no-repeat,
+    var(--imgSidewalk) 0 0 / calc(var(--px) * 32) calc(var(--px) * 16);
+}
+
+.howTo__icons {
+  display: flex;
+  gap: 18px;
+}
+
+.howTo__icon {
+  --iconPx: 5px;
+}
+
+.howTo__cycle {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.howTo__portrait {
+  --spritePx: 1.5px;
+}
+
+.howTo__arrow {
+  --iconPx: 1px;
+}
+
+.howTo__step {
+  color: var(--paperDim);
+  font-size: var(--textXs);
+}
+
+.howTo__title {
+  font-family: var(--fontBig);
+  font-size: var(--textLg);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.howTo__text {
+  min-height: 6.4em;
+  font-size: var(--textSm);
+}
+
+.howTo__dots {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.howTo__dot {
+  width: 8px;
+  height: 8px;
+  box-shadow: inset 0 0 0 2px var(--paperInk);
+}
+
+.howTo__dot.is-on {
+  background: #a8322a;
+}
+
+.howTo__footer {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px;
+  padding: 0 var(--px) var(--px);
+}
+
+.howTo__nav,
+.howTo__next {
+  min-height: 50px;
+}
+
+.howTo__nav {
+  font-family: var(--fontBig);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.howTo__nav:disabled {
+  opacity: 0.4;
+}
+
+.howTo__next {
+  font-weight: 700;
+}
+
+.howTo__next.is-last {
+  --plate: #b9791a;
+}
+
+@media (max-height: 520px) and (min-width: 600px) {
+  .howTo__card {
+    width: min(100%, 700px);
+  }
+
+  /* El título no pasa por debajo del botón de cerrar. */
+  .howTo__title {
+    padding-right: 50px;
+  }
+
+  .howTo__page {
+    grid-template-columns: 210px minmax(0, 1fr);
+    justify-items: start;
+    text-align: left;
+  }
+
+  .howTo__art {
+    grid-row: 1 / span 3;
+  }
+}

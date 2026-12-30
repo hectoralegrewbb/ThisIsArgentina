@@ -2,7 +2,7 @@ import type { GameActions } from '../../core/actions';
 import { loadLastSetup, safeStorage } from '../../core/preferences';
 import { factions } from '../../factions';
 import { attachRipple, h, replayClass } from '../dom';
-import { unitPortrait } from '../portraits';
+import { troopSprite } from '../sprites';
 import { createDailyCard } from './dailyCard';
 import { draftFrom, draftSummary, hasLastSetup } from './setupDraft';
 
@@ -37,7 +37,7 @@ export function createQuickStart(actions: GameActions, bonusOpen: () => boolean)
       const draft = draftFrom(last, bonusOpen());
       againSummary.textContent = draftSummary(draft);
       again.style.setProperty('--tabColor', factions[draft.factionId].palette.primary);
-      againArt.replaceChildren(unitPortrait(draft.factionId, 'melee'));
+      againArt.replaceChildren(troopSprite(draft.factionId, 'melee'));
     },
   };
 }

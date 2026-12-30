@@ -1,17 +1,20 @@
+import { touchSwitch } from '../../core/preferences';
 import { attachRipple, h, replayClass } from '../dom';
 import { pixelIcon, type PixelIcon } from '../pixelIcons';
+import { hapticStopLabel, hapticStopOf, nextHapticStop, touchSwitches } from '../touchOptions';
 import { createVolumeSlider } from '../volumeSlider';
 import type { HudComponent, HudContext } from './context';
 
 const touchHelp: Array<[string, string]> = [
-  ['Tocar una tropa', 'la elige; tocar dos veces elige a todas las de su tipo'],
-  ['Mantener y arrastrar', 'elige un grupo con una caja'],
-  ['Tocar el piso', 'mueve a las tropas elegidas'],
+  ['Tocar una tropa', 'la elige; dos toques, a todas las de su tipo'],
+  ['Mantener y arrastrar', 'encierra un grupo en una caja (o el botón Área)'],
+  ['Tocar el piso', 'mueve a las elegidas; dos toques, van peleando'],
   ['Tocar un rival', 'lo ataca; un edificio tuyo dañado, lo reparan'],
-  ['Joystick o dos dedos', 'mueven la cámara; pellizcar hace zoom'],
-  ['Botón Zz del minimapa', 'elige las tropas que llevan rato quietas'],
-  ['Recuadro', 'mandar tropas lejos abre un recuadro que las sigue; tocarlo cambia de vista'],
-  ['Girar', 'las pestañas de los costados (o Z y X) giran el mundo'],
+  ['Arrastrar el mapa', 'mueve la cámara; con el joystick, sin parar'],
+  ['Dos dedos', 'pellizcar acerca o aleja; girarlos da vuelta la plaza'],
+  ['Toque con dos dedos', 'cancela la orden o suelta la selección'],
+  ['Arrastrar el minimapa', 'recorre todo el mapa de un barrido'],
+  ['Mantener un botón', 'cuenta para qué sirve'],
 ];
 
 const pointerHelp: Array<[string, string]> = [
@@ -35,14 +38,15 @@ const helpList = (rows: Array<[string, string]>, modifier: string): HTMLElement 
   );
 
 /**
- * Menú de pausa: el mundo queda congelado detrás. Continuar es el botón grande; reiniciar,
- * cambiar de facción, el volumen, la vibración y un repaso de controles quedan a mano.
+ * Pausa: una valla corta la calle y la plaza queda congelada atrás. Continuar es el botón grande;
+ * reiniciar, volver al menú, el volumen, los ajustes del celular y un repaso de los controles
+ * quedan a mano.
  */
 export function createPauseMenu(ctx: HudContext): HudComponent {
   const option = (icon: PixelIcon, label: string, modifier: string, onPress: () => void): HTMLButtonElement => {
-    const button = h('button', { class: `pauseOption pauseOption--${modifier}`, type: 'button' }, [
+    const button = h('button', { class: `pauseOption pauseOption--${modifier} plate`, type: 'button' }, [
       h('span', { class: 'pauseOption__icon', 'aria-hidden': 'true' }, [pixelIcon(icon)]),
-      h('span', { text: label }),
+      h('span', { class: 'pauseOption__label', text: label }),
     ]);
     attachRipple(button);
     button.addEventListener('click', () => {
@@ -55,8 +59,14 @@ export function createPauseMenu(ctx: HudContext): HudComponent {
   const resume = option('play', 'Continuar', 'resume', () => ctx.actions.togglePause(false));
   const restart = option('returnBase', 'Reiniciar partida', 'restart', () => ctx.actions.rematch(ctx.store.getState().match.difficulty));
   const setup = option('flag', 'Menú principal', 'setup', () => ctx.actions.openSetup());
-  const guide = option('check', 'Cómo jugar', 'guide', () => ctx.actions.openHelp());
-  const vibration = option('vibrate', 'Vibración', 'vibration', () => ctx.actions.setHapticsEnabled(!ctx.store.getState().preferences.haptics));
+  const guide = option('question', 'Cómo jugar', 'guide', () => ctx.actions.openHelp());
+  // Un toque pasa a la fuerza siguiente y se siente cómo queda.
+  const canVibrate = ctx.actions.canVibrate();
+  const vibration = option('vibrate', 'Vibración', 'vibration', () => ctx.actions.setHapticLevel(nextHapticStop(ctx.store.getState().preferences)));
+  vibration.disabled = !canVibrate;
+  const switches = touchSwitches
+    .filter(({ key }) => key !== 'fullscreen')
+    .map(({ key, label }) => ({ key, label, button: option(key === 'joystick' ? 'center' : 'hand', label, key, () => ctx.actions.setTouchSwitch(key, !touchSwitch(ctx.store.getState().preferences, key))) }));
 
   const sfxVolume = createVolumeSlider(ctx.store, ctx.actions, 'sfxVolume', 'Efectos');
   const musicVolume = createVolumeSlider(ctx.store, ctx.actions, 'musicVolume', 'Música');
@@ -70,17 +80,36 @@ export function createPauseMenu(ctx: HudContext): HudComponent {
   const card = h('div', { class: 'pauseMenu__card', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'pauseTitle' }, [
     h('div', { class: 'pauseMenu__head' }, [
       h('h2', { class: 'pauseMenu__title', id: 'pauseTitle', text: 'Pausa' }),
-      h('p', { class: 'pauseMenu__sub', text: `${ctx.faction.name} · la plaza espera` }),
+      h('p', { class: 'pauseMenu__sub', text: 'Cuarto intermedio: la plaza espera' }),
     ]),
-    resume,
-    h('div', { class: 'pauseMenu__row' }, [restart, setup]),
-    h('div', { class: 'pauseMenu__row pauseMenu__volumes' }, [sfxVolume.el, musicVolume.el]),
-    h('div', { class: 'pauseMenu__row' }, [guide, vibration]),
-    help,
+    h('div', { class: 'pauseMenu__body' }, [
+      resume,
+      h('div', { class: 'pauseMenu__row' }, [restart, setup]),
+      h('div', { class: 'pauseMenu__row pauseMenu__volumes' }, [sfxVolume.el, musicVolume.el]),
+      h('div', { class: 'pauseMenu__row' }, [guide, vibration]),
+      h('div', { class: 'pauseMenu__row pauseMenu__row--touch' }, switches.map(({ button }) => button)),
+      help,
+    ]),
   ]);
   const backdrop = h('div', { class: 'pauseMenu__backdrop', 'aria-hidden': 'true' });
   backdrop.addEventListener('click', () => ctx.actions.togglePause(false));
   const el = h('div', { class: 'pauseMenu', hidden: true }, [backdrop, card]);
+
+  const label = (button: HTMLElement, text: string, on: boolean): void => {
+    button.querySelector('.pauseOption__label')!.textContent = text;
+    button.setAttribute('aria-pressed', String(on));
+  };
+  const syncOptions = (): void => {
+    const { preferences } = ctx.store.getState();
+    const stop = canVibrate ? hapticStopOf(preferences) : null;
+    label(vibration, canVibrate ? `Vibración: ${hapticStopLabel(stop)}` : 'Sin vibración', stop !== null);
+    switches.forEach(({ key, label: name, button }) => {
+      const on = touchSwitch(preferences, key);
+      label(button, `${name}: ${on ? 'Sí' : 'No'}`, on);
+    });
+    sfxVolume.sync();
+    musicVolume.sync();
+  };
 
   const unsubs = [
     ctx.store.select(
@@ -93,14 +122,9 @@ export function createPauseMenu(ctx: HudContext): HudComponent {
         resume.focus({ preventScroll: true });
       },
     ),
-    ctx.store.select(
-      (s) => s.preferences.haptics,
-      (on) => vibration.setAttribute('aria-pressed', String(on)),
-    ),
-    ctx.store.select((s) => s.preferences.sfxVolume, sfxVolume.sync),
-    ctx.store.select((s) => s.preferences.musicVolume, musicVolume.sync),
+    ctx.store.select((s) => s.preferences, syncOptions),
   ];
-  vibration.setAttribute('aria-pressed', String(ctx.store.getState().preferences.haptics));
+  syncOptions();
 
   return {
     el,

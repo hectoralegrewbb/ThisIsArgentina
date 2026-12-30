@@ -375,7 +375,8 @@ Rosada" (escaramuzas contra la IA) sigue disponible como "Más historias".
    pixel, sin suavizado, y se agrandan solo en escalas enteras. Nada de emojis ni fuentes del
    sistema; nada de rotaciones interpoladas (si algo gira, va por cuadros con vecino más cercano).
    La letra bitmap propia está en `src/ui/pixel/pixelFont.ts` (glifos 5×7 con tildes, eñe y signos
-   de apertura en `pixelGlyphs.ts`; la versión grande pasa por Scale2x, no por un estirón). Quien
+   de apertura en `pixelGlyphs.ts`; la versión grande pasa por Scale2x, no por un estirón) y es la
+   misma en el mapa, los diarios y toda la interfaz (§8.6). Quien
    habla se muestra con su busto pixel (`src/ui/speakerPortrait.ts`: héroes recortados de su dibujo
    del juego, líderes de su caricatura) y los carteles de misión usan íconos propios
    (`src/ui/pixel/storyIcons.ts`). Un test chequea que no queden emojis en los datos de la historia.
@@ -385,9 +386,8 @@ Rosada" (escaramuzas contra la IA) sigue disponible como "Más historias".
 - **Diálogos con voz.** Cada personaje tiene una voz en `src/story/voices.ts`: velocidad, si sale
   letra por letra o palabra por palabra (Don Lentísimo y el Diputado Dormilón van de a palabras, el
   Relator vuela), tono del "blip" (grave, medio, agudo) y humor (calmo, a los gritos con temblor,
-  dormido con bostezo, apurado). La burbuja escribe a ese ritmo con pausas en la puntuación; tocar
-  completa la línea y tocar otra vez pasa. En celular la burbuja es chica (3 líneas, 380 px máx.)
-  y se ubica debajo del objetivo, lejos del centro de la pelea.
+  dormido con bostezo, apurado). El globo escribe a ese ritmo con pausas en la puntuación; tocar
+  completa la línea y tocar otra vez pasa. Sale de la cabeza de quien habla (§8.5).
 - **Recortes de diario.** Al ganar una misión entra girando un recorte en pixel art que cuenta lo
   que pasó (por ejemplo "DON LENTÍSIMO SE FUE EN HELICÓPTERO"), de diarios con nombre de parodia
   (El Clarinete, La Noción, Página/13, Crónica Roja, Ámbito Gris). Textos en
@@ -596,3 +596,90 @@ Pedido de Hector: tomar las bases de las campañas de Age of Empires, Age of Myt
 - Todo se arma con funciones puras (`buildMissionScript`): guion escrito + entrada + favores + dificultad. El motor juega el resultado sin saber de dónde salió.
 - Tests: se llega caminando a todas las changas desde cada entrada, ninguna está al lado del arranque, y las 21 misiones simuladas en Fácil y Difícil por todas las entradas no se traban.
 - **Bug que apareció con esas simulaciones:** tres tropas que habían perseguido al mismo rival se quedaban empujándose donde había caído y la escolta no llegaba nunca (Escombros, 15 minutos trabada). Arreglado en `battleSim.ts`.
+
+## 8. Interfaz: el HUD es la calle (30 dic 2026)
+
+Pedido de Hector: que se juegue mejor en el celular (distribución del HUD, tamaños, haptics, UX y UI), que la interfaz se integre con el arte y que se vayan los cuadros de diálogo genéricos.
+
+### 8.1 La idea
+
+No hay un marco de HUD repetido. Cada mensaje es un objeto que podría estar en la plaza, con los mismos pixeles, la misma tinta (`#1a1c2c`) y los mismos dibujos del mapa. Rutas desde `src/ui`:
+
+| Qué dice | Objeto | Dónde |
+| --- | --- | --- |
+| Objetivo de la partida o de la misión | Pancarta de tela entre dos palos | `hud/goalTracker.ts` |
+| Avisos ("El rival tomó Cabildo") | Placa de noticiero, de a una | `hud/toasts.ts`, `hud/newsDesk.ts` |
+| Lo que dice un personaje | Globo de historieta que sale de su cabeza | `hud/storyBubble.ts`, `hud/balloonPlacement.ts` |
+| Tropas elegidas | La vereda: los mismos muñecos parados en un pedazo de plaza | `hud/selectionPanel.ts`, `hud/squadStacks.ts` |
+| Datos de una tropa o un edificio | Ficha de papel con sello | `hud/unitSheet.ts`, `hud/buildingSheet.ts` |
+| Mejoras y capítulos | Afiches pegados en una pared | `hud/shopPanel.ts`, `setup/storyCards.ts` |
+| Pausa y elegir dónde construir | Valla de obra | `hud/pauseMenu.ts`, `hud/placementBar.ts` |
+| Final de la partida | Tapa del diario "La Plaza" | `hud/endScreen.ts` |
+| Subir de nivel | Una bandera que se despliega | `hud/toasts.ts` |
+| Recuadro que sigue a la tropa | Una tele con su "VIVO" | `hud/followFrame.ts` |
+| Botones | Chapa enlozada, como la numeración de las casas; bajan al apretarlos | `.plate` en `styles/materials.css` |
+
+Los números (Influencia, banderas, tropas, reloj) van sueltos sobre el mapa, con contorno de tinta y sin caja.
+
+### 8.2 Distribución
+
+Tres plantillas (`getHudLayout` en `src/ui/layout.ts`), elegidas por forma de pantalla y tipo de puntero, no por ancho:
+
+- **`tall`** (celular o tablet parados): arriba, números, cinchada, pancarta y minimapa; abajo a la derecha la botonera de 4 × 2 para el pulgar y a la izquierda el joystick. La vereda y las órdenes aparecen encima solo con algo elegido.
+- **`wide`** (acostado): todo lo de arriba en un renglón, los pulgares en las puntas y la tropa en el medio.
+- **`desk`** (mouse y pantalla grande): una franja abajo con minimapa, tropa y botones, y la tecla de cada uno a la vista.
+
+Reglas:
+
+- **La plaza manda.** Cuánto de la pantalla tapa el HUD, antes y ahora:
+
+  | Pantalla | Sin nada elegido | Con tropas y órdenes |
+  | --- | --- | --- |
+  | 360 × 740 | 42% → 25% | 53% → 39% |
+  | 412 × 915 | 33% → 20% | 42% → 31% |
+  | 844 × 390 | 44% → 22% | 47% → 37% |
+
+  Un test falla si en 360 px pasa de un tercio (o de 48% con tropas elegidas).
+- Nada que se toque mide menos de 44 px. Los botones del pulgar crecen con la pantalla: de 52 px en un celular chico a 88 en una tablet, y Producir es un poco más ancho que el resto.
+- Un pixel de interfaz (`--px`) mide 2 px en el celular y 3 en tablet y PC. Siempre entero.
+- Producir abre una bandeja con las tropas y los edificios dibujados; tocar el mapa la cierra y ese toque no le ordena nada a nadie.
+- Las órdenes que más se usan están a mano y el resto detrás de "Más". La ficha y las órdenes de más se turnan el lugar.
+- Mano zurda cambia de lado la botonera y el joystick.
+
+### 8.3 Jugar con los dedos
+
+- **Joystick flotante:** aparece donde apoya el pulgar. Se puede apagar y la cámara queda para el arrastre.
+- **Un toque** en el piso mueve y en un rival ataca. **Dos toques** en el piso mandan a avanzar peleando (`charge`). El tiempo entre toques es el del dedo, no el del cuadro, así anda igual en un celular lento.
+- **Mantener y arrastrar** (o el botón Área) dibuja la caja, que muestra cuántas tropas lleva y se siente cada una que entra. Vale aunque se suelte encima del HUD.
+- **Dos dedos:** pellizcar es zoom, girarlos unos 32° da vuelta la plaza y un toque corto suelta la selección o cancela la orden (`src/world/touchGestures.ts`).
+- **El minimapa se barre** con el dedo y la cámara lo sigue.
+- **Mantener apretado un botón** cuenta para qué sirve, sin apretarlo.
+- Los gestos se enseñan en el momento en que sirven, de a uno y una sola vez (`hud/touchCoach.ts`).
+- Al empezar una partida el celular pasa a pantalla completa (se apaga en Ajustes) y la pantalla no se duerme mientras se juega (`src/ui/mobileShell.ts`).
+
+### 8.4 Haptics
+
+Cada momento tiene su patrón, su prioridad y un respiro mínimo (`src/core/haptics.ts`):
+
+- **Prioridad.** Vibrar corta lo que esté vibrando. Por eso un roce (0) no tapa la respuesta a una orden (1), y ninguna de las dos tapa un "te atacan la base" (2) ni una victoria (3).
+- **Respiro.** Lo que pasa muchas veces por segundo no se vuelve un zumbido: las explosiones esperan 260 ms y las tropas que caen, 420.
+- **Lo que se siente sin tocar nada:** un latido cuando le pegan a tu Centro de Mando, un golpecito por cada tropa que sale, un paso por cada marca de la bandera que se llena, explosiones cerca de lo que mirás y tropas tuyas que caen a la vista.
+- **Fuerza** suave, media o fuerte. La web no deja regular el motor, así que cambia la duración de los pulsos, nunca la de las pausas. Ningún pulso baja de 8 ms porque muchos Android no llegan a moverse.
+- **Dónde anda.** Android, completo. iPhone, solo los toques y solo de iOS 17.4 a 26.4: Apple cerró el truco en 26.5. Donde no se puede, los ajustes y la pausa lo dicen.
+
+### 8.5 Avisos y globos
+
+- **Mesa de noticias** (`NewsDesk`, sin DOM): un aviso por vez. Lo urgente interrumpe, lo parecido espera a que se lea el anterior, lo repetido estira el que está y lo que esperó más de 5 s ya no sale.
+- La placa va debajo del HUD de arriba. Nunca tapa una ficha abierta (va al borde de arriba) ni la tele que sigue a la tropa (se corre).
+- **El globo** sale de la cabeza de quien habla y lo sigue. Si no está a la vista, si lo tapa el HUD o si el globo caería en el centro de la pelea, asoma con su retrato en la esquina. Dentro de una línea puede pasar de la cabeza a la esquina, nunca al revés, así no salta mientras se lee.
+- La pancarta muestra solo el título. La pista se abre cuando hay un paso nuevo y se guarda sola; tocarla la vuelve a abrir.
+
+### 8.6 Letra y materiales
+
+- **Letra propia.** "Tia Pixel" sale de los mismos glifos que usan los diarios y el mapa: `npm run font` arma los `.woff2` de `src/assets/fonts`. El cuadratín es de 8 puntos, así que a 16 px cada punto mide 2 px, a 24 px 3, y a 12 px cae justo en pantallas de mucha densidad. Un test chequea que ningún texto use un signo que la letra no tenga.
+- **Materiales por código** (`src/ui/pixel/materials.ts`): papel, tela, vereda, cordón, valla, pared, cinta, medalla, globo y trama se dibujan una vez al arrancar y quedan como variables CSS (`--imgPaper`, `--imgSidewalk`).
+- **Estilos por pieza** en `src/ui/styles`: `tokens`, `materials`, y una hoja por parte del HUD, de las ventanas y de los menús.
+
+### 8.7 Pruebas
+
+`tests/e2e/mobile.spec.ts` juega con toques reales en 360 px: cuánto tapa el HUD, joystick, giro, toque de dos dedos, dos toques en el piso, ayuda al mantener, mano zurda, acostado sin nada pisado y globo que sigue al personaje. `tests/e2e/hudPixel.spec.ts` revisa que no haya nada redondo, difuminado ni con otra letra. Lo que no se puede probar acá es cómo se siente la vibración: eso va en un teléfono.

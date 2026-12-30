@@ -1,0 +1,247 @@
+/*
+ * El esqueleto del HUD: una grilla por layout (lo elige src/ui/layout.ts en data-layout). La idea
+ * es la misma en los tres: lo que se mira va arriba y suelto sobre el mapa, lo que se toca va abajo
+ * y a mano, y el medio queda para la plaza.
+ */
+.hud {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  gap: var(--gap);
+  padding:
+    max(var(--edge), env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right))
+    max(var(--edge), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 400ms steps(4, end);
+}
+
+body.is-playing .hud {
+  opacity: 1;
+}
+
+.hud > * {
+  min-width: 0;
+  pointer-events: auto;
+}
+
+.hud [hidden] {
+  display: none !important;
+}
+
+.hud button {
+  touch-action: manipulation;
+}
+
+.hud__top { grid-area: top; }
+.hud__match { grid-area: match; }
+.hud__goal { grid-area: goal; }
+.hud__minimap { grid-area: minimap; }
+.hud__pip { grid-area: mid; }
+.hud__turns { grid-area: mid; }
+.hud__collapse { grid-area: collapse; }
+.hud__unit { grid-area: unit; }
+.hud__orders { grid-area: orders; }
+.hud__joystick { grid-area: joy; }
+.hud__pad { grid-area: pad; }
+
+/* Trama arriba: los números se leen aunque atrás haya baldosas claras. */
+.hud__shade {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--px) * 32);
+  z-index: -1;
+  background: var(--imgDither) 0 0 / calc(var(--px) * 4) calc(var(--px) * 32) repeat-x;
+  pointer-events: none;
+}
+
+.hud__dock {
+  display: none;
+  pointer-events: none;
+}
+
+/* ---------- Parado: todo abajo, en columna ---------- */
+body[data-layout='tall'] .hud {
+  --btn: clamp(52px, 14.6vw, var(--thumbMax));
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto;
+  grid-template-areas:
+    'top top top'
+    'match match minimap'
+    'goal goal minimap'
+    'mid mid mid'
+    'collapse collapse collapse'
+    'unit unit unit'
+    'orders orders orders'
+    'joy pad pad';
+}
+
+/* Tablet parada: la vereda y las órdenes no se estiran de más. */
+body[data-layout='tall'] :is(.hud__unit, .hud__orders) {
+  justify-self: center;
+  width: min(100%, 620px);
+}
+
+/* ---------- Acostado: pulgares a los costados, la tropa en el medio ---------- */
+/*
+ * Arriba va todo en un renglón: los recursos ocupan el ancho entero y la cinchada y el minimapa se
+ * paran encima, en los huecos. Así las columnas de abajo las mandan solo los pulgares.
+ */
+body[data-layout='wide'] .hud {
+  --btn: clamp(54px, 14vh, var(--thumbMax));
+  --joy: 0px;
+  --minimap: calc(var(--px) * 62);
+  grid-template-columns: var(--joy) minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+    'top top top'
+    'goal goal goal'
+    'mid mid mid'
+    'joy collapse pad'
+    'joy unit pad'
+    'joy orders pad';
+}
+
+body[data-layout='wide'][data-input='touch'][data-joystick='on'] .hud {
+  --joy: calc(var(--px) * 52);
+}
+
+body[data-layout='wide'] .hud__top {
+  padding-right: calc(var(--minimap) + var(--gap) * 2);
+}
+
+/* Entre los recursos y el botón de pausa. */
+body[data-layout='wide'] .hud__match {
+  --right: calc(var(--minimap) + var(--touch) + var(--gap) * 5);
+  grid-area: top;
+  align-self: center;
+  justify-self: end;
+  width: clamp(150px, 100% - var(--right) - 280px, 340px);
+  margin-right: var(--right);
+}
+
+body[data-layout='wide'] .hud__minimap {
+  grid-row: 1 / span 2;
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
+body[data-layout='wide'] :is(.hud__unit, .hud__orders) {
+  align-self: end;
+  justify-self: center;
+  width: min(100%, 620px);
+}
+
+/* ---------- Mano zurda: se espejan los pulgares ---------- */
+body[data-hand='left'][data-layout='tall'] .hud {
+  grid-template-areas:
+    'top top top'
+    'minimap match match'
+    'minimap goal goal'
+    'mid mid mid'
+    'collapse collapse collapse'
+    'unit unit unit'
+    'orders orders orders'
+    'pad pad joy';
+}
+
+body[data-hand='left'][data-layout='wide'] .hud {
+  grid-template-columns: auto minmax(0, 1fr) var(--joy);
+  grid-template-areas:
+    'top top top'
+    'goal goal goal'
+    'mid mid mid'
+    'pad collapse joy'
+    'pad unit joy'
+    'pad orders joy';
+}
+
+/* ---------- PC: una franja abajo con el minimapa, la tropa y los botones ---------- */
+body[data-layout='desk'] .hud {
+  --btn: 72px;
+  column-gap: 18px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+    'top top top'
+    'match match match'
+    'mid mid mid'
+    'collapse collapse collapse'
+    'minimap unit pad'
+    'minimap orders pad';
+}
+
+body[data-layout='desk'] :is(.hud__top, .hud__match) {
+  justify-self: center;
+}
+
+/* La pancarta cuelga a la izquierda, debajo de lo de arriba: así nunca lo pisa. */
+body[data-layout='desk'] .hud__goal {
+  grid-area: mid;
+  align-self: start;
+}
+
+body[data-layout='desk'] :is(.hud__unit, .hud__orders) {
+  align-self: end;
+  justify-self: center;
+  width: min(100%, 760px);
+}
+
+body[data-layout='desk'] :is(.hud__minimap, .hud__pad) {
+  align-self: end;
+}
+
+/* ---------- Pestaña para bajar la vereda ---------- */
+.collapseToggle {
+  display: none;
+  place-items: end center;
+  justify-self: center;
+  width: 88px;
+  height: var(--touch);
+  margin-bottom: calc(var(--gap) * -1);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* Solo hace falta cuando hay algo que bajar. */
+body:is([data-layout='tall'], [data-layout='wide']):is([data-selected='group'], [data-selected='single'], [data-selected='building']) .collapseToggle {
+  display: grid;
+}
+
+.collapseToggle__tab {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 18px;
+  background: var(--ink);
+}
+
+.collapseToggle__chevron {
+  width: calc(var(--px) * 7);
+  height: calc(var(--px) * 4);
+  background: var(--text);
+  clip-path: polygon(0 0, 100% 0, 100% 25%, 86% 25%, 86% 50%, 72% 50%, 72% 75%, 58% 75%, 58% 100%, 42% 100%, 42% 75%, 28% 75%, 28% 50%, 14% 50%, 14% 25%, 0 25%);
+}
+
+.hud[data-collapsed='true'] .collapseToggle__chevron {
+  transform: scaleY(-1);
+}
+
+.hud[data-collapsed='true'] :is(.hud__unit, .hud__orders) {
+  display: none !important;
+}
+
+/* ---------- Mientras se elige dónde construir: solo la valla y el mapa ---------- */
+body[data-placing='true']:is([data-layout='tall'], [data-layout='wide']) :is(.hud__unit, .hud__orders, .hud__pad, .hud__joystick, .hud__collapse) {
+  visibility: hidden;
+}
+
+/* ---------- Detrás de los menús no hay HUD ---------- */
+body:has(.picker:not([hidden])) .hud,
+body:has(.story:not([hidden])) .hud,
+body:has(.endScreen:not([hidden])) .hud {
+  visibility: hidden;
+}

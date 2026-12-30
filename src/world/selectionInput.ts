@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { rectFromPoints, type ScreenRect } from '../core/selection';
 import type { WorldEntity } from './entity';
+import { pixelTextImage } from './pixelFx';
 import { isFoeOfPlayer } from './teamTint';
+import { pixelScale } from './textureFactory';
 
 /** Lo que el input de selección le pide a la escena, ya traducido a intenciones de RTS. */
 export interface SelectionIntents {
@@ -14,10 +16,18 @@ export interface SelectionIntents {
   clearSelection(): void;
   /** Clic derecho o toque con tropas elegidas: mover o atacar según lo que haya debajo. */
   command(worldX: number, worldY: number, unit: WorldEntity | undefined): void;
+  /** Dos toques en el piso: van para allá peleando con lo que se cruce. */
+  charge(worldX: number, worldY: number): void;
   /** Completa la orden pendiente del HUD (mover, atacar, patrullar) en ese punto. */
   completePending(worldX: number, worldY: number, unit: WorldEntity | undefined): void;
   cancelPending(): void;
   longPressFeedback(): void;
+  /** Cuántas tropas propias caen en la caja que se está dibujando. */
+  countInBox(rect: ScreenRect): number;
+  /** Entró o salió alguien de la caja (para sentirlo en la mano). */
+  boxTick(): void;
+  /** Hay un menú del HUD abierto: este toque lo cierra y no le ordena nada a nadie. */
+  isMenuOpen(): boolean;
   /** Táctil: ¿el botón Área está armado? El arrastre dibuja la caja sin esperar. */
   isAreaArmed(): boolean;
   disarmArea(): void;
@@ -31,13 +41,15 @@ export interface SelectionIntents {
 const dragThreshold = 8;
 const longPressMs = 350;
 const doubleTapMs = 320;
+/** Dos toques en el piso cuentan como doble si caen cerca (el dedo no repite el pixel). */
+const doubleTapSlop = 40;
 const touchSlop = 30;
 const boxColor = 0x7dff8a;
 
 /**
  * Mouse: arrastre izquierdo = caja, clic = elegir (Shift suma), doble clic = mismo tipo,
- * clic derecho = mover/atacar. Táctil: tocar elige u ordena, mantener 350 ms y arrastrar = caja.
- * El paneo (dedo o botón del medio) lo resuelve la cámara.
+ * clic derecho = mover/atacar. Táctil: tocar elige u ordena, dos toques en el piso avanzan atacando,
+ * mantener 350 ms y arrastrar = caja (cuenta cuántas tropas lleva). El paneo lo resuelve la cámara.
  */
 export class SelectionInput {
   private readonly box: Phaser.GameObjects.Graphics;
@@ -47,6 +59,11 @@ export class SelectionInput {
   private touch = false;
   private longPress?: Phaser.Time.TimerEvent;
   private lastTap: { id: string; at: number } | null = null;
+  private lastGround: { x: number; y: number; at: number } | null = null;
+  /** Este toque empezó con un menú abierto. */
+  private swallowed = false;
+  private counted = 0;
+  private countLabel: Phaser.GameObjects.Image | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -57,6 +74,8 @@ export class SelectionInput {
     scene.input.on('pointerdown', this.onDown, this);
     scene.input.on('pointermove', this.onMove, this);
     scene.input.on('pointerup', this.onUp, this);
+    // La caja vale aunque se suelte encima del HUD.
+    scene.input.on('pointerupoutside', this.onUp, this);
   }
 
   /** La cámara no panea mientras se dibuja una caja. */
@@ -67,6 +86,7 @@ export class SelectionInput {
   private onDown(pointer: Phaser.Input.Pointer): void {
     if (pointer.downElement !== this.scene.game.canvas) return;
     this.touch = pointer.wasTouch;
+    this.swallowed = this.intents.isMenuOpen();
     if (this.isMultiTouch()) {
       this.reset();
       return;
@@ -111,7 +131,9 @@ export class SelectionInput {
       this.moved = true;
       if (!this.touch && !this.intents.isPlacing()) this.boxing = true;
     }
-    if (this.boxing) this.drawBox(pointer.x, pointer.y);
+    if (!this.boxing) return;
+    this.drawBox(pointer.x, pointer.y);
+    this.updateCount(pointer);
   }
 
   private onUp(pointer: Phaser.Input.Pointer): void {
@@ -119,7 +141,7 @@ export class SelectionInput {
     const boxing = this.boxing;
     const moved = this.moved;
     this.reset();
-    if (!start || pointer.upElement !== this.scene.game.canvas) return;
+    if (!start) return;
     const additive = !this.touch && pointer.event.shiftKey;
     if (boxing) {
       const rect = rectFromPoints(start.x, start.y, pointer.x, pointer.y);
@@ -129,7 +151,7 @@ export class SelectionInput {
       if (big && this.touch && this.intents.isAreaArmed()) this.intents.disarmArea();
       return;
     }
-    if (moved) return;
+    if (moved || this.swallowed || pointer.upElement !== this.scene.game.canvas) return;
     if (this.intents.isPlacing()) {
       this.intents.placementTap(pointer.worldX, pointer.worldY, this.touch);
       return;
@@ -145,7 +167,7 @@ export class SelectionInput {
       return;
     }
     if (unit) {
-      const now = this.scene.time.now;
+      const now = pointer.upTime;
       const isDouble = this.lastTap?.id === unit.unitId && now - this.lastTap.at < doubleTapMs;
       this.lastTap = { id: unit.unitId, at: now };
       if (isDouble && unit.team === 'player') this.intents.selectSameType(unit);
@@ -155,8 +177,36 @@ export class SelectionInput {
     }
     this.lastTap = null;
     // En táctil no hay clic derecho: tocar el piso con tropas elegidas las mueve.
-    if (this.touch && this.intents.hasCommandable()) this.intents.command(worldX, worldY, undefined);
+    if (this.touch && this.intents.hasCommandable()) this.orderToGround(pointer);
     else if (!additive) this.intents.clearSelection();
+  }
+
+  /**
+   * Un toque mueve ya; si enseguida cae otro al lado, la misma orden pasa a ser avanzar atacando.
+   * El tiempo es el del dedo (el del evento), no el del cuadro: anda igual en un celular lento.
+   */
+  private orderToGround(pointer: Phaser.Input.Pointer): void {
+    const now = pointer.upTime;
+    const last = this.lastGround;
+    const again = last && now - last.at < doubleTapMs && Phaser.Math.Distance.Between(last.x, last.y, pointer.x, pointer.y) < doubleTapSlop;
+    this.lastGround = again ? null : { x: pointer.x, y: pointer.y, at: now };
+    if (again) this.intents.charge(pointer.worldX, pointer.worldY);
+    else this.intents.command(pointer.worldX, pointer.worldY, undefined);
+  }
+
+  /** El número de tropas encerradas viaja al lado del dedo; cada una que entra se siente. */
+  private updateCount(pointer: Phaser.Input.Pointer): void {
+    if (!this.start) return;
+    const count = this.intents.countInBox(rectFromPoints(this.start.x, this.start.y, pointer.x, pointer.y));
+    if (count !== this.counted) {
+      if (this.touch) this.intents.boxTick();
+      this.counted = count;
+      this.countLabel?.destroy();
+      this.countLabel = count ? pixelTextImage(this.scene, 0, 0, String(count), boxColor).setDepth(200001) : null;
+    }
+    const at = this.scene.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const upward = pointer.y < this.start.y;
+    this.countLabel?.setPosition(Math.round(at.x), Math.round(at.y + (upward ? -14 : -18) * pixelScale));
   }
 
   /** Dibuja la caja en coordenadas de mundo: con scrollFactor 0 el zoom la correría de lugar. */
@@ -190,5 +240,8 @@ export class SelectionInput {
     this.boxing = false;
     this.moved = false;
     this.box.clear();
+    this.counted = 0;
+    this.countLabel?.destroy();
+    this.countLabel = null;
   }
 }

@@ -1,15 +1,17 @@
 import { attachRipple, h, replayClass } from '../dom';
 import { pixelIcon } from '../pixelIcons';
+import { buildingSprite } from '../sprites';
 import type { HudComponent, HudContext } from './context';
 
 /**
- * Barra del modo construcción: dice qué hacer, por qué un lugar no sirve y, en táctil,
- * ofrece "Colocar aquí" para confirmar el lugar marcado. Cancelar siempre a mano.
+ * Modo construcción: una valla de obra con lo que hay que hacer o por qué un lugar no sirve. En
+ * táctil ocupa el lugar de la botonera, con "Colocar aquí" y "Cancelar" grandes bajo el pulgar.
  */
 export function createPlacementBar(ctx: HudContext): HudComponent {
+  const art = h('span', { class: 'placementBar__art', 'aria-hidden': 'true' });
   const text = h('span', { class: 'placementBar__text', text: '' });
-  const confirm = h('button', { class: 'placementBar__confirm', type: 'button' }, [pixelIcon('check'), h('span', { text: 'Colocar aquí' })]);
-  const cancel = h('button', { class: 'placementBar__cancel', type: 'button', 'aria-label': 'Cancelar construcción (Esc)' }, [pixelIcon('close'), h('span', { text: 'Cancelar' })]);
+  const confirm = h('button', { class: 'placementBar__confirm plate', type: 'button' }, [pixelIcon('check'), h('span', { text: 'Colocar aquí' })]);
+  const cancel = h('button', { class: 'placementBar__cancel plate', type: 'button', 'aria-label': 'Cancelar construcción (Esc)' }, [pixelIcon('close'), h('span', { text: 'Cancelar' })]);
   [confirm, cancel].forEach((button) => attachRipple(button));
   confirm.addEventListener('click', () => {
     replayClass(confirm, 'is-pressed');
@@ -17,7 +19,7 @@ export function createPlacementBar(ctx: HudContext): HudComponent {
   });
   cancel.addEventListener('click', () => ctx.actions.cancelPlacement());
   const el = h('section', { class: 'placementBar', role: 'status', 'aria-live': 'polite', hidden: true }, [
-    h('span', { class: 'placementBar__icon', 'aria-hidden': 'true' }, [pixelIcon('build')]),
+    art,
     text,
     confirm,
     cancel,
@@ -30,6 +32,7 @@ export function createPlacementBar(ctx: HudContext): HudComponent {
       document.body.dataset.placing = String(Boolean(placing));
       if (!placing) return;
       if (!previous) replayClass(el, 'is-entering');
+      if (placing.buildingId !== previous?.buildingId) art.replaceChildren(buildingSprite(ctx.faction.id, placing.buildingId) ?? pixelIcon('build'));
       const touch = document.body.dataset.input === 'touch';
       el.dataset.state = !placing.hasSpot ? 'idle' : placing.valid ? 'ok' : 'bad';
       text.textContent = !placing.hasSpot

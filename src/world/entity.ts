@@ -11,6 +11,8 @@ export interface WorldEntity {
   readonly depth: number;
   readonly active: boolean;
   readonly bodyCenter: { x: number; y: number };
+  /** Lo más alto del dibujo, en el mundo: de ahí salen los globos. */
+  readonly headY: number;
   hitTest(worldX: number, worldY: number, slop?: number): boolean;
   markTargeted(): void;
   setSelected(selected: boolean): void;

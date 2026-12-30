@@ -1,16 +1,36 @@
 import type { FactionId } from '../factions/types';
 import type { Difficulty } from '../match/rules';
+import { hapticLevels, type HapticLevel } from './haptics';
 import type { MatchMode } from './teams';
 
 /** Preferencias del jugador persistidas en localStorage (con fallback si no hay storage). */
 export interface Preferences {
   haptics: boolean;
+  /** Fuerza de la vibración; media si falta. */
+  hapticLevel?: HapticLevel;
   reducedMotion: boolean;
   /** 0..1 */
   sfxVolume: number;
   /** 0..1 */
   musicVolume: number;
+  /** Táctil: mostrar el joystick de la cámara (sí, si falta). Arrastrar el mapa anda siempre. */
+  joystick?: boolean;
+  /** Táctil: botonera a la izquierda y joystick a la derecha, para jugar con la zurda. */
+  leftHanded?: boolean;
+  /** Celular: entrar a pantalla completa al empezar una partida (sí, si falta). */
+  fullscreen?: boolean;
 }
+
+/** Ajustes de sí o no que solo cambian cómo se juega en el celular. */
+export type TouchSwitch = 'joystick' | 'leftHanded' | 'fullscreen';
+
+/** Lo que vale cada interruptor táctil cuando nunca se tocó. */
+export const touchDefaults: Record<TouchSwitch, boolean> = { joystick: true, leftHanded: false, fullscreen: true };
+
+export const touchSwitch = (preferences: Preferences, key: TouchSwitch): boolean => preferences[key] ?? touchDefaults[key];
+
+export const hapticLevelOf = (preferences: Preferences): HapticLevel =>
+  preferences.hapticLevel && hapticLevels.includes(preferences.hapticLevel) ? preferences.hapticLevel : 'medium';
 
 export type VolumeChannel = 'sfxVolume' | 'musicVolume';
 

@@ -14,7 +14,7 @@ export interface MissionChoice {
 /** Botones de elegir uno; `onPick` recibe el id. */
 function radioRow<T extends string>(label: string, className: string, options: Array<{ id: T; content: Node[] }>, current: T, actions: GameActions, onPick: (id: T) => void): HTMLElement {
   const buttons = options.map(({ id, content }) => {
-    const button = h('button', { class: `${className}Option`, type: 'button', role: 'radio', 'data-option': id, 'aria-checked': String(id === current) }, content);
+    const button = h('button', { class: `${className}Option plate`, type: 'button', role: 'radio', 'data-option': id, 'aria-checked': String(id === current) }, content);
     attachRipple(button);
     button.addEventListener('click', () => {
       buttons.forEach((other) => other.setAttribute('aria-checked', String(other === button)));

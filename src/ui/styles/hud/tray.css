@@ -1,0 +1,293 @@
+/*
+ * Producir: la vereda de tu base. Las tropas esperan paradas con su cartel de precio y los tres
+ * edificios se ven como quedan en la plaza. En el celular sube desde abajo; en PC sale del botón.
+ */
+.productionTray {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 6;
+  display: grid;
+  gap: calc(var(--px) * 4);
+  padding:
+    calc(var(--px) * 4) max(var(--edge), env(safe-area-inset-right)) max(calc(var(--edge) + 2px), env(safe-area-inset-bottom))
+    max(var(--edge), env(safe-area-inset-left));
+  background: var(--slate);
+  box-shadow: 0 calc(var(--px) * -1) 0 0 var(--ink), inset 0 var(--px) 0 0 #4a5180;
+}
+
+.productionTray.is-entering {
+  animation: riseIn 210ms;
+}
+
+.tray__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--touch);
+  padding: 0 var(--px);
+}
+
+.tray__title {
+  font-family: var(--fontBig);
+  font-size: var(--textLg);
+  line-height: 1;
+}
+
+.productionTray:has(.tray__queued) .tray__title {
+  font-family: inherit;
+  font-size: var(--textMd);
+}
+
+.tray__close {
+  --iconPx: 2px;
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+}
+
+/* La fila de encargos: el primero se va llenando. */
+.tray__queue {
+  --progress: 0;
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tray__queued {
+  --spritePx: 1px;
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: end center;
+  width: 34px;
+  height: 38px;
+  padding-bottom: 6px;
+  background:
+    linear-gradient(var(--ink), var(--ink)) left bottom / 100% 4px no-repeat,
+    var(--imgSidewalk) 0 0 / 64px 32px;
+}
+
+.tray__queued:first-child::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--progress) * 100%);
+  height: 4px;
+  background: var(--gold);
+}
+
+.tray__queue.is-paused .tray__queued:first-child::after {
+  background: var(--textDim);
+}
+
+/* ---------- Cada opción ---------- */
+.tray__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--px) * 4);
+  padding: 0 var(--px);
+}
+
+.trayOption {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'stage name'
+    'stage cost';
+  align-items: center;
+  min-height: 62px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  text-align: left;
+  background: var(--ink);
+  box-shadow: var(--pixelFrame);
+  cursor: pointer;
+}
+
+.trayOption:active {
+  translate: 0 var(--px);
+}
+
+.trayOption__stage {
+  --spritePx: 1.5px;
+  display: grid;
+  grid-area: stage;
+  align-self: stretch;
+  place-items: end center;
+  width: 38px;
+  padding: 3px 0 calc(var(--px) * 7);
+  background:
+    var(--imgCurb) left bottom / calc(var(--px) * 24) calc(var(--px) * 6) repeat-x,
+    var(--imgSidewalk) 0 0 / calc(var(--px) * 32) calc(var(--px) * 16);
+}
+
+.trayOption--building .trayOption__stage {
+  --spritePx: 1px;
+}
+
+/* Los vehículos son el doble de anchos que una persona. */
+.trayOption:is([data-key='O'], [data-key='L']) .trayOption__stage {
+  --spritePx: 1px;
+}
+
+.trayOption__name {
+  grid-area: name;
+  align-self: end;
+  padding: 4px 0 2px 5px;
+  overflow: hidden;
+  font-size: var(--textXs);
+  line-height: 1.04;
+}
+
+.trayOption__cost {
+  --iconPx: 1px;
+  display: flex;
+  grid-area: cost;
+  align-items: center;
+  align-self: start;
+  gap: 4px;
+  padding: 1px 0 4px 5px;
+  color: var(--celesteSoft);
+  font-size: var(--textXs);
+  font-weight: 700;
+}
+
+.trayOption__lock {
+  --iconPx: 1px;
+  display: none;
+  grid-area: cost;
+  align-items: center;
+  align-self: start;
+  gap: 4px;
+  padding: 1px 0 4px 5px;
+  color: var(--gold);
+  font-size: var(--textXs);
+  white-space: nowrap;
+}
+
+.trayOption__key {
+  display: none;
+}
+
+/* No alcanza: el precio en rojo y la tropa a media luz. */
+.trayOption.is-unaffordable .trayOption__stage {
+  filter: brightness(0.6);
+}
+
+.trayOption.is-unaffordable .trayOption__cost {
+  color: var(--danger);
+}
+
+.trayOption.is-discounted .trayOption__cost {
+  color: #a8e6a3;
+}
+
+.trayOption.is-locked .trayOption__stage {
+  filter: brightness(0.35);
+}
+
+.trayOption.is-locked .trayOption__name {
+  color: var(--textDim);
+}
+
+.trayOption.is-locked .trayOption__cost {
+  display: none;
+}
+
+.trayOption.is-locked .trayOption__lock {
+  display: flex;
+}
+
+.trayOption.is-pressed .trayOption__stage .sprite {
+  animation: hop 300ms;
+}
+
+.trayOption.is-unlocked {
+  animation: flash 600ms, hop 300ms 2;
+}
+
+/* En los celulares más angostos el dibujo cede unos píxeles para que entre "Ambulancia". */
+@media (max-width: 385px) {
+  .tray__row {
+    column-gap: calc(var(--px) * 3);
+    padding: 0;
+  }
+
+  .trayOption__stage {
+    width: 34px;
+  }
+
+  :is(.trayOption__name, .trayOption__cost, .trayOption__lock) {
+    padding-left: 3px;
+  }
+}
+
+/* ---------- Acostado: una sola fila de tropas y los edificios al lado ---------- */
+body[data-layout='wide'] .productionTray {
+  grid-template-columns: 2fr 1fr;
+  gap: calc(var(--px) * 3) calc(var(--px) * 6);
+}
+
+body[data-layout='wide'] .tray__head {
+  grid-column: 1 / -1;
+}
+
+body[data-layout='wide'] .tray__row--buildings {
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--px) * 3);
+}
+
+body[data-layout='wide'] .tray__row--buildings .trayOption {
+  min-height: 44px;
+}
+
+body[data-layout='wide'] .tray__row--buildings .trayOption__stage {
+  padding-bottom: 2px;
+  background: var(--imgSidewalk) 0 0 / calc(var(--px) * 32) calc(var(--px) * 16);
+}
+
+/* ---------- PC: sale arriba de los botones ---------- */
+body[data-layout='desk'] .productionTray {
+  right: max(var(--edge), env(safe-area-inset-right));
+  bottom: calc(var(--btn) + 52px + 12px + var(--edge) * 2);
+  left: auto;
+  width: 520px;
+  padding: 10px 12px 16px;
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 #4a5180;
+}
+
+body[data-layout='desk'] .trayOption {
+  min-height: 78px;
+}
+
+body[data-layout='desk'] .trayOption__stage {
+  --spritePx: 2px;
+  width: 58px;
+}
+
+body[data-layout='desk'] .trayOption--building .trayOption__stage,
+body[data-layout='desk'] .trayOption:is([data-key='O'], [data-key='L']) .trayOption__stage {
+  --spritePx: 1px;
+}
+
+body[data-layout='desk'] .trayOption__key {
+  position: absolute;
+  top: 4px;
+  left: 5px;
+  display: block;
+  font-size: var(--textXs);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: var(--textInk);
+}
+
+body[data-input='pointer'] .trayOption:hover {
+  background: #2d3252;
+}

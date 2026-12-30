@@ -24,8 +24,8 @@ import {
   type SelectedUnit,
   type Team,
 } from './gameState';
-import type { HapticKind, Haptics } from './haptics';
-import { bestMedal, loadProgress, safeStorage, saveLastSetup, savePreferences, saveProgress, type VolumeChannel } from './preferences';
+import type { HapticKind, HapticLevel, Haptics } from './haptics';
+import { bestMedal, loadProgress, safeStorage, saveLastSetup, savePreferences, saveProgress, type Preferences, type TouchSwitch, type VolumeChannel } from './preferences';
 import type { Store } from './store';
 import { pickExtraSeats, type ExtraSeats } from './seats';
 import type { MatchMode } from './teams';
@@ -148,7 +148,7 @@ export class GameActions {
       this.deny(`Necesitás ${cost} de Influencia`);
       return false;
     }
-    this.store.setState({ placing: { buildingId: building.id, hasSpot: false, valid: false, problem: null }, pendingOrder: null, shopOpen: false });
+    this.store.setState({ placing: { buildingId: building.id, hasSpot: false, valid: false, problem: null }, pendingOrder: null, shopOpen: false, trayOpen: false, sheetOpen: false });
     this.haptics.play('tap');
     return true;
   }
@@ -197,7 +197,7 @@ export class GameActions {
     if (paused === state.paused || !inMatch(state)) return;
     if (paused) this.clock.pause();
     else this.clock.resume();
-    this.store.setState({ paused, pendingOrder: null, shopOpen: false, placing: null, areaSelect: false });
+    this.store.setState({ paused, pendingOrder: null, shopOpen: false, trayOpen: false, placing: null, areaSelect: false });
     this.haptics.play(paused ? 'tap' : 'confirm');
     this.events.emit('pauseChanged', { paused });
   }
@@ -206,7 +206,7 @@ export class GameActions {
   endMatch(phase: 'won' | 'lost', reason: 'base' | 'objective'): void {
     const state = this.store.getState();
     if (!isPlaying(state)) return;
-    this.store.setState({ match: { ...state.match, phase, reason }, selection: [], pendingOrder: null, placing: null });
+    this.store.setState({ match: { ...state.match, phase, reason }, selection: [], pendingOrder: null, placing: null, trayOpen: false, sheetOpen: false });
     if (phase === 'won') {
       const storage = safeStorage();
       const progress = loadProgress(storage);
@@ -348,7 +348,7 @@ export class GameActions {
   /** Un punto estratégico cambió de manos: vibra si es tuyo y avisa al HUD. */
   pointChanged(name: string, team: Team | null, previous: Team | null): void {
     if (team === 'player') this.haptics.play('capture');
-    else if (previous === 'player') this.haptics.play('alert');
+    else if (previous === 'player') this.haptics.play('lost');
     this.events.emit('pointChanged', { name, team, previous });
   }
 
@@ -372,13 +372,13 @@ export class GameActions {
     const changed = !sameSelectionIds(before.selection, selection);
     if (!changed && !selection.length) return;
     const pendingOrder = commandable({ ...before, selection }).length ? before.pendingOrder : null;
-    this.store.setState({ selection, pendingOrder });
+    this.store.setState({ selection, pendingOrder, ...(changed ? { sheetOpen: false } : {}) });
     if (feedback === 'silent' || !changed || !selection.length) return;
     this.haptics.play(feedback === 'box' && selection.length > 1 ? 'boxSelect' : 'select');
   }
 
   deselect(): void {
-    this.store.setState({ selection: [], pendingOrder: null });
+    this.store.setState({ selection: [], pendingOrder: null, sheetOpen: false });
   }
 
   focusUnits(ids: string[]): void {
@@ -505,7 +505,12 @@ export class GameActions {
 
   jumpCamera(u: number, v: number): void {
     this.haptics.play('tap');
-    this.events.emit('cameraJump', { u, v });
+    this.events.emit('cameraJump', { u, v, glide: true });
+  }
+
+  /** Barrer el minimapa con el dedo: la cámara va pegada a él (el minimapa marca los topes). */
+  sweepCamera(u: number, v: number): void {
+    this.events.emit('cameraJump', { u, v, glide: false });
   }
 
   tapFeedback(): void {
@@ -522,16 +527,23 @@ export class GameActions {
     return true;
   }
 
+  /** ¿Este navegador deja vibrar? Si no, los ajustes lo dicen en vez de ofrecer algo que no anda. */
+  canVibrate(): boolean {
+    return this.haptics.isSupported();
+  }
+
   /** Vibración (y su sonido) de un momento del juego que no pasa por un botón. */
   feel(kind: HapticKind): void {
     this.haptics.play(kind);
   }
 
-  /** Abre la bandeja de producción (desde la ficha del Centro de Mando). */
-  openProduction(): void {
-    if (!isPlaying(this.store.getState()) || this.inMission(this.store.getState())) return;
+  /** Abre o cierra la bandeja de producción (botón Producir o la ficha del Centro de Mando). */
+  toggleTray(open?: boolean): void {
+    const state = this.store.getState();
+    const next = open ?? !state.trayOpen;
+    if (next === state.trayOpen || (next && (!isPlaying(state) || this.inMission(state)))) return;
     this.haptics.play('tap');
-    this.events.emit('productionMenuRequested');
+    this.store.setState({ trayOpen: next, ...(next ? { shopOpen: false, sheetOpen: false } : {}) });
   }
 
   /** Abre o cierra la tienda de mejoras (solo durante la partida). */
@@ -540,7 +552,16 @@ export class GameActions {
     const next = open ?? !state.shopOpen;
     if (next === state.shopOpen || (next && (!isPlaying(state) || this.inMission(state)))) return;
     this.haptics.play('tap');
-    this.store.setState({ shopOpen: next });
+    this.store.setState({ shopOpen: next, ...(next ? { trayOpen: false, sheetOpen: false } : {}) });
+  }
+
+  /** Abre o cierra la ficha de papel de la única tropa elegida. */
+  toggleSheet(open?: boolean): void {
+    const state = this.store.getState();
+    const next = open ?? !state.sheetOpen;
+    if (next === state.sheetOpen || (next && state.selection.length !== 1)) return;
+    this.haptics.play('tap');
+    this.store.setState({ sheetOpen: next });
   }
 
   toggleHud(): void {
@@ -563,27 +584,43 @@ export class GameActions {
 
   /** Volumen de efectos o música (0..1), se guarda al toque. Con preview suena un toque de muestra. */
   setVolume(channel: VolumeChannel, value: number, preview = false): void {
-    const clamped = Math.round(Math.max(0, Math.min(1, value)) * 100) / 100;
-    const preferences = { ...this.store.getState().preferences, [channel]: clamped };
-    this.store.setState({ preferences });
-    savePreferences(safeStorage(), preferences);
+    this.savePreference({ [channel]: Math.round(Math.max(0, Math.min(1, value)) * 100) / 100 });
     if (preview && channel === 'sfxVolume') this.haptics.play('tap');
   }
 
   setHapticsEnabled(enabled: boolean): void {
     this.haptics.setEnabled(enabled);
-    const preferences = { ...this.store.getState().preferences, haptics: enabled };
-    this.store.setState({ preferences });
-    savePreferences(safeStorage(), preferences);
+    this.savePreference({ haptics: enabled });
     if (enabled) this.haptics.play('confirm');
+  }
+
+  /** Fuerza de la vibración; null la apaga. Al elegirla se siente una muestra. */
+  setHapticLevel(level: HapticLevel | null): void {
+    if (!level) {
+      this.setHapticsEnabled(false);
+      return;
+    }
+    this.haptics.setLevel(level);
+    this.savePreference({ hapticLevel: level });
+    this.setHapticsEnabled(true);
   }
 
   /** Menos movimiento: el mundo achica sacudidas, partículas y giros. */
   setReducedMotion(reduced: boolean): void {
-    const preferences = { ...this.store.getState().preferences, reducedMotion: reduced };
+    this.savePreference({ reducedMotion: reduced });
+    this.haptics.play('tap');
+  }
+
+  /** Ajustes del celular: joystick, mano hábil y pantalla completa. */
+  setTouchSwitch(key: TouchSwitch, on: boolean): void {
+    this.savePreference({ [key]: on });
+    this.haptics.play('tap');
+  }
+
+  private savePreference(patch: Partial<Preferences>): void {
+    const preferences = { ...this.store.getState().preferences, ...patch };
     this.store.setState({ preferences });
     savePreferences(safeStorage(), preferences);
-    this.haptics.play('tap');
   }
 
   deny(reason: string): void {

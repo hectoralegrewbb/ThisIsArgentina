@@ -2,11 +2,11 @@ import { factions, type FactionDef, type FactionId } from '../../factions';
 import { abilityIcon } from '../abilityIcons';
 import { h, replayClass } from '../dom';
 import { pixelIcon } from '../pixelIcons';
-import { unitPortrait } from '../portraits';
+import { buildingSprite, troopSprite } from '../sprites';
 import { choice, cycleIn, type PickerStep, type StepContext } from './pickerKit';
 import { factionOrder } from './setupDraft';
 
-const roles = ['melee', 'ranged', 'tank', 'structure'] as const;
+const roles = ['melee', 'ranged', 'tank'] as const;
 
 /** Paso 1: el bando, con sus tropas, habilidades y edificios. */
 export function createFactionStep(ctx: StepContext): PickerStep {
@@ -16,7 +16,7 @@ export function createFactionStep(ctx: StepContext): PickerStep {
     const tab = choice('picker__tab', '', () => pick(id), { 'data-faction': id, 'aria-label': faction.name });
     tab.style.setProperty('--tabColor', faction.palette.primary);
     tab.style.setProperty('--tabAccent', faction.palette.accent);
-    tab.replaceChildren(h('span', { class: 'picker__tabArt', 'aria-hidden': 'true' }, [unitPortrait(id, 'melee')]), h('span', { class: 'picker__tabName', text: faction.name }));
+    tab.replaceChildren(h('span', { class: 'picker__tabArt', 'aria-hidden': 'true' }, [troopSprite(id, 'melee')]), h('span', { class: 'picker__tabName', text: faction.name }));
     return tab;
   });
 
@@ -40,7 +40,7 @@ export function createFactionStep(ctx: StepContext): PickerStep {
       ...roles.map((role) => {
         const unit = faction.units[role];
         return h('li', { class: 'picker__unit' }, [
-          h('span', { class: 'picker__unitArt', 'aria-hidden': 'true' }, [unitPortrait(faction.id, role)]),
+          h('span', { class: 'picker__unitArt', 'aria-hidden': 'true' }, [troopSprite(faction.id, role)]),
           h('span', { class: 'picker__unitName', text: unit.name }),
           h('span', { class: 'picker__unitPassive', text: unit.passive }),
         ]);
@@ -50,14 +50,18 @@ export function createFactionStep(ctx: StepContext): PickerStep {
       ...faction.abilities.map((ability) =>
         h('li', { class: 'picker__ability' }, [
           h('span', { class: 'picker__abilityIcon', 'aria-hidden': 'true' }, [pixelIcon(abilityIcon(ability.id))]),
-          h('span', { class: 'picker__abilityName', text: `N${ability.level} · ${ability.name}` }),
+          h('span', { class: 'picker__abilityName', text: `Nivel ${ability.level}: ${ability.name}` }),
           h('span', { class: 'picker__abilityText', text: ability.description }),
         ]),
       ),
     );
     buildings.replaceChildren(
       ...faction.buildings.map((building) =>
-        h('li', { class: 'picker__building' }, [h('span', { class: 'picker__abilityName', text: building.name }), h('span', { class: 'picker__abilityText', text: building.passive })]),
+        h('li', { class: 'picker__building' }, [
+          h('span', { class: 'picker__buildingArt', 'aria-hidden': 'true' }, [buildingSprite(faction.id, building.id) ?? pixelIcon('build')]),
+          h('span', { class: 'picker__abilityName', text: building.name }),
+          h('span', { class: 'picker__abilityText', text: building.passive }),
+        ]),
       ),
     );
   };

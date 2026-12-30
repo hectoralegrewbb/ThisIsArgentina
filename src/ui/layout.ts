@@ -18,3 +18,14 @@ export function getInputMode(matches: (query: string) => boolean): InputMode {
 
 /** Tamaño mínimo táctil (WCAG 2.5.5 / Apple HIG). */
 export const minTouchTarget = 44;
+
+/**
+ * Cómo se reparte el HUD de la partida: `tall` y `wide` son para jugar con los pulgares (celular o
+ * tablet, parados o acostados) y `desk` es el de PC, con todo abajo en una franja.
+ */
+export type HudLayout = 'tall' | 'wide' | 'desk';
+
+export function getHudLayout(width: number, height: number, input: InputMode): HudLayout {
+  if (input === 'pointer' && width >= breakpoints.lg && height >= 560) return 'desk';
+  return width > height ? 'wide' : 'tall';
+}

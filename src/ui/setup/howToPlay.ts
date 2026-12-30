@@ -6,7 +6,7 @@ import { matchRules } from '../../match/rules';
 import { counterBonus } from '../../units/counters';
 import { attachRipple, h, replayClass } from '../dom';
 import { pixelIcon, type PixelIcon } from '../pixelIcons';
-import { unitPortrait } from '../portraits';
+import { troopSprite } from '../sprites';
 
 interface HelpPage {
   title: string;
@@ -21,7 +21,7 @@ const iconArt = (...icons: PixelIcon[]) => (): Element =>
 
 /** Ciclo de ventajas con los retratos de tu facción: cuerpo a cuerpo ▶ distancia ▶ tanque ▶ cuerpo a cuerpo. */
 const counterArt = (state: GameState): Element => {
-  const portrait = (role: 'melee' | 'ranged' | 'tank'): Element => h('span', { class: 'howTo__portrait' }, [unitPortrait(state.factionId, role)]);
+  const portrait = (role: 'melee' | 'ranged' | 'tank'): Element => h('span', { class: 'howTo__portrait' }, [troopSprite(state.factionId, role)]);
   const arrow = (): Element => h('span', { class: 'howTo__arrow' }, [pixelIcon('play')]);
   return h('span', { class: 'howTo__cycle' }, [portrait('melee'), arrow(), portrait('ranged'), arrow(), portrait('tank'), arrow(), portrait('melee')]);
 };
@@ -86,9 +86,9 @@ export function createHowToPlay(store: Store<GameState>, actions: GameActions, e
   const text = h('p', { class: 'howTo__text', 'aria-live': 'polite' });
   const step = h('p', { class: 'howTo__step' });
   const dots = h('div', { class: 'howTo__dots', 'aria-hidden': 'true' }, helpPages.map(() => h('span', { class: 'howTo__dot' })));
-  const prev = h('button', { class: 'howTo__nav howTo__nav--prev', type: 'button', 'aria-label': 'Anterior' }, [h('span', { 'aria-hidden': 'true', text: '‹' })]);
-  const next = h('button', { class: 'howTo__next', type: 'button' }, [h('span', { text: 'Siguiente' })]);
-  const close = h('button', { class: 'howTo__close', type: 'button', 'aria-label': 'Cerrar guía' }, [pixelIcon('close')]);
+  const prev = h('button', { class: 'howTo__nav howTo__nav--prev plate', type: 'button', 'aria-label': 'Anterior' }, [h('span', { 'aria-hidden': 'true', text: '‹' })]);
+  const next = h('button', { class: 'howTo__next plate', type: 'button' }, [h('span', { text: 'Siguiente' })]);
+  const close = h('button', { class: 'howTo__close plate', type: 'button', 'aria-label': 'Cerrar guía' }, [pixelIcon('close')]);
   [prev, next, close].forEach(attachRipple);
   const page$ = h('div', { class: 'howTo__page' }, [art, step, title, text]);
   const card = h('div', { class: 'howTo__card' }, [close, page$, dots, h('div', { class: 'howTo__footer' }, [prev, next])]);

@@ -121,6 +121,10 @@ export class StructureView extends Phaser.GameObjects.Container implements World
     return { x: this.x, y: this.y + this.top / 2 };
   }
 
+  get headY(): number {
+    return this.y + this.top;
+  }
+
   get isBuilt(): boolean {
     return this.progress >= 1;
   }

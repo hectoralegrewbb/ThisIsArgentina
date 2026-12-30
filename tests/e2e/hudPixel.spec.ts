@@ -9,7 +9,7 @@ async function play(page: Page): Promise<void> {
   await expect(picker).toBeHidden();
 }
 
-/** Regla del arte en el HUD: nada redondo, nada difuminado, marcos de bronce. */
+/** Regla del arte en el HUD: nada redondo, nada difuminado y todo hecho con los dibujos y la letra del juego. */
 test.describe('HUD en pixel art', () => {
   test('ningún elemento del HUD tiene esquinas redondas ni sombras o fondos difuminados', async ({ page }, testInfo) => {
     test.setTimeout(60_000);
@@ -47,13 +47,35 @@ test.describe('HUD en pixel art', () => {
     expect(offenders).toEqual([]);
   });
 
-  test('los paneles del HUD llevan borde de bronce', async ({ page }) => {
+  test('la letra es la del juego y cae siempre en un punto entero', async ({ page }) => {
     test.setTimeout(60_000);
     await page.goto('/');
     await play(page);
-    for (const selector of ['.resourceBar', '.matchBar', '.minimap']) {
-      const shadow = await page.locator(selector).first().evaluate((el) => getComputedStyle(el).boxShadow);
-      expect(shadow, selector).toContain('rgb(242, 165, 65)');
-    }
+    await page.locator('#hud .action--all').click();
+    const report = await page.evaluate(() => {
+      const wrong: string[] = [];
+      for (const el of document.querySelectorAll<HTMLElement>('#hud *')) {
+        if (!el.getClientRects().length || ![...el.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim())) continue;
+        const { fontFamily, fontSize } = getComputedStyle(el);
+        // La letra es de 8 puntos: cada uno tiene que medir un número entero de pixeles de la pantalla.
+        const dot = (parseFloat(fontSize) / 8) * window.devicePixelRatio;
+        const whole = Math.abs(dot - Math.round(dot)) < 0.01 || window.devicePixelRatio % 1 !== 0;
+        if (!fontFamily.includes('Tia Pixel') || !whole) wrong.push(`${el.className}: ${fontFamily} ${fontSize}`);
+      }
+      return { wrong, loaded: document.fonts.check('16px "Tia Pixel"') && document.fonts.check('700 24px "Tia Pixel Grande"') };
+    });
+    expect(report).toEqual({ wrong: [], loaded: true });
+  });
+
+  test('los carteles están hechos con los materiales de la calle, no con cuadros', async ({ page }) => {
+    test.setTimeout(60_000);
+    await page.goto('/');
+    await play(page);
+    await page.locator('#hud .action--all').click();
+    const drawn = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).backgroundImage.includes('data:image/svg+xml'));
+    for (const selector of ['.goal__cloth', '.squad', '.levelRing']) expect(await drawn(selector), selector).toBe(true);
+    // Las tropas de la vereda son las del mapa, a escala entera de la pantalla.
+    const scale = await page.locator('.squad .sprite').first().evaluate((el) => (el.getBoundingClientRect().width / Number(getComputedStyle(el).getPropertyValue('--w'))) * window.devicePixelRatio);
+    expect(Math.abs(scale - Math.round(scale)) < 0.02 || (await page.evaluate(() => window.devicePixelRatio % 1 !== 0))).toBe(true);
   });
 });

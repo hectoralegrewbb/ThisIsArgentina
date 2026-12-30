@@ -33,7 +33,7 @@ export const orderInfo: Record<OrderKind, OrderInfo> = {
   defend: { label: 'Defender', key: 'D', hint: 'Se plantan: no persiguen y reciben menos daño' },
   guard: { label: 'Guardia', key: 'G', hint: 'Cuidan la zona y vuelven a su lugar' },
   patrol: { label: 'Patrullar', key: 'P', hint: 'Elegí hasta dónde patrullar' },
-  returnBase: { label: 'A la base', key: 'B', hint: 'Vuelven a la Unidad Básica' },
+  returnBase: { label: 'A base', key: 'B', hint: 'Vuelven a tu Centro de Mando' },
   repair: { label: 'Reparar', key: 'R', hint: 'Tocá un edificio tuyo dañado (los vehículos no reparan)' },
   stop: { label: 'Detener', key: 'S', hint: 'Frenan y esperan' },
 };

@@ -371,6 +371,12 @@ export class Army {
     return this.views.get(id);
   }
 
+  /** El protagonista en el mapa, si está (el tuyo primero, si hay uno de cada lado). */
+  hero(heroId: string): UnitView | undefined {
+    const found = this.all().filter((view) => view.heroId === heroId);
+    return found.find((view) => view.team === 'player') ?? found[0];
+  }
+
   /** Ids de unidades (no edificios), para selección y órdenes. */
   ids(team?: Team): string[] {
     return [...this.views.values()].filter((view) => !team || view.team === team).map((view) => view.unitId);

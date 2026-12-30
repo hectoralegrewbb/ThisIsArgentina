@@ -1,174 +1,151 @@
+import { getFaction } from '../../factions';
 import { getChapter, type StoryLine, type StoryTrigger } from '../../story/chapters';
-import { holdMs, isShout, revealPlan, voiceFor, type Voice } from '../../story/voices';
-import { h } from '../dom';
-import { speakerPortrait } from '../speakerPortrait';
+import { holdMs, voiceFor } from '../../story/voices';
+import { h, replayClass } from '../dom';
+import { pixelIcon } from '../pixelIcons';
+import { speakerFaction, speakerPortrait } from '../speakerPortrait';
+import { coversCenter, placeBalloon, type Size, type Spot } from './balloonPlacement';
 import type { HudComponent, HudContext } from './context';
+import { cornerRight, freeLane, hudBlocks, visibleBoxes, type Box } from './hudBlocks';
+import { TypedText } from './typedText';
 
 const startDelayMs = 1400;
+const popMs = 160;
 
 /**
- * Burbuja de diálogo: los personajes comentan la partida. El texto aparece letra por letra
- * (o palabra por palabra) con la voz de cada uno: ritmo, bip y gesto propios. Un toque completa
- * la línea; otro pasa a la siguiente. En celular va arriba, debajo del objetivo, chiquita,
- * para no tapar las peleas del centro.
+ * Lo que dicen los personajes, en un globo de historieta que sale de su cabeza y los sigue por la
+ * plaza. Si quien habla no está a la vista, asoma con su retrato en la esquina de abajo. El texto
+ * se escribe con la voz de cada uno (ritmo, bip y gesto): un toque lo completa, otro pasa.
+ *
+ * El lugar se elige al empezar cada línea. Mientras dura solo puede pasar de la cabeza a la
+ * esquina (si el personaje se va o lo tapan), nunca al revés: así no va y viene mientras se lee.
  */
 export function createStoryBubble(ctx: HudContext): HudComponent {
-  const icon = h('span', { class: 'storyBubble__icon', 'aria-hidden': 'true' });
+  const portrait = h('span', { class: 'storyBubble__portrait', 'aria-hidden': 'true' });
   const speaker = h('strong', { class: 'storyBubble__speaker' });
-  const spoken = h('span', { class: 'storyBubble__sr' });
-  const shown = h('span', { class: 'storyBubble__typed', 'aria-hidden': 'true' });
-  const text = h('p', { class: 'storyBubble__text' }, [spoken, shown]);
-  const more = h('span', { class: 'storyBubble__more', 'aria-hidden': 'true' });
-  // Flechita de "hay más" en píxeles (5×3), no con el ▼ de la tipografía.
-  more.innerHTML = '<svg viewBox="0 0 5 3" width="15" height="9" shape-rendering="crispEdges"><path d="M0 0h5v1h-1v1h-1v1h-1v-1h-1v-1h-1z" fill="currentColor"/></svg>';
-  const el = h('button', { class: 'storyBubble', type: 'button', 'aria-live': 'polite', hidden: true }, [
-    icon,
-    h('span', { class: 'storyBubble__body' }, [speaker, text]),
-    more,
+  const spoken = h('span', { class: 'srOnly' });
+  const shown = h('span', { class: 'typed', 'aria-hidden': 'true' });
+  const balloon = h('span', { class: 'storyBubble__balloon' }, [
+    speaker,
+    h('span', { class: 'storyBubble__text' }, [spoken, shown]),
+    h('span', { class: 'storyBubble__more', 'aria-hidden': 'true' }, [pixelIcon('next')]),
+    h('span', { class: 'storyBubble__tail', 'aria-hidden': 'true' }),
   ]);
+  const el = h('button', { class: 'storyBubble', type: 'button', 'aria-live': 'polite', hidden: true }, [portrait, balloon]);
+  const typed = new TypedText(shown);
 
   const queue: StoryLine[] = [];
   const said = new Set<StoryTrigger>();
+  let line: StoryLine | null = null;
   let timer = 0;
   let startTimer = 0;
-  let typing = false;
-  let chars: Array<HTMLElement | null> = [];
-  let finish = (): void => undefined;
+  let size: Size = { width: 0, height: 0 };
+  let blocks: Box[] = [];
 
   const still = (): boolean => ctx.store.getState().preferences.reducedMotion;
+  const viewport = (): Size => ({ width: window.innerWidth, height: window.innerHeight });
 
-  /** En pantallas chicas la burbuja va justo debajo de la tarjeta del objetivo. */
-  const placeBelowGoal = (): void => {
-    const goal = document.querySelector<HTMLElement>('.hud .goal');
-    const rect = goal && !goal.hidden ? goal.getBoundingClientRect() : null;
-    const top = rect && rect.height > 0 ? rect.bottom + 6 : null;
-    if (top === null) el.style.removeProperty('--bubbleTop');
-    else el.style.setProperty('--bubbleTop', `${Math.round(top)}px`);
+  const spotOverSpeaker = (): Spot | null => {
+    const head = line && ctx.probe?.speakerAt(line.icon);
+    return head ? placeBalloon(head, size, blocks, viewport()) : null;
   };
 
-  /**
-   * Arma el texto en palabras y letras ocultas: así no salta el renglón mientras aparece.
-   * Los espacios quedan como texto (para que corte bien la línea) y ocupan un lugar vacío.
-   */
-  const compose = (line: string, voice: Voice): Array<HTMLElement | null> => {
-    shown.replaceChildren();
-    const letters: Array<HTMLElement | null> = [];
-    for (const part of line.split(/(\s+)/)) {
-      if (!part) continue;
-      if (/^\s+$/.test(part)) {
-        shown.append(document.createTextNode(part));
-        for (let i = 0; i < part.length; i += 1) letters.push(null);
-        continue;
-      }
-      const word = h('span', { class: 'storyBubble__word' });
-      if (voice.mood === 'loud' && isShout(part)) word.classList.add('is-shout');
-      for (const char of part) {
-        const span = h('span', { class: 'storyBubble__ch', text: char });
-        word.append(span);
-        // Una letra fuera del plano básico (emoji) ocupa dos lugares en el texto.
-        for (let i = 0; i < char.length; i += 1) letters.push(i === 0 ? span : null);
-      }
-      shown.append(word);
-    }
-    return letters;
+  const anchorAt = (spot: Spot): void => {
+    el.style.transform = `translate(${spot.x}px, ${spot.y}px)`;
+    el.style.setProperty('--tail', `${spot.tail}px`);
   };
 
-  const holdThenNext = (line: string): void => {
-    typing = false;
-    el.classList.add('is-done');
+  /** Al costado, con el retrato: abajo a la izquierda, sobre la botonera; acostado, entre los pulgares. */
+  const dock = (): void => {
+    el.dataset.place = 'docked';
+    el.style.transform = '';
+    if (document.body.dataset.layout === 'wide') el.style.setProperty('--bubbleLeft', `${Math.round(cornerRight(blocks, viewport())) + 10}px`);
+    else el.style.removeProperty('--bubbleLeft');
+    const rect = el.getBoundingClientRect();
+    const { bottom } = freeLane(blocks, rect, window.innerHeight);
+    el.style.setProperty('--bubbleBottom', `${Math.round(window.innerHeight - bottom)}px`);
+  };
+
+  const place = (): void => {
+    blocks = visibleBoxes(hudBlocks);
+    el.dataset.place = 'anchored';
+    el.style.transform = '';
+    size = { width: el.offsetWidth, height: el.offsetHeight };
+    const spot = spotOverSpeaker();
+    if (spot && !coversCenter(spot, size, viewport())) anchorAt(spot);
+    else dock();
+  };
+
+  const close = (): void => {
+    line = null;
+    typed.stop();
+    el.hidden = true;
+    el.classList.remove('is-done', 'is-entering');
+  };
+
+  const showNext = (): void => {
     window.clearTimeout(timer);
-    timer = window.setTimeout(showNext, holdMs(line));
-  };
-
-  const type = (line: string, voice: Voice): void => {
-    const plan = revealPlan(line, voice);
-    let step = 0;
-    let lit = 0;
-    typing = true;
-    el.classList.remove('is-done');
-    const lightUpTo = (count: number): void => {
-      for (; lit < count && lit < chars.length; lit += 1) {
-        const char = chars[lit];
-        char?.classList.add('is-on');
-        char?.parentElement?.classList.add('is-on');
-      }
-    };
-    finish = () => {
-      lightUpTo(chars.length);
-      holdThenNext(line);
-    };
-    if (still()) {
-      ctx.events.emit('voiceBlip', { pitch: voice.pitch });
-      finish();
-      return;
-    }
-    const tick = (): void => {
-      const current = plan[step];
-      if (!current) {
-        finish();
-        return;
-      }
-      lightUpTo(current.shown);
-      if (current.blip) ctx.events.emit('voiceBlip', { pitch: voice.pitch });
-      step += 1;
-      timer = window.setTimeout(tick, current.waitMs);
-    };
-    tick();
-  };
-
-  function showNext(): void {
-    window.clearTimeout(timer);
-    typing = false;
-    const line = queue.shift();
-    if (!line) {
-      el.classList.remove('is-open');
-      timer = window.setTimeout(() => (el.hidden = true), 260);
-      return;
-    }
-    const voice = voiceFor(line.speaker);
-    icon.replaceChildren(speakerPortrait(line.icon));
-    speaker.textContent = line.speaker;
-    spoken.textContent = `${line.speaker}: ${line.text}`;
+    const next = queue.shift();
+    if (!next) return close();
+    line = next;
+    const voice = voiceFor(next.speaker);
+    portrait.replaceChildren(speakerPortrait(next.icon));
+    speaker.textContent = next.speaker;
+    spoken.textContent = `${next.speaker}: ${next.text}`;
+    el.style.setProperty('--speaker', getFaction(speakerFaction(next.icon)).palette.primary);
     el.dataset.mood = voice.mood;
-    el.setAttribute('aria-label', `${line.speaker}: ${line.text}. Tocá para seguir.`);
-    chars = compose(line.text, voice);
-    placeBelowGoal();
+    el.setAttribute('aria-label', `${next.speaker}: ${next.text}. Tocá para seguir.`);
+    typed.compose(next.text, voice);
+    el.classList.remove('is-done');
     el.hidden = false;
-    el.classList.remove('is-open', 'is-done');
-    requestAnimationFrame(() => el.classList.add('is-open'));
-    // Arranca a escribir cuando la burbuja ya entró.
-    timer = window.setTimeout(() => type(line.text, voice), still() ? 0 : 180);
-  }
+    place();
+    replayClass(el, 'is-entering');
+    // Arranca a escribir cuando el globo ya se abrió.
+    timer = window.setTimeout(
+      () =>
+        typed.write(next.text, voice, still(), {
+          blip: () => ctx.events.emit('voiceBlip', { pitch: voice.pitch }),
+          done: () => {
+            el.classList.add('is-done');
+            window.clearTimeout(timer);
+            timer = window.setTimeout(showNext, holdMs(next.text));
+          },
+        }),
+      still() ? 0 : popMs,
+    );
+  };
 
   const enqueue = (lines: StoryLine[]): void => {
     queue.push(...lines);
-    if (el.hidden || !el.classList.contains('is-open')) showNext();
+    if (!line) showNext();
   };
 
   const say = (trigger: StoryTrigger): void => {
-    const line = getChapter(ctx.store.getState().chapterId)?.mission?.beats[trigger];
-    if (!line || said.has(trigger)) return;
+    const beat = getChapter(ctx.store.getState().chapterId)?.mission?.beats[trigger];
+    if (!beat || said.has(trigger)) return;
     said.add(trigger);
-    enqueue([line]);
+    enqueue([beat]);
   };
 
   const reset = (): void => {
     said.clear();
     queue.length = 0;
-    typing = false;
     window.clearTimeout(timer);
     window.clearTimeout(startTimer);
-    el.hidden = true;
-    el.classList.remove('is-open', 'is-done');
+    close();
     if (ctx.store.getState().chapterId) startTimer = window.setTimeout(() => say('start'), startDelayMs);
   };
 
   el.addEventListener('click', () => {
     ctx.actions.tapFeedback();
-    if (typing) finish();
+    if (typed.typing) typed.finish();
     else showNext();
   });
 
+  const replace = (): void => {
+    if (line) place();
+  };
+  window.addEventListener('resize', replace);
   const unsubs = [
     ctx.events.on('rematch', reset),
     ctx.events.on('pointChanged', ({ team }) => team === 'player' && say('firstCapture')),
@@ -180,16 +157,34 @@ export function createStoryBubble(ctx: HudContext): HudComponent {
       queue.length = 0;
       showNext();
     }),
+    // Aparece o se va la botonera de órdenes: el globo del costado se corre con ella.
+    ctx.store.select(
+      (s) => `${s.selection.length > 0}${s.trayOpen}${Boolean(s.placing)}`,
+      () => requestAnimationFrame(() => {
+        if (!line) return;
+        blocks = visibleBoxes(hudBlocks);
+        if (el.dataset.place === 'docked') dock();
+      }),
+    ),
   ];
   // El HUD se vuelve a montar al cambiar de facción, justo antes de que arranque la partida.
   if (ctx.store.getState().match.phase === 'playing') reset();
 
   return {
     el,
+    /** Va con el personaje, cuadro a cuadro. */
+    update: () => {
+      if (!line || el.dataset.place !== 'anchored') return;
+      const spot = spotOverSpeaker();
+      if (spot) anchorAt(spot);
+      else dock();
+    },
     destroy: () => {
       unsubs.forEach((unsub) => unsub());
+      window.removeEventListener('resize', replace);
       window.clearTimeout(timer);
       window.clearTimeout(startTimer);
+      typed.stop();
     },
   };
 }

@@ -7,10 +7,10 @@ import { factions, getLeader } from '../../factions';
 import { getMap } from '../../maps';
 import { sideGoalsOf } from '../../story/campaign/changas';
 import { campaign, campaignChapterOf, type CampaignChapter } from '../../story/campaign';
-import { chapters, chapterStatus, getChapter, type ChapterDef } from '../../story/chapters';
+import { chapters, chapterStatus, getChapter, type ChapterDef, type StoryLine } from '../../story/chapters';
 import { attachRipple, h, replayClass } from '../dom';
 import { storyIcon } from '../pixel/storyIcons';
-import { speakerPortrait } from '../speakerPortrait';
+import { speakerFaction, speakerPortrait } from '../speakerPortrait';
 import { createMissionOptions, type MissionChoice } from './missionOptions';
 import { campaignStatus, missionCard, storyCard, yearArt } from './storyCards';
 
@@ -33,15 +33,15 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
   let choice: MissionChoice | null = null;
   const cleared = (): string[] => loadProgress(safeStorage()).chapters;
 
-  const back = h('button', { class: 'story__back', type: 'button', 'aria-label': 'Volver' }, [h('span', { 'aria-hidden': 'true', text: '‹' }), h('span', { text: 'Volver' })]);
+  const back = h('button', { class: 'story__back plate', type: 'button', 'aria-label': 'Volver' }, [h('span', { 'aria-hidden': 'true', text: '‹' }), h('span', { text: 'Volver' })]);
   attachRipple(back);
   const eyebrow = h('p', { class: 'story__eyebrow' });
   const title = h('h2', { class: 'story__title', id: 'storyTitle' });
   const list = h('ol', { class: 'story__chapters' });
   const briefing = h('section', { class: 'story__briefing', hidden: true });
-  const play = h('button', { class: 'story__play', type: 'button', 'data-key': 'Enter', hidden: true }, [h('span', { text: 'Empezar' })]);
+  const play = h('button', { class: 'story__play plate', type: 'button', 'data-key': 'Enter', hidden: true }, [h('span', { text: 'Empezar' })]);
   attachRipple(play);
-  const card = h('div', { class: 'story__card' }, [h('header', { class: 'story__header' }, [back, h('div', {}, [eyebrow, title])]), list, briefing, play]);
+  const card = h('div', { class: 'story__card' }, [h('header', { class: 'story__header' }, [back, h('div', {}, [eyebrow, title])]), list, briefing, h('div', { class: 'story__foot' }, [play])]);
   const el = h('div', { class: 'story', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'storyTitle', hidden: true }, [card]);
 
   const showList = (next: View, heading: string, label: string, items: HTMLElement[]): void => {
@@ -73,9 +73,9 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
         meta: chapter.missions.length ? `${played} de ${chapter.missions.length} misiones · ${chapter.mechanic}` : chapter.mechanic,
         progress: chapter.missions.length ? played / chapter.missions.length : undefined,
         id: chapter.id,
+        lockedReason: `Terminá el capítulo ${chapter.number - 1}`,
+        onLocked: () => actions.feel('denied'),
         onPick: () => {
-          if (status === 'soon') return actions.notify('Este capítulo se está escribiendo');
-          if (status === 'locked') return actions.notify(`Primero terminá el capítulo ${chapter.number - 1}`);
           actions.tapFeedback();
           showCampaign(chapter);
         },
@@ -91,6 +91,7 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
       meta: `${roadCount} de ${chapters.length} capítulos`,
       progress: roadCount / chapters.length,
       id: 'camino',
+      onLocked: () => actions.feel('denied'),
       onPick: () => {
         actions.tapFeedback();
         showRoad();
@@ -110,10 +111,10 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
         status,
         `Misión ${index + 1}`,
         () => {
-          if (status === 'locked') return actions.notify(`Primero jugá la misión ${index}`);
           actions.tapFeedback();
           showBriefing(mission, here);
         },
+        { reason: `Jugá la misión ${index}`, onLocked: () => actions.feel('denied') },
         { stars: best[mission.id], medal: medals[mission.id], changas: { done: changas[mission.id]?.length ?? 0, total: sideGoalsOf(mission.id).length } },
       );
     });
@@ -127,12 +128,16 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
     const here: View = { kind: 'road' };
     const cards = chapters.map((chapter) => {
       const status = chapterStatus(chapter, done);
-      return missionCard(chapter, status, `Capítulo ${chapter.number}`, () => {
-        if (status === 'soon') return actions.notify('Este capítulo se está escribiendo');
-        if (status === 'locked') return actions.notify(`Primero jugá el capítulo ${chapter.number - 1}`);
-        actions.tapFeedback();
-        showBriefing(chapter, here);
-      });
+      return missionCard(
+        chapter,
+        status,
+        `Capítulo ${chapter.number}`,
+        () => {
+          actions.tapFeedback();
+          showBriefing(chapter, here);
+        },
+        { reason: `Jugá el capítulo ${chapter.number - 1}`, onLocked: () => actions.feel('denied') },
+      );
     });
     showList(here, 'Camino a la Rosada', count === chapters.length ? 'Modo historia · Camino completo' : `Modo historia · ${count} de ${chapters.length}`, cards);
   };
@@ -143,6 +148,17 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
     const faction = factions[chapter.factionId];
     const leader = getLeader(chapter.factionId, mission.leaderId);
     return `Jugás con ${faction.name} y ${leader.name} (${leader.perk.toLowerCase()}). Rival: ${factions[mission.enemyFactionId].name}.`;
+  };
+
+  /** Una línea de la charla: el retrato y su globo. El que abre va a la izquierda y los demás le contestan enfrente. */
+  const briefingLine = (line: StoryLine, index: number, lines: readonly StoryLine[]): HTMLElement => {
+    const item = h('li', { class: 'story__line', 'data-side': line.speaker === lines[0].speaker ? 'left' : 'right' }, [
+      h('span', { class: 'story__lineIcon', 'aria-hidden': 'true' }, [speakerPortrait(line.icon)]),
+      h('span', { class: 'story__lineBody' }, [h('strong', { class: 'story__speaker', text: line.speaker }), h('span', { text: line.text })]),
+    ]);
+    item.style.setProperty('--i', String(index));
+    item.style.setProperty('--speaker', factions[speakerFaction(line.icon)].palette.primary);
+    return item;
   };
 
   const showBriefing = (chapter: ChapterDef, from: View): void => {
@@ -157,14 +173,7 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
     const options = mission.script ? createMissionOptions(chapter.id, actions) : null;
     choice = options?.choice ?? null;
     briefing.replaceChildren(
-      h('ol', { class: 'story__dialogue' }, mission.briefing.map((line, index) => {
-        const item = h('li', { class: 'story__line' }, [
-          h('span', { class: 'story__lineIcon', 'aria-hidden': 'true' }, [speakerPortrait(line.icon)]),
-          h('span', { class: 'story__lineBody' }, [h('strong', { class: 'story__speaker', text: line.speaker }), h('span', { text: line.text })]),
-        ]);
-        item.style.setProperty('--i', String(index));
-        return item;
-      })),
+      h('ol', { class: 'story__dialogue' }, mission.briefing.map(briefingLine)),
       h('div', { class: 'story__goal' }, [h('strong', { text: 'Objetivo' }), h('span', { text: mission.goal })]),
       h('p', { class: 'story__setup', text: setupLine(chapter) }),
       ...(options ? [options.el] : []),

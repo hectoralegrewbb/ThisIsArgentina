@@ -15,16 +15,17 @@ const iconByOrder: Record<OrderKind, PixelIcon> = {
   stop: 'stop',
 };
 
-/** En celular se ven primero estas; el resto (mover se hace tocando el piso) va detrás de "Más". */
-const extraOnTouch: readonly OrderKind[] = ['move', 'patrol', 'returnBase', 'repair'];
+/** En celular parado van detrás de "Más": mover y reparar ya salen tocando el mapa. */
+const extraOnTouch: readonly OrderKind[] = ['move', 'patrol', 'guard', 'repair'];
 
 /**
  * Botonera de órdenes (aparece con tropas propias elegidas). Mover, atacar y patrullar
- * quedan "armadas" hasta tocar el mapa; el resto se ejecuta al instante.
+ * quedan "armadas" hasta tocar el mapa; el resto se ejecuta al instante. Mientras hay una armada,
+ * en el celular la fila se vuelve la consigna y el botón para cancelar.
  */
 export function createCommandCard(ctx: HudContext): HudComponent {
   const hintText = h('span', { class: 'commandCard__hintText', text: '' });
-  const cancel = h('button', { class: 'commandCard__cancel', type: 'button', 'aria-label': 'Cancelar orden (Esc)' }, [h('span', { text: 'Cancelar' })]);
+  const cancel = h('button', { class: 'commandCard__cancel plate', type: 'button', 'aria-label': 'Cancelar orden (Esc)' }, [h('span', { text: 'Cancelar' })]);
   attachRipple(cancel);
   cancel.addEventListener('click', () => ctx.actions.cancelOrder());
   const hint = h('div', { class: 'commandCard__hint', role: 'status', hidden: true }, [hintText, cancel]);
@@ -34,7 +35,7 @@ export function createCommandCard(ctx: HudContext): HudComponent {
   for (const kind of orderKinds) {
     const info = orderInfo[kind];
     const extra = extraOnTouch.includes(kind) ? ' order--extra' : '';
-    const button = h('button', { class: `order order--${kind}${extra}`, type: 'button', 'data-order': kind, 'data-key': info.key, 'aria-label': `${info.label}. ${info.hint}`, 'data-tip-title': `${info.label} (${info.key})`, 'data-tip': info.hint }, [
+    const button = h('button', { class: `order order--${kind}${extra} plate`, type: 'button', 'data-order': kind, 'data-key': info.key, 'aria-label': `${info.label}. ${info.hint}`, 'data-tip-title': `${info.label} (${info.key})`, 'data-tip': info.hint }, [
       h('span', { class: 'order__icon', 'aria-hidden': 'true' }, [pixelIcon(iconByOrder[kind])]),
       h('span', { class: 'order__label', text: info.label }),
       h('kbd', { class: 'order__key', 'aria-hidden': 'true', text: info.key }),
@@ -45,7 +46,7 @@ export function createCommandCard(ctx: HudContext): HudComponent {
     grid.append(button);
   }
 
-  const more = h('button', { class: 'order order--more', type: 'button', 'aria-expanded': 'false', 'aria-label': 'Más órdenes' }, [
+  const more = h('button', { class: 'order order--more plate', type: 'button', 'aria-expanded': 'false', 'aria-label': 'Más órdenes' }, [
     h('span', { class: 'order__icon order__icon--more', 'aria-hidden': 'true', text: '•••' }),
     h('span', { class: 'order__label', text: 'Más' }),
   ]);
@@ -58,9 +59,12 @@ export function createCommandCard(ctx: HudContext): HudComponent {
     more.setAttribute('aria-expanded', String(open));
     more.querySelector('.order__label')!.textContent = open ? 'Menos' : 'Más';
   };
+  // Las órdenes de más y la ficha de papel se disputan el mismo lugar: abrir una cierra la otra.
   more.addEventListener('click', () => {
-    setMore(el.dataset.more !== 'open');
-    ctx.actions.tapFeedback();
+    const open = el.dataset.more !== 'open';
+    if (open && ctx.store.getState().sheetOpen) ctx.actions.toggleSheet(false);
+    else ctx.actions.tapFeedback();
+    setMore(open);
     replayClass(more, 'is-pressed');
   });
 
@@ -71,7 +75,7 @@ export function createCommandCard(ctx: HudContext): HudComponent {
     el.dataset.pending = pending ?? '';
     if (!pending) return;
     const touch = document.body.dataset.input === 'touch';
-    hintText.textContent = `${orderInfo[pending].hint}. ${touch ? 'Tocá el mapa.' : 'Clic en el mapa · Esc cancela.'}`;
+    hintText.textContent = touch ? `${orderInfo[pending].hint}.` : `${orderInfo[pending].hint}. Clic en el mapa · Esc cancela.`;
   };
 
   const unsubs = [
@@ -84,6 +88,7 @@ export function createCommandCard(ctx: HudContext): HudComponent {
         if (visible) replayClass(el, 'is-entering');
       },
     ),
+    ctx.store.select((s) => s.sheetOpen, (open) => open && setMore(false)),
     ctx.store.select((s) => s.pendingOrder, renderPending),
     ctx.events.on('orderIssued', ({ kind }) => {
       const button = buttons.get(kind);

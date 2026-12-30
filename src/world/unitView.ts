@@ -43,6 +43,8 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
   readonly team: Team;
   readonly role: CombatRole;
   readonly isStructure = false;
+  /** Protagonista del modo historia que dibuja (si es uno). */
+  readonly heroId: string | null;
   hpRatio = 1;
   private selected = false;
   private attacking = false;
@@ -75,6 +77,7 @@ export class UnitView extends Phaser.GameObjects.Container implements WorldEntit
     this.defId = config.defId;
     this.team = config.team;
     this.role = config.role;
+    this.heroId = config.hero ?? null;
     this.reducedMotion = config.reducedMotion;
     this.textureKey = config.hero ? textureKeys.hero(config.hero) : config.art ? textureKeys.unit(config.factionId, config.art) : textureKeys.unit(config.factionId, config.kind, config.role === 'tank' ? 0 : config.variant);
     const vehicle = config.role === 'tank';

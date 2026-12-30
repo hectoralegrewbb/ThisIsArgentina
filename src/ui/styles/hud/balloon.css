@@ -1,0 +1,152 @@
+/* Lo que dicen los personajes: el mismo globo de los del mapa, más grande y con palabras. */
+.storyBubble {
+  --tail: 20px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  /* Debajo del HUD: un aviso o la bandeja pasan por encima. */
+  z-index: 9;
+  display: flex;
+  align-items: flex-end;
+  max-width: min(19.5em, calc(100vw - 16px));
+  padding: 0;
+  border: 0;
+  color: var(--paperInk);
+  font-size: var(--textSm);
+  text-align: left;
+  background: none;
+  cursor: pointer;
+}
+
+.storyBubble[hidden] {
+  display: none;
+}
+
+.storyBubble__balloon {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  min-width: 96px;
+  border: calc(var(--px) * 4) solid transparent;
+  border-image: var(--imgBalloon) 4 fill / calc(var(--px) * 4) stretch;
+}
+
+/* El nombre, en un cartelito del color de su facción que muerde el borde del globo. */
+.storyBubble__speaker {
+  justify-self: start;
+  margin-top: calc(var(--px) * -7);
+  padding: 2px 5px;
+  color: #ffffff;
+  font-size: var(--textXs);
+  line-height: 1;
+  background: color-mix(in srgb, var(--speaker, var(--faction)), black 18%);
+  box-shadow: var(--pixelFrame);
+}
+
+.storyBubble__text {
+  padding: 2px 4px 2px;
+  line-height: 1.2;
+}
+
+.storyBubble__tail {
+  position: absolute;
+  /* Pisa el borde de abajo del globo y baja hacia la cabeza. */
+  top: calc(100% + var(--px) * 3);
+  left: calc(var(--tail) - var(--px) * 4);
+  width: calc(var(--px) * 9);
+  height: calc(var(--px) * 7);
+  background: var(--imgBalloonTail) 0 0 / 100% 100%;
+}
+
+.storyBubble__more {
+  --iconPx: 1px;
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--px) * -2);
+  visibility: hidden;
+}
+
+.storyBubble.is-done .storyBubble__more {
+  visibility: visible;
+  animation: hop 700ms infinite;
+}
+
+.storyBubble__portrait {
+  display: none;
+}
+
+.storyBubble[data-place='anchored'].is-entering .storyBubble__balloon {
+  animation: riseIn 160ms;
+}
+
+/* ---------- Quien habla no está a la vista: asoma abajo, con su retrato ---------- */
+.storyBubble[data-place='docked'] {
+  top: auto;
+  bottom: var(--bubbleBottom, 140px);
+  left: var(--bubbleLeft, max(var(--edge), env(safe-area-inset-left)));
+  max-width: min(27em, calc(100vw - 16px));
+}
+
+.storyBubble[data-place='docked'] .storyBubble__portrait {
+  --speakerPx: 3px;
+  display: block;
+  flex: none;
+  filter: drop-shadow(var(--px) 0 0 var(--ink)) drop-shadow(calc(var(--px) * -1) 0 0 var(--ink)) drop-shadow(0 calc(var(--px) * -1) 0 var(--ink));
+}
+
+.storyBubble[data-place='docked'] .storyBubble__portrait .speakerPortrait--leader {
+  --speakerPx: 2px;
+}
+
+.storyBubble[data-place='docked'] .storyBubble__balloon {
+  margin: 0 0 14px calc(var(--px) * 5);
+}
+
+.storyBubble[data-place='docked'] .storyBubble__tail {
+  top: auto;
+  bottom: calc(var(--px) * 1);
+  left: calc(var(--px) * -10);
+  width: calc(var(--px) * 7);
+  height: calc(var(--px) * 9);
+  background-image: var(--imgBalloonTailSide);
+}
+
+.storyBubble[data-place='docked'].is-entering {
+  animation: slideLeft 210ms;
+}
+
+.storyBubble:not(.is-done) .storyBubble__portrait {
+  animation: hop 420ms infinite;
+}
+
+/* ---------- La voz ---------- */
+.typed__word {
+  display: inline-block;
+}
+
+.typed__letter {
+  visibility: hidden;
+}
+
+.typed__letter.is-on {
+  visibility: visible;
+}
+
+/* Gritos: la palabra entra temblando. */
+.typed__word.is-shout {
+  color: #b13a3a;
+  font-weight: 700;
+}
+
+.typed__word.is-shout.is-on {
+  animation: shake 260ms 2;
+}
+
+/* Sueño: cada palabra cae como un cabezazo. */
+.storyBubble[data-mood='sleepy'] .typed__word.is-on {
+  animation: dropIn 420ms;
+}
+
+.storyBubble[data-mood='fast'] .typed__word.is-on {
+  animation: hop 160ms;
+}

@@ -1,5 +1,5 @@
 /**
- * Texto que la tipografía pixel puede dibujar: saca emoji y símbolos que Pixelify Sans no trae
+ * Texto que la letra pixel del juego puede dibujar: saca emoji y símbolos que "Tia Pixel" no trae
  * (el navegador los dibujaría con otra letra, suave, y rompería el arte). Las flechas pasan a palabras cortas.
  */
 const swaps: Array<[RegExp, string]> = [

@@ -18,7 +18,7 @@ export interface HomeRoutes {
 
 /** Botón de la portada con ícono, título y bajada; replayClass le da el "pop" al tocarlo. */
 function homeButton(className: string, icon: PixelIcon, title: string, hint: string, onPress: () => void): HTMLButtonElement {
-  const button = h('button', { class: `picker__menu ${className}`, type: 'button' }, [
+  const button = h('button', { class: `picker__menu ${className} plate`, type: 'button' }, [
     h('span', { class: 'picker__menuIcon', 'aria-hidden': 'true' }, [pixelIcon(icon)]),
     h('span', { class: 'picker__menuText' }, [h('strong', { class: 'picker__menuTitle', text: title }), hint ? h('span', { class: 'picker__menuHint', text: hint }) : '']),
   ]);

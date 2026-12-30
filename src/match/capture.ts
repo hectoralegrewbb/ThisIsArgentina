@@ -68,6 +68,16 @@ export function stepCapture(state: CaptureState, presence: Presence, dt: number,
   return { state: { owner: null, claimant: team, progress }, event: null };
 }
 
+/** Escalones de una bandera que se llena: cada uno se siente en la mano. */
+const captureNotches = 4;
+
+/** ¿Este paso le sumó un escalón a `team` en una bandera sin dueño? (el último es la captura misma). */
+export function gainedNotch(before: CaptureState, after: CaptureState, team: Team): boolean {
+  if (after.owner || after.claimant !== team || after.progress >= 1) return false;
+  const from = before.claimant === team && !before.owner ? before.progress : 0;
+  return Math.floor(after.progress * captureNotches) > Math.floor(from * captureNotches);
+}
+
 export interface ObjectiveState {
   holder: Team | null;
   held: number;

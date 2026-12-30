@@ -28,18 +28,18 @@ function burst(target: HTMLElement): void {
 
 const priceText = (offer: Offer): string => {
   if (offer.status === 'maxed') return 'Al máximo';
-  if (offer.status === 'locked') return `Pide N${offer.needsLevel}`;
+  if (offer.status === 'locked') return `Nivel ${offer.needsLevel}`;
   return String(offer.cost);
 };
 
 /**
- * Tienda de mejoras: hoja abajo en móvil y tarjeta en PC. Cada mejora es un botón grande
- * con su nivel, lo que da y el precio; comprar estalla en chispas y vibra.
- * La partida sigue corriendo: es una compra rápida, no una pausa.
+ * Mejoras: una pared con seis afiches pegados. Cada uno dice lo que da, cuántas veces ya lo pagaste
+ * y el precio; comprar estalla en chispas y vibra. En el celular la pared sube desde abajo y entran
+ * los seis sin bajar. La partida sigue corriendo: es una compra rápida, no una pausa.
  */
 export function createShopPanel(ctx: HudContext): HudComponent {
   const wallet = h('span', { class: 'shop__walletValue', text: '0' });
-  const close = h('button', { class: 'shop__close', type: 'button', 'aria-label': 'Cerrar mejoras (Esc)' }, [pixelIcon('close')]);
+  const close = h('button', { class: 'shop__close plate', type: 'button', 'aria-label': 'Cerrar mejoras (Esc)' }, [pixelIcon('close')]);
   attachRipple(close);
   close.addEventListener('click', () => ctx.actions.toggleShop(false));
 
@@ -49,11 +49,9 @@ export function createShopPanel(ctx: HudContext): HudComponent {
     const price = h('span', { class: 'shopItem__price' });
     const button = h('button', { class: 'shopItem', type: 'button', 'data-upgrade': upgrade.id }, [
       h('span', { class: 'shopItem__icon', 'aria-hidden': 'true' }, [pixelIcon(upgrade.icon)]),
-      h('span', { class: 'shopItem__body' }, [
-        h('span', { class: 'shopItem__name' }, [h('span', { text: upgrade.name }), tier]),
-        h('span', { class: 'shopItem__desc', text: upgrade.perTier }),
-        h('span', { class: 'shopItem__pips' }, pips),
-      ]),
+      h('span', { class: 'shopItem__name' }, [h('span', { text: upgrade.name }), tier]),
+      h('span', { class: 'shopItem__desc', text: upgrade.perTier }),
+      h('span', { class: 'shopItem__pips' }, pips),
       h('span', { class: 'shopItem__cost' }, [h('span', { class: 'shopItem__coin', 'aria-hidden': 'true' }, [pixelIcon('influence')]), price]),
     ]);
     attachRipple(button);
@@ -68,13 +66,12 @@ export function createShopPanel(ctx: HudContext): HudComponent {
 
   const card = h('section', { class: 'shop__card', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'shopTitle' }, [
     h('header', { class: 'shop__head' }, [
-      h('span', { class: 'shop__badge', 'aria-hidden': 'true' }, [pixelIcon('star')]),
       h('h2', { class: 'shop__title', id: 'shopTitle', text: 'Mejoras' }),
       h('span', { class: 'shop__wallet', 'aria-label': 'Influencia' }, [pixelIcon('influence'), wallet]),
       close,
     ]),
-    h('p', { class: 'shop__hint', text: 'Duran toda la partida. Los niveles altos piden N1 o N2.' }),
     h('div', { class: 'shop__list' }, items.map((item) => item.button)),
+    h('p', { class: 'shop__hint', text: 'Duran toda la partida.' }),
   ]);
   const backdrop = h('div', { class: 'shop__backdrop', 'aria-hidden': 'true' });
   backdrop.addEventListener('pointerdown', () => ctx.actions.toggleShop(false));

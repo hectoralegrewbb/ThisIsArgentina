@@ -1,6 +1,6 @@
 import { factions, getLeader } from '../../factions';
 import { h, replayClass } from '../dom';
-import { leaderPortrait } from '../portraits';
+import { leaderSprite } from '../sprites';
 import { choice, cycleIn, type PickerStep, type StepContext } from './pickerKit';
 
 /** Paso 2: el líder de tu bando: quién es, la ventaja que da y su frase. */
@@ -24,7 +24,7 @@ export function createLeaderStep(ctx: StepContext): PickerStep {
         ...faction.leaders.map((leader) => {
           const card = choice('picker__leader', '', () => ctx.update({ leaderId: leader.id }), { 'data-leader': leader.id, 'aria-label': `${leader.name}: ${leader.perk}` });
           card.replaceChildren(
-            h('span', { class: 'picker__leaderIcon', 'aria-hidden': 'true' }, [leaderPortrait(factionId, leader.id)]),
+            h('span', { class: 'picker__leaderIcon', 'aria-hidden': 'true' }, [leaderSprite(factionId, leader.id)]),
             h('span', { class: 'picker__leaderName', text: leader.name }),
             h('span', { class: 'picker__leaderPerk', text: leader.perk }),
           );
@@ -36,7 +36,7 @@ export function createLeaderStep(ctx: StepContext): PickerStep {
     leaders.querySelectorAll<HTMLElement>('[data-leader]').forEach((card) => card.setAttribute('aria-checked', String(card.dataset.leader === leaderId)));
     if (shownLeader === leaderId) return;
     const leader = getLeader(factionId, leaderId);
-    art.replaceChildren(leaderPortrait(factionId, leaderId));
+    art.replaceChildren(leaderSprite(factionId, leaderId));
     if (shownLeader) replayClass(art, 'is-swapped');
     heroName.textContent = leader.name;
     blurb.textContent = leader.blurb;

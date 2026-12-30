@@ -1,40 +1,123 @@
-/* Tokens de diseño: paleta nocturna con celeste, blanco y sol de mayo; la facción tiñe los acentos. */
+/*
+ * Tokens de diseño: paleta, tamaños y la letra del juego. Regla del arte (GDD §7.2.1): todo pixel
+ * art. Nada redondo ni difuminado, y cada medida es múltiplo de `--px`, el "píxel" de la interfaz.
+ */
+@font-face {
+  font-family: 'Tia Pixel';
+  src: url('../../assets/fonts/tiaPixel.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Tia Pixel';
+  src: url('../../assets/fonts/tiaPixelBold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Tia Pixel Grande';
+  src: url('../../assets/fonts/tiaPixelGrande.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Tia Pixel Grande';
+  src: url('../../assets/fonts/tiaPixelGrandeBold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: block;
+}
+
 :root {
-  --ink: #0c1220;
-  --night: #16213a;
-  --panelTop: rgba(30, 41, 66, 0.95);
-  --panelBottom: rgba(17, 25, 43, 0.95);
-  --panelBorder: rgba(255, 255, 255, 0.08);
-  --panelHighlight: rgba(255, 255, 255, 0.12);
+  /* El píxel de la interfaz: 3 px en PC y 2 en el celular, siempre entero. */
+  --px: 3px;
+
+  /* Tinta: el contorno de todo, el mismo de las tropas y los edificios. */
+  --ink: #1a1c2c;
+  --night: #0b0e1c;
   --text: #f4f6fb;
-  --textDim: #a7b4cc;
+  --textDim: #b6bfd9;
   --celeste: #74acdf;
-  --celesteSoft: #9fd4ff;
+  --celesteSoft: #a9d2f5;
   --sol: #f6b40e;
   --gold: #ffd76a;
   --danger: #ff6b6b;
+  --good: #6fc36a;
   --faction: #e2453c;
   --factionAccent: #f6c445;
 
-  --radius: 16px;
-  --radiusSm: 12px;
-  --gap: clamp(6px, 1.2vw, 12px);
-  --edge: clamp(8px, 1.6vw, 16px);
+  /* Materiales planos (los dibujados salen de src/ui/pixel/materials.ts). */
+  --enamel: #35528f;
+  --enamelDeep: #263c6b;
+  --slate: #2b3050;
+  --paper: #e9dfc8;
+  --paperInk: #2a2233;
+  --paperDim: #6f6355;
+  --cloth: #f4efe2;
+
+  --gap: 10px;
+  --edge: 14px;
   --touch: 44px;
-  --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  /* Tope de los botones del pulgar: crecen con la pantalla hasta acá. */
+  --thumbMax: 72px;
 
-  --fontUi: 'Rubik Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --textXs: clamp(0.68rem, 0.62rem + 0.25vw, 0.78rem);
-  --textSm: clamp(0.78rem, 0.72rem + 0.3vw, 0.9rem);
-  --textMd: clamp(0.92rem, 0.84rem + 0.4vw, 1.08rem);
-  --textLg: clamp(1.1rem, 0.95rem + 0.8vw, 1.45rem);
+  /*
+   * La letra es de 8 puntos: a 16 px cada punto mide 2 px y a 24 px, 3. En pantallas de mucha
+   * densidad (los celulares) a 12 px también cae justo.
+   */
+  --fontUi: 'Tia Pixel', ui-monospace, 'Courier New', monospace;
+  --fontBig: 'Tia Pixel Grande', 'Tia Pixel', ui-monospace, monospace;
+  --textXs: 16px;
+  --textSm: 16px;
+  --textMd: 16px;
+  --textLg: 24px;
+  --textXl: 32px;
 
-  --easeOutBack: cubic-bezier(0.34, 1.56, 0.64, 1);
-  --easeOut: cubic-bezier(0.22, 1, 0.36, 1);
-  --fast: 140ms;
-  --base: 260ms;
+  --fast: 90ms;
+  --base: 210ms;
+
+  /* Contorno de un píxel con las esquinas mordidas, para cualquier caja. */
+  --pixelFrame:
+    0 calc(var(--px) * -1) 0 0 var(--ink), 0 var(--px) 0 0 var(--ink), calc(var(--px) * -1) 0 0 0 var(--ink),
+    var(--px) 0 0 0 var(--ink);
+  /* Contorno de la letra que va suelta sobre el mapa: un punto de la letra (1/8 de su tamaño). */
+  --textInk:
+    0.125em 0 0 var(--ink), -0.125em 0 0 var(--ink), 0 0.125em 0 var(--ink), 0 -0.125em 0 var(--ink),
+    0.125em 0.125em 0 var(--ink), -0.125em 0.125em 0 var(--ink), 0.125em -0.125em 0 var(--ink), -0.125em -0.125em 0 var(--ink);
 
   color-scheme: dark;
+}
+
+@media (min-resolution: 1.5dppx) {
+  :root {
+    --textXs: 12px;
+  }
+}
+
+body[data-input='touch'] {
+  --px: 2px;
+  --gap: 6px;
+  --edge: 8px;
+}
+
+@media (min-resolution: 1.5dppx) {
+  body[data-input='touch'] {
+    --textSm: 12px;
+  }
+}
+
+/* Tablet: se mira de más lejos y sobra lugar, así que va todo un punto más grande. */
+@media (min-width: 700px) and (min-height: 700px) {
+  body[data-input='touch'] {
+    --px: 3px;
+    --gap: 10px;
+    --edge: 14px;
+    --thumbMax: 88px;
+    --textXs: 16px;
+    --textSm: 16px;
+  }
 }
 
 *,
@@ -48,11 +131,15 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: var(--ink);
+  background: var(--night);
   color: var(--text);
   font-family: var(--fontUi);
-  -webkit-font-smoothing: antialiased;
+  font-size: var(--textMd);
+  line-height: 1.25;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
   -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
   overscroll-behavior: none;
@@ -66,22 +153,16 @@ body {
 
 #game canvas {
   display: block;
+  image-rendering: pixelated;
 }
 
-.vignette {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(6, 10, 22, 0.55) 100%);
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
+h1,
+h2,
+h3,
+p,
+dl,
+dd {
+  margin: 0;
 }
 
 button {
@@ -89,13 +170,27 @@ button {
   color: inherit;
 }
 
-:focus-visible {
-  outline: 3px solid var(--celesteSoft);
-  outline-offset: 3px;
-}
-
 kbd {
   font-family: inherit;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+:focus-visible {
+  outline: var(--px) solid var(--sol);
+  outline-offset: var(--px);
+}
+
+/* Jugando con el dedo el foco no se marca, salvo que se use un teclado (src/ui/focusRing.ts). */
+body[data-input='touch']:not([data-keys]) :focus-visible {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

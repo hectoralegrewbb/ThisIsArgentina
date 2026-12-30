@@ -24,8 +24,13 @@ describe('recetas de sonido', () => {
     });
   });
 
-  it('cada vibración tiene su sonido', () => {
-    (Object.keys(hapticPatterns) as HapticKind[]).forEach((kind) => expect(sfxRecipes[hapticSfx[kind]], kind).toBeDefined());
+  it('cada vibración tiene su sonido, salvo los roces, que se sienten en silencio', () => {
+    const silent = (Object.keys(hapticPatterns) as HapticKind[]).filter((kind) => {
+      const sfx = hapticSfx[kind];
+      if (sfx) expect(sfxRecipes[sfx], kind).toBeDefined();
+      return sfx === null;
+    });
+    expect(silent.sort()).toEqual(['boom', 'capturing', 'fallen', 'heartbeat', 'press', 'recruit', 'tick']);
   });
 });
 

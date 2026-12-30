@@ -21,7 +21,7 @@ async function play(page: Page): Promise<void> {
   await expect(picker).toBeHidden();
 }
 
-/** Tema bronce: botones de la portada enteros dentro de la tarjeta y avisos que no tapan la barra de la partida. */
+/** Botones de la portada enteros dentro de su lugar y avisos que no tapan la barra de la partida. */
 test.describe('tema de la interfaz', () => {
   test('la portada muestra Modo historia a lo ancho, como los demás botones', async ({ page }, testInfo) => {
     await page.goto('/');

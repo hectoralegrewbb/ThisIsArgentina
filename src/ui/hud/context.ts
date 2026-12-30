@@ -2,6 +2,7 @@ import type { GameActions } from '../../core/actions';
 import type { EventBus, GameEvents } from '../../core/events';
 import type { GameState } from '../../core/gameState';
 import type { Store } from '../../core/store';
+import type { WorldProbe } from '../../core/worldProbe';
 import { factions, type FactionDef } from '../../factions';
 import { commandCenterDef, isCommandCenter } from '../../units/buildingInfo';
 import { customUnit, type MissionArt } from '../../units/customUnits';
@@ -14,6 +15,8 @@ export interface HudContext {
   actions: GameActions;
   events: EventBus<GameEvents>;
   faction: FactionDef;
+  /** Dónde está en pantalla quien habla (sin escena, por ejemplo en los tests, los globos van al costado). */
+  probe?: WorldProbe;
 }
 export interface HudComponent {
   el: HTMLElement;

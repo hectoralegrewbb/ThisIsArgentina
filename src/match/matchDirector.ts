@@ -19,7 +19,7 @@ import type { StrategicPoint } from '../world/strategicPoint';
 import { textureKeys } from '../world/textureFactory';
 import type { WorldFx } from '../world/worldFx';
 import { AbilityRuntime } from './abilityRuntime';
-import { stepCapture, stepObjective, type CaptureState, type ObjectiveState, type Presence } from './capture';
+import { gainedNotch, stepCapture, stepObjective, type CaptureState, type ObjectiveState, type Presence } from './capture';
 import { EnemyAi, type AiCommand, type AiRelation, type AiWorld } from './enemyAi';
 import { Rivalry } from './rivalry';
 import { footprintAt, pickSpot, placementProblem, type PlacementWorld } from './placement';
@@ -581,6 +581,7 @@ export class MatchDirector {
       const center = { col: point.col + 0.5, row: point.row + 0.5 };
       const { state, event } = stepCapture(this.captures[index], this.presenceAround(center, matchRules.captureRadius), dt, this.alliances);
       const previous = this.captures[index].owner;
+      if (gainedNotch(this.captures[index], state, 'player')) this.deps.actions.feel('capturing');
       this.captures[index] = state;
       point.setProgress(state.progress, state.owner ?? state.claimant ?? null);
       if (!event) return;

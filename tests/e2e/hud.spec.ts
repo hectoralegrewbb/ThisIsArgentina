@@ -27,8 +27,11 @@ test.describe('HUD responsive', () => {
     const hud = page.locator('#hud');
     await expect(hud.locator('.resourceBar')).toBeVisible();
     await expect(hud.locator('.minimap')).toBeVisible();
-    await expect(hud.locator('.abilityBar')).toBeVisible();
-    await expect(hud.locator('.unitPanel')).toBeVisible();
+    await expect(hud.locator('.ability')).toHaveCount(3);
+    await expect(hud.locator('.ability').first()).toBeVisible();
+    // Sin nada elegido, en el celular la vereda no ocupa lugar; en PC muestra tu facción.
+    if (isMobile) await expect(hud.locator('.unitPanel')).toBeHidden();
+    else await expect(hud.locator('.unitPanel')).toBeVisible();
 
     const bp = await page.evaluate(() => document.body.dataset.bp);
     expect(bp).toBe(isMobile ? 'xs' : 'xl');
@@ -36,7 +39,7 @@ test.describe('HUD responsive', () => {
     else await expect(hud.locator('.joystick')).toBeHidden();
 
     const outside = await page.evaluate(() =>
-      Array.from(document.querySelectorAll<HTMLElement>('#hud > *, .resourceBar > *, .actionPad > *'))
+      Array.from(document.querySelectorAll<HTMLElement>('#hud > *, .resourceBar > *, .hud__pad .plate'))
         .filter((el) => el.offsetParent !== null && !el.classList.contains('hud__dock') && !el.classList.contains('hud__toasts'))
         .map((el) => ({ name: el.className, rect: el.getBoundingClientRect() }))
         .filter(({ rect }) => rect.left < -1 || rect.right > window.innerWidth + 1 || rect.bottom > window.innerHeight + 1)
@@ -98,7 +101,7 @@ test.describe('HUD responsive', () => {
     await expect(hud.locator('.unitPanel__title')).toContainText('unidades');
 
     const problems = await page.evaluate(() =>
-      Array.from(document.querySelectorAll<HTMLElement>('.commandCard .order, .squad__tile, .actionPad .action'))
+      Array.from(document.querySelectorAll<HTMLElement>('.commandCard .order, .squad__tile, .hud__pad .plate'))
         .filter((el) => el.offsetParent !== null)
         .map((el) => ({ label: el.getAttribute('aria-label'), rect: el.getBoundingClientRect() }))
         .filter(({ rect }) => rect.width < 44 || rect.height < 44 || rect.left < -1 || rect.right > window.innerWidth + 1 || rect.bottom > window.innerHeight + 1)
@@ -145,10 +148,15 @@ test.describe('HUD responsive', () => {
     await play(page);
     const hud = page.locator('#hud');
     await hud.locator('.action--all').click();
+    // Los del mismo tipo van juntos: el primer toque deja solo a esos y el segundo, a uno.
+    await expect(hud.locator('.squad__tile')).toHaveCount(2);
+    await hud.locator('.squad__tile').first().click();
+    await expect(hud.locator('.squad__count')).toHaveText('×2');
+    await expect(hud.locator('.squad__tile')).toHaveCount(1);
     await hud.locator('.squad__tile').first().click();
     const panel = hud.locator('.unitPanel');
     await expect(panel).toHaveAttribute('data-mode', 'single');
-    const quick = panel.locator('.quickStats');
+    const quick = panel.locator('.unitPanel__body .quickStats');
     await expect(quick).toBeVisible();
     await expect(quick.locator('.quickStat--hp')).toContainText('/');
 
@@ -157,7 +165,7 @@ test.describe('HUD responsive', () => {
       page.evaluate(() => {
         const box = document.querySelector('.unitPanel')!.getBoundingClientRect();
         const sheet = document.querySelector('.unitSheet:not([hidden])')?.getBoundingClientRect();
-        const outsidePanel = Array.from(document.querySelectorAll<HTMLElement>('.unitPanel .quickStat, .unitPanel__title, .unitPanel__more'))
+        const outsidePanel = Array.from(document.querySelectorAll<HTMLElement>('.unitPanel__body .quickStat, .unitPanel__title, .unitPanel__more'))
           .filter((el) => el.offsetParent !== null)
           .map((el) => ({ text: el.textContent, rect: el.getBoundingClientRect() }))
           .filter(({ rect }) => rect.top < box.top - 1 || rect.bottom > box.bottom + 1 || rect.right > window.innerWidth + 1 || rect.bottom > window.innerHeight + 1)
@@ -187,14 +195,14 @@ test.describe('HUD responsive', () => {
     const audit = () =>
       page.evaluate(() => {
         const panel = document.querySelector('.unitPanel')!.getBoundingClientRect();
-        const cut = Array.from(document.querySelectorAll<HTMLElement>('.unitPanel__eyebrow, .unitPanel__title, .unitPanel__hint, .unitPanel .quickStat, .unitPanel__more'))
+        const cut = Array.from(document.querySelectorAll<HTMLElement>('.unitPanel__eyebrow, .unitPanel__title, .unitPanel__status, .unitPanel__body .quickStat, .unitPanel__more'))
           .filter((el) => el.offsetParent !== null)
           .filter((el) => {
             const rect = el.getBoundingClientRect();
             return el.scrollWidth > el.clientWidth + 1 || rect.right > panel.right + 1 || rect.left < panel.left - 1 || rect.right > window.innerWidth + 1;
           })
           .map((el) => el.textContent);
-        const overlaps = ['.hud__joystick', '.hud__actions', '.hud__abilities']
+        const overlaps = ['.hud__joystick', '.hud__pad', '.hud__orders', '.hud__minimap']
           .map((selector) => [selector, document.querySelector<HTMLElement>(selector)] as const)
           .filter(([, el]) => el && el.offsetParent !== null)
           .filter(([, el]) => {
@@ -206,9 +214,12 @@ test.describe('HUD responsive', () => {
       });
     for (const size of [{ width: 360, height: 740 }, { width: 412, height: 915 }, { width: 820, height: 1180 }, { width: 980, height: 2100 }]) {
       await page.setViewportSize(size);
-      await expect(page.locator('#hud .unitPanel')).toBeVisible();
-      expect(await audit(), `${size.width}x${size.height} sin selección`).toEqual({ wide: true, cut: [], overlaps: [] });
+      await expect(page.locator('#hud .unitPanel')).toBeHidden();
       await page.locator('#hud .action--all').click();
+      await expect(page.locator('#hud .unitPanel')).toBeVisible();
+      expect(await audit(), `${size.width}x${size.height} con el grupo`).toEqual({ wide: true, cut: [], overlaps: [] });
+      await page.locator('#hud .squad__tile').first().click();
+      await expect(page.locator('#hud .squad__tile')).toHaveCount(1);
       await page.locator('#hud .squad__tile').first().click();
       await expect(page.locator('#hud .unitPanel')).toHaveAttribute('data-mode', 'single');
       expect(await audit(), `${size.width}x${size.height} con una tropa`).toEqual({ wide: true, cut: [], overlaps: [] });
@@ -295,8 +306,13 @@ test.describe('HUD responsive', () => {
     await page.goto('./');
     await expect(page.locator('#loader')).toBeHidden({ timeout: 15_000 });
     await play(page);
+    // La pestaña aparece recién cuando hay algo que bajar.
+    await expect(page.locator('.collapseToggle')).toBeHidden();
+    await page.locator('#hud .action--all').click();
     await page.locator('.collapseToggle').click();
     await expect(page.locator('#hud')).toHaveAttribute('data-collapsed', 'true');
+    await expect(page.locator('#hud .unitPanel')).toBeHidden();
+    await expect(page.locator('#hud .commandCard')).toBeHidden();
     await expect(page.locator('.joystick')).toBeVisible();
   });
 
@@ -900,7 +916,7 @@ test.describe('recuadro de seguimiento', () => {
         if (!other || !other.width) return false;
         return box.left < other.right - 1 && other.left < box.right - 1 && box.top < other.bottom - 1 && other.top < box.bottom - 1;
       };
-      return ['.minimap', '.hud__unit', '.hud__orders', '.resourceBar', '.goal'].filter(hits);
+      return ['.minimap', '.hud__unit', '.hud__orders', '.hud__pad', '.resourceBar', '.goal'].filter(hits);
     });
     expect(overlaps).toEqual([]);
     await testInfo.attach(`pip-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
@@ -964,7 +980,7 @@ test.describe('rotación del mapa', () => {
         const box = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector)).filter((el) => el.offsetParent !== null).map((el) => el.getBoundingClientRect());
         const [left] = box('#hud .turnEdge--left');
         const [right] = box('#hud .turnEdge--right');
-        const others = box('#hud .resourceBar, #hud .matchBar, #hud .goal, #hud .minimap, #hud .unitPanel, #hud .commandCard, #hud .joystick, #hud .actionPad, #hud .abilityBar');
+        const others = box('#hud .resourceBar, #hud .matchBar, #hud .goal, #hud .minimap, #hud .unitPanel, #hud .commandCard, #hud .joystick, #hud .hud__pad');
         const hits = (r: DOMRect) => others.filter((o) => r.left < o.right - 1 && r.right > o.left + 1 && r.top < o.bottom - 1 && r.bottom > o.top + 1).length;
         return {
           leftEdge: Math.round(left.left),
@@ -987,7 +1003,7 @@ test.describe('rotación del mapa', () => {
 });
 
 test.describe('menú de inicio a pantalla completa', () => {
-  test('tapa todo, es opaco y no deja pasar avisos', async ({ page }, testInfo) => {
+  test('ocupa todo, deja ver la plaza y no deja pasar el HUD ni sus avisos', async ({ page }, testInfo) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto('./');
@@ -1004,8 +1020,8 @@ test.describe('menú de inicio a pantalla completa', () => {
         top: rect.top,
         right: rect.right - window.innerWidth,
         bottom: rect.bottom - window.innerHeight,
-        bg: style.backgroundColor,
         image: style.backgroundImage,
+        hud: getComputedStyle(document.querySelector('#hud')!).visibility,
         toasts: Array.from(document.querySelectorAll<HTMLElement>('.toast')).filter((t) => t.offsetParent !== null).length,
       };
     });
@@ -1013,9 +1029,14 @@ test.describe('menú de inicio a pantalla completa', () => {
     expect(Math.abs(cover.top)).toBeLessThanOrEqual(1);
     expect(cover.right).toBeGreaterThanOrEqual(-1);
     expect(cover.bottom).toBeGreaterThanOrEqual(-1);
-    expect(cover.bg).toBe('rgb(11, 14, 28)');
+    // La portada va directo sobre la plaza, que sigue viva; el HUD espera escondido.
+    expect(cover.image).toBe('none');
+    expect(cover.hud).toBe('hidden');
     expect(cover.toasts).toBe(0);
     await testInfo.attach(`menu-${testInfo.project.name}`, { body: await page.screenshot(), contentType: 'image/png' });
+    // Los pasos sí tapan: van sobre la pared.
+    await picker.locator('.picker__start').click();
+    expect(await picker.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain('data:image/svg+xml');
     expect(errors).toEqual([]);
   });
 });

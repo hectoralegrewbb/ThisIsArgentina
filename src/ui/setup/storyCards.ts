@@ -3,7 +3,7 @@ import { getMap } from '../../maps';
 import type { CampaignChapter } from '../../story/campaign';
 import { chapterStatus, type ChapterDef, type ChapterStatus } from '../../story/chapters';
 import type { Difficulty } from '../../match/rules';
-import { attachRipple, h } from '../dom';
+import { attachRipple, h, replayClass } from '../dom';
 import { storyIcon } from '../pixel/storyIcons';
 import { pixelIcon, type PixelIcon } from '../pixelIcons';
 import { mapPreview } from './mapPreview';
@@ -42,7 +42,17 @@ interface CardOptions {
   /** Mejores estrellas (1..3), medalla y changas de la misión, si ya se ganó. */
   record?: MissionRecord;
   id: string;
+  /** Qué falta para abrirla: se lee en el sello de la tarjeta. */
+  lockedReason?: string;
+  /** Tocaron una que todavía no se abre. */
+  onLocked(): void;
   onPick(): void;
+}
+
+/** Lo que dice y hace una tarjeta cerrada. */
+export interface LockedCard {
+  reason: string;
+  onLocked(): void;
 }
 
 /** Tarjeta de la pantalla de historia: capítulo, misión o el Camino a la Rosada. */
@@ -71,11 +81,17 @@ export function storyCard(options: CardOptions): HTMLElement {
     parts.push(h('span', { class: 'story__medal' }, [storyIcon(medalIcons[medal]), `${medalNames[medal]}${extra}`]));
   }
   const badgeIcon = badgeIcons[status];
-  parts.push(h('span', { class: 'story__badge' }, badgeIcon ? [pixelIcon(badgeIcon), badges[status]] : [badges[status]]));
-  const button = h('button', { class: 'story__chapter', type: 'button', 'data-chapter': options.id, 'data-status': status, 'aria-disabled': String(status === 'locked' || status === 'soon') }, parts);
+  const badge = status === 'locked' ? (options.lockedReason ?? badges.locked) : badges[status];
+  parts.push(h('span', { class: 'story__badge' }, badgeIcon ? [pixelIcon(badgeIcon), badge] : [badge]));
+  const closed = status === 'locked' || status === 'soon';
+  const button = h('button', { class: 'story__chapter', type: 'button', 'data-chapter': options.id, 'data-status': status, 'aria-disabled': String(closed) }, parts);
   button.style.setProperty('--chapterColor', options.color);
   attachRipple(button);
-  button.addEventListener('click', options.onPick);
+  button.addEventListener('click', () => {
+    if (!closed) return options.onPick();
+    replayClass(button, 'is-denied');
+    options.onLocked();
+  });
   return h('li', {}, [button]);
 }
 
@@ -83,7 +99,7 @@ export function storyCard(options: CardOptions): HTMLElement {
 export const yearArt = (chapter: CampaignChapter): HTMLElement => h('span', { class: 'story__year', text: chapter.year });
 
 /** Tarjeta de una misión o de un capítulo del Camino (con la vista previa del mapa). */
-export function missionCard(chapter: ChapterDef, status: ChapterStatus, label: string, onPick: () => void, record?: MissionRecord): HTMLElement {
+export function missionCard(chapter: ChapterDef, status: ChapterStatus, label: string, onPick: () => void, locked: LockedCard, record?: MissionRecord): HTMLElement {
   const faction = factions[chapter.factionId];
   const map = getMap(chapter.mapId);
   return storyCard({
@@ -95,6 +111,8 @@ export function missionCard(chapter: ChapterDef, status: ChapterStatus, label: s
     teaser: chapter.teaser,
     meta: chapter.mission?.script ? map.name : `${faction.name} · ${map.name}`,
     id: chapter.id,
+    lockedReason: locked.reason,
+    onLocked: locked.onLocked,
     record,
     onPick,
   });

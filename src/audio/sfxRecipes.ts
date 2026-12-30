@@ -234,8 +234,13 @@ export const sfxRecipes: Record<SfxId, SfxRecipe> = {
   },
 };
 
-/** Cada patrón de vibración tiene su sonido: la UI suena donde ya vibraba. */
-export const hapticSfx: Record<HapticKind, SfxId> = {
+/**
+ * Cada patrón de vibración tiene su sonido: la UI suena donde ya vibraba. `null` es a propósito:
+ * los topes y roces se sienten sin sonar, y lo que pasa en el mapa ya suena por su cuenta.
+ */
+export const hapticSfx: Record<HapticKind, SfxId | null> = {
+  tick: null,
+  press: null,
   tap: 'uiTap',
   select: 'uiSelect',
   confirm: 'uiConfirm',
@@ -245,8 +250,15 @@ export const hapticSfx: Record<HapticKind, SfxId> = {
   boxSelect: 'uiBoxSelect',
   order: 'uiOrder',
   attack: 'uiAttackOrder',
+  ready: 'uiSelect',
+  recruit: null,
+  capturing: null,
   capture: 'capture',
+  lost: 'alert',
   relic: 'relicPickup',
+  fallen: null,
+  boom: null,
+  heartbeat: null,
   alert: 'alert',
   victory: 'victory',
   defeat: 'defeat',

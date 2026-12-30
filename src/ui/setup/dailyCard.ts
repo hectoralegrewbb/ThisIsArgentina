@@ -6,7 +6,7 @@ import { dailyChallenge, dayKey, liveStreak } from '../../match/dailyChallenge';
 import { difficulties } from '../../match/rules';
 import { attachRipple, h, replayClass } from '../dom';
 import { pixelIcon } from '../pixelIcons';
-import { unitPortrait } from '../portraits';
+import { troopSprite } from '../sprites';
 
 export interface DailyCard {
   el: HTMLElement;
@@ -20,7 +20,7 @@ export function createDailyCard(actions: GameActions, now: () => Date = () => ne
   const streak = h('span', { class: 'daily__streak' });
   const matchup = h('span', { class: 'daily__matchup' });
   const goal = h('strong', { class: 'daily__goal' });
-  const play = h('button', { class: 'daily__play', type: 'button' }, [h('span', { text: 'Jugar desafío' })]);
+  const play = h('button', { class: 'daily__play plate', type: 'button' }, [h('span', { text: 'Jugar desafío' })]);
   attachRipple(play);
   play.addEventListener('click', () => {
     replayClass(play, 'is-pressed');
@@ -41,7 +41,7 @@ export function createDailyCard(actions: GameActions, now: () => Date = () => ne
     const mine = factions[challenge.factionId];
     el.style.setProperty('--dailyColor', mine.palette.primary);
     el.classList.toggle('is-done', done);
-    art.replaceChildren(unitPortrait(challenge.factionId, 'melee'));
+    art.replaceChildren(troopSprite(challenge.factionId, 'melee'));
     goal.textContent = challenge.goal.text;
     matchup.textContent = `${mine.name} vs ${factions[challenge.enemyFactionId].name} · ${getMap(challenge.mapId).name} · ${difficulties[challenge.difficulty].label}`;
     streak.hidden = days === 0;

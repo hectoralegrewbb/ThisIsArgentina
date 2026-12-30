@@ -24,15 +24,15 @@ export function createMapStep(ctx: StepContext): PickerStep {
   });
   const blurb = h('p', { class: 'picker__mapBlurb', 'aria-live': 'polite' });
 
-  const randomChip = choice('picker__chip', 'Al azar', () => ctx.update({ rival: null }), { 'data-rival': 'random' });
+  const randomChip = choice('picker__chip plate', 'Al azar', () => ctx.update({ rival: null }), { 'data-rival': 'random' });
   const rivalChips = factionOrder.map((id) => {
-    const chip = choice('picker__chip picker__chip--faction', factions[id].name, () => ctx.update({ rival: id }), { 'data-rival': id });
+    const chip = choice('picker__chip picker__chip--faction plate', factions[id].name, () => ctx.update({ rival: id }), { 'data-rival': id });
     chip.style.setProperty('--tabColor', factions[id].palette.primary);
     return chip;
   });
-  const modeChips = matchModes.map((id) => choice('picker__chip picker__chip--mode', modes[id].label, () => ctx.update({ mode: id }), { 'data-mode': id }));
+  const modeChips = matchModes.map((id) => choice('picker__chip picker__chip--mode plate', modes[id].label, () => ctx.update({ mode: id }), { 'data-mode': id }));
   const modeHint = h('p', { class: 'picker__modeHint', 'aria-live': 'polite' });
-  const difficultyChips = difficultyOrder.map((option) => choice('picker__chip', difficulties[option].label, () => ctx.update({ difficulty: option }), { 'data-difficulty': option }));
+  const difficultyChips = difficultyOrder.map((option) => choice('picker__chip plate', difficulties[option].label, () => ctx.update({ difficulty: option }), { 'data-difficulty': option }));
 
   const row = (id: string, label: string, chips: HTMLElement[]): HTMLElement =>
     h('div', { class: 'picker__row' }, [h('span', { class: 'picker__label', id, text: label }), h('div', { class: 'picker__chips', role: 'radiogroup', 'aria-labelledby': id }, chips)]);

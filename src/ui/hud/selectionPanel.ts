@@ -1,205 +1,199 @@
-import { isFoeOfPlayer } from '../../world/teamTint';
-import type { Team } from '../../core/teams';
 import type { SelectedUnit } from '../../core/gameState';
-import type { FactionDef } from '../../factions/types';
+import type { Team } from '../../core/teams';
 import { roleLabels, type UnitDef } from '../../units/types';
+import { isFoeOfPlayer } from '../../world/teamTint';
 import { attachRipple, h, replayClass } from '../dom';
 import { pixelIcon } from '../pixelIcons';
-import { unitPortrait } from '../portraits';
+import { buildingSprite, troopSprite } from '../sprites';
+import { buildingFicha } from './buildingSheet';
 import { findUnitDef, type HudComponent, type HudContext } from './context';
-import { buildingSheet } from './buildingSheet';
-import { quickStats, sheetDetails } from './unitSheet';
+import { createHpBar } from './hpBar';
+import { isFighting, squadStatus, stackHealth, stackSelection } from './squadStacks';
+import { quickStats, unitFicha } from './unitSheet';
 
-const maxTiles = 12;
-const hpSegments = 10;
+type Found = NonNullable<ReturnType<typeof findUnitDef>>;
 
 /**
- * Panel de selección: tu facción si no hay nada, la ficha de una unidad,
- * o la grilla de retratos de un grupo (tocar uno lo deja solo a él).
+ * La vereda: lo que elegiste, parado sobre un pedazo de la plaza con los mismos dibujos del mapa.
+ * Un grupo se junta por tipo con su cantidad (tocar un tipo deja solo a esos; tocarlo de nuevo, a
+ * uno), una tropa muestra sus números y un edificio abre su ficha. Sin nada elegido, en el celular
+ * no ocupa lugar.
  */
 export function createSelectionPanel(ctx: HudContext): HudComponent {
   const body = h('div', { class: 'unitPanel__body' });
-  const el = h('section', { class: 'hud__unit unitPanel', 'aria-live': 'polite', 'aria-label': 'Selección' }, [body]);
+  /** La ficha de papel flota sobre la vereda: no empuja nada. */
+  const fichaSlot = h('div', { class: 'unitPanel__ficha' });
+  const el = h('section', { class: 'hud__unit unitPanel', 'aria-live': 'polite', 'aria-label': 'Selección' }, [fichaSlot, body]);
   let renderedKey: string | null = null;
-  let refreshers: Array<(selection: SelectedUnit[]) => void> = [];
+  let refresh: ((selection: SelectedUnit[]) => void) | null = null;
+  /** Abre o cierra la ficha de la tropa que se está mostrando. */
+  let showSheet: ((open: boolean) => void) | null = null;
 
-  const hpBar = (ratio: number): HTMLElement => {
-    const bar = h('div', { class: 'hpBar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100 });
-    for (let i = 0; i < hpSegments; i += 1) bar.append(h('span', { class: 'hpBar__segment' }));
-    setHp(bar, ratio);
-    return bar;
-  };
-
-  const setHp = (bar: HTMLElement, ratio: number): void => {
-    const filled = Math.max(ratio > 0 ? 1 : 0, Math.round(ratio * hpSegments));
-    bar.dataset.level = ratio > 0.5 ? 'high' : ratio > 0.25 ? 'mid' : 'low';
-    bar.setAttribute('aria-valuenow', String(Math.round(ratio * 100)));
-    [...bar.children].forEach((segment, i) => segment.classList.toggle('is-on', i < filled));
-  };
+  const spriteOf = ({ unit, faction, kind, art, hero }: Found): Element =>
+    kind === 'structure' ? (buildingSprite(faction.id, unit.id) ?? pixelIcon('build')) : troopSprite(faction.id, kind, art, hero);
 
   const deselectButton = (): HTMLButtonElement => {
-    const button = h('button', { class: 'unitPanel__close', type: 'button', 'aria-label': 'Soltar selección (Esc)' }, [pixelIcon('close')]);
+    const button = h('button', { class: 'unitPanel__close plate', type: 'button', 'aria-label': 'Soltar selección (Esc)' }, [pixelIcon('close')]);
     attachRipple(button);
     button.addEventListener('click', () => ctx.actions.deselect());
     return button;
   };
 
   const renderFaction = (): void => {
-    const touch = document.body.dataset.input === 'touch';
-    const hint = touch
-      ? 'Tocá una tropa para elegirla. Mantené y arrastrá para elegir varias.'
-      : 'Arrastrá para elegir tropas. Clic derecho para moverlas o atacar.';
+    fichaSlot.replaceChildren();
     body.replaceChildren(
-      h('div', { class: 'avatar avatar--faction', 'aria-hidden': 'true' }, [pixelIcon('star')]),
       h('div', { class: 'unitPanel__info' }, [
         h('p', { class: 'unitPanel__eyebrow', text: 'Tu facción' }),
         h('h2', { class: 'unitPanel__title', text: ctx.faction.name }),
-        h('p', { class: 'unitPanel__hint', text: hint }),
+        h('p', { class: 'unitPanel__hint', text: 'Arrastrá para elegir tropas. Clic derecho para moverlas o atacar.' }),
       ]),
     );
-    refreshers = [];
+    refresh = null;
   };
 
-  const sheetButton = (sheet: HTMLElement): HTMLButtonElement => {
-    const button = h('button', { class: 'unitPanel__more', type: 'button', 'aria-expanded': 'false', 'aria-controls': sheet.id }, [
-      pixelIcon('info'),
-      h('span', { text: 'Ficha' }),
-    ]);
+  /** Botón que abre y cierra la ficha de papel. */
+  const fichaButton = (ficha: HTMLElement): HTMLButtonElement => {
+    const button = h('button', { class: 'unitPanel__more plate', type: 'button', 'aria-expanded': 'false', 'aria-controls': ficha.id, 'aria-label': 'Ficha' }, [pixelIcon('info'), h('span', { class: 'unitPanel__moreText', text: 'Ficha' })]);
     attachRipple(button);
-    button.addEventListener('click', () => {
-      const open = el.dataset.sheet !== 'open';
-      el.dataset.sheet = open ? 'open' : 'closed';
+    button.addEventListener('click', () => ctx.actions.toggleSheet());
+    showSheet = (open) => {
+      ficha.hidden = !open;
       button.setAttribute('aria-expanded', String(open));
-      sheet.hidden = !open;
-      ctx.actions.tapFeedback();
-    });
+      if (open) replayClass(ficha, 'is-entering');
+    };
     return button;
   };
 
-  /** Un edificio: vida, para qué sirve, lo que aporta y qué se puede hacer con él. */
-  const renderBuilding = (unit: SelectedUnit, def: UnitDef, faction: FactionDef): void => {
-    const bar = hpBar(unit.hpRatio);
+  const hpText = (def: UnitDef, ratio: number): string => `${Math.max(ratio > 0 ? 1 : 0, Math.round(def.hp * ratio))}/${def.hp}`;
+
+  /** Un edificio: en la vereda su dibujo y su vida; arriba, la ficha con para qué sirve. */
+  const renderBuilding = (unit: SelectedUnit, found: Found): void => {
+    const { unit: def, faction } = found;
+    const bar = createHpBar(unit.hpRatio);
     const status = h('p', { class: 'unitPanel__status', text: unit.status });
-    const sheet = buildingSheet(ctx, def, faction, unit);
-    const hp = h('span', { class: 'buildingSheet__hp' });
+    const hp = h('span', { class: 'unitPanel__hp' });
+    fichaSlot.replaceChildren(buildingFicha(ctx, def, faction, unit));
     body.replaceChildren(
-      sheet.avatar,
-      h('div', { class: 'unitPanel__info buildingSheet' }, [
-        h('p', { class: 'unitPanel__eyebrow', text: `${faction.name} · Edificio${sideTag(unit.team)}` }),
+      h('div', { class: 'unitPanel__portrait unitPanel__portrait--building', 'aria-hidden': 'true' }, [spriteOf(found)]),
+      h('div', { class: 'unitPanel__info' }, [
+        h('p', { class: 'unitPanel__eyebrow', text: eyebrow('Edificio', faction.name, unit.team) }),
         h('h2', { class: 'unitPanel__title', text: def.name }),
-        bar,
+        bar.el,
         h('div', { class: 'unitPanel__row' }, [status, hp]),
-        ...sheet.info,
       ]),
       deselectButton(),
     );
     const builtAtRender = unit.built !== false;
-    refreshers = [
-      (selection) => {
-        const current = selection[0];
-        setHp(bar, current.hpRatio);
-        hp.textContent = `${Math.max(current.hpRatio > 0 ? 1 : 0, Math.round(def.hp * current.hpRatio))}/${def.hp}`;
-        status.textContent = current.status;
-        // Se terminó la obra: la ficha cambia de consejo (y la base suma sus botones).
-        if ((current.built !== false) !== builtAtRender) renderBuilding(current, def, faction);
-      },
-    ];
-    refreshers[0]([unit]);
+    refresh = ([current]) => {
+      bar.set(current.hpRatio);
+      hp.textContent = hpText(def, current.hpRatio);
+      status.textContent = current.status;
+      // Se terminó la obra: la ficha cambia de consejo (y la base suma sus botones).
+      if ((current.built !== false) !== builtAtRender) renderBuilding(current, found);
+    };
+    refresh([unit]);
   };
 
-  const renderSingle = (unit: SelectedUnit): void => {
-    const found = findUnitDef(unit.defId);
-    if (!found) return renderFaction();
-    const { unit: def, faction, kind, art, hero } = found;
-    if (def.role === 'structure') return renderBuilding(unit, def, faction);
-    const bar = hpBar(unit.hpRatio);
+  const renderTroop = (unit: SelectedUnit, found: Found): void => {
+    const { unit: def, faction } = found;
+    const bar = createHpBar(unit.hpRatio);
     const quick = quickStats(def);
     const status = h('p', { class: 'unitPanel__status', text: unit.status });
-    const sheet = sheetDetails(def);
-    sheet.hidden = true;
-    el.dataset.sheet = 'closed';
-    const avatar = h('div', { class: 'avatar avatar--portrait', 'aria-hidden': 'true' }, [unitPortrait(faction.id, kind, art, hero)]);
-    avatar.style.setProperty('--avatarColor', faction.palette.primary);
+    const ficha = unitFicha(def, faction, spriteOf(found));
+    ficha.hidden = true;
+    fichaSlot.replaceChildren(ficha);
     body.replaceChildren(
-      avatar,
+      h('div', { class: 'unitPanel__portrait', 'aria-hidden': 'true' }, [spriteOf(found)]),
       h('div', { class: 'unitPanel__info' }, [
-        h('p', { class: 'unitPanel__eyebrow', text: `${faction.name} · ${roleLabels[def.role]}${sideTag(unit.team)}` }),
+        h('p', { class: 'unitPanel__eyebrow', text: eyebrow(roleLabels[def.role], faction.name, unit.team) }),
         h('h2', { class: 'unitPanel__title', text: def.name }),
-        bar,
+        bar.el,
         quick.el,
-        h('div', { class: 'unitPanel__row' }, [status, sheetButton(sheet)]),
-        sheet,
+        status,
       ]),
+      fichaButton(ficha),
       deselectButton(),
     );
-    refreshers = [
-      (selection) => {
-        const current = selection[0];
-        setHp(bar, current.hpRatio);
-        quick.hp.textContent = `${Math.max(current.hpRatio > 0 ? 1 : 0, Math.round(def.hp * current.hpRatio))}/${def.hp}`;
-        status.textContent = current.status;
-      },
-    ];
-    refreshers[0]([unit]);
+    refresh = ([current]) => {
+      bar.set(current.hpRatio);
+      quick.hp.textContent = hpText(def, current.hpRatio);
+      status.textContent = current.status;
+    };
+    refresh([unit]);
   };
 
   const renderGroup = (selection: SelectedUnit[]): void => {
-    const own = selection.filter((unit) => unit.team === 'player').length;
-    const tiles = h('div', { class: 'squad', role: 'list' });
-    const tileBars: HTMLElement[] = [];
-    selection.slice(0, maxTiles).forEach((unit) => {
-      const found = findUnitDef(unit.defId);
-      if (!found) return;
-      const bar = hpBar(unit.hpRatio);
-      tileBars.push(bar);
-      const tile = h('button', { class: 'squad__tile', type: 'button', role: 'listitem', 'aria-label': `${found.unit.name}: dejar solo esta` }, [
-        unitPortrait(found.faction.id, found.kind, found.art, found.hero),
-        bar,
+    fichaSlot.replaceChildren();
+    const own = selection.some((unit) => unit.team === 'player');
+    const tiles = stackSelection(selection).flatMap((stack) => {
+      const found = findUnitDef(stack.defId);
+      if (!found) return [];
+      const bar = createHpBar(stackHealth(stack));
+      const count = h('span', { class: 'squad__count', text: `×${stack.units.length}` });
+      count.hidden = stack.units.length === 1;
+      const tile = h('button', { class: 'squad__tile', type: 'button', role: 'listitem', 'data-def': stack.defId, 'aria-label': `${stack.units.length} ${found.unit.name}: dejar solo ${stack.units.length === 1 ? 'esta' : 'estas'}` }, [
+        h('span', { class: 'squad__sprite', 'aria-hidden': 'true' }, [spriteOf(found)]),
+        count,
+        bar.el,
       ]);
       attachRipple(tile);
-      tile.addEventListener('click', () => ctx.actions.focusUnits([unit.id]));
-      tiles.append(tile);
+      // Primero deja solo ese tipo; si ya es lo único elegido, elige a uno (y muestra su ficha).
+      tile.addEventListener('click', () => ctx.actions.focusUnits(stack.units.length === selection.length ? [stack.units[0].id] : stack.units.map((unit) => unit.id)));
+      return [{ defId: stack.defId, tile, bar }];
     });
-    if (selection.length > maxTiles) tiles.append(h('span', { class: 'squad__more', text: `+${selection.length - maxTiles}` }));
     const status = h('p', { class: 'unitPanel__status', text: '' });
     body.replaceChildren(
       h('div', { class: 'unitPanel__info unitPanel__info--group' }, [
         h('p', { class: 'unitPanel__eyebrow', text: own ? 'Tus tropas' : 'Selección' }),
         h('h2', { class: 'unitPanel__title', text: `${selection.length} ${selection.length === 1 ? 'unidad' : 'unidades'}` }),
         status,
-        tiles,
       ]),
+      h('div', { class: 'squad', role: 'list' }, tiles.map(({ tile }) => tile)),
       deselectButton(),
     );
-    refreshers = [
-      (current) => {
-        current.slice(0, maxTiles).forEach((unit, i) => tileBars[i] && setHp(tileBars[i], unit.hpRatio));
-        const fighting = current.filter((unit) => unit.status === 'Combatiendo').length;
-        status.textContent = fighting ? `${fighting} combatiendo` : (current[0]?.status ?? '');
-      },
-    ];
-    refreshers[0](selection);
+    refresh = (current) => {
+      const stacks = new Map(stackSelection(current).map((stack) => [stack.defId, stack]));
+      tiles.forEach(({ defId, tile, bar }) => {
+        const stack = stacks.get(defId);
+        if (!stack) return;
+        bar.set(stackHealth(stack));
+        tile.classList.toggle('is-fighting', isFighting(stack));
+      });
+      status.textContent = squadStatus(current);
+    };
+    refresh(selection);
   };
 
   const render = (selection: SelectedUnit[]): void => {
     const key = selection.map((unit) => unit.id).join(',');
     if (key === renderedKey) {
-      refreshers.forEach((refresh) => refresh(selection));
+      refresh?.(selection);
       return;
     }
     renderedKey = key;
-    if (!selection.length) renderFaction();
-    else if (selection.length === 1) renderSingle(selection[0]);
-    else renderGroup(selection);
-    if (selection.length !== 1) delete el.dataset.sheet;
-    el.dataset.mode = !selection.length ? 'faction' : selection.length === 1 ? 'single' : 'group';
+    showSheet = null;
+    const found = selection.length === 1 ? findUnitDef(selection[0].defId) : null;
+    const mode = selection.length > 1 ? 'group' : !found ? 'faction' : found.unit.role === 'structure' ? 'building' : 'single';
+    if (mode === 'group') renderGroup(selection);
+    else if (!found) renderFaction();
+    else if (mode === 'building') renderBuilding(selection[0], found);
+    else renderTroop(selection[0], found);
+    el.dataset.mode = mode;
+    document.body.dataset.selected = mode;
     replayClass(el, 'is-swapped');
   };
 
-  const unsub = ctx.store.select((s) => s.selection, render);
+  const unsubs = [ctx.store.select((s) => s.selection, render), ctx.store.select((s) => s.sheetOpen, (open) => showSheet?.(open))];
   render(ctx.store.getState().selection);
-  return { el, destroy: unsub };
+  return {
+    el,
+    destroy: () => {
+      unsubs.forEach((unsub) => unsub());
+      delete document.body.dataset.selected;
+    },
+  };
 }
 
-/** Marca de bando en la ficha: nada si es tuyo. */
-const sideTag = (team: Team): string => (team === 'player' ? '' : isFoeOfPlayer(team) ? ' · Rival' : ' · Aliado');
+/** La línea de arriba del nombre: de lo tuyo dice qué es; de lo ajeno, de quién. */
+const eyebrow = (kind: string, faction: string, team: Team): string => (team === 'player' ? kind : `${isFoeOfPlayer(team) ? 'Rival' : 'Aliado'} · ${faction}`);
+

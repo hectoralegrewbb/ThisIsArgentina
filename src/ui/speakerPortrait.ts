@@ -1,7 +1,7 @@
 import type { FactionId } from '../factions/types';
 import type { SpeakerIcon } from '../story/missionScript';
 import { drawHeroStrip } from '../world/pixel/heroArt';
-import type { HeroId } from '../world/pixel/heroLooks';
+import { heroLooks, type HeroId } from '../world/pixel/heroLooks';
 import { personFrame } from '../world/pixel/unitArt';
 import { PixelCanvas } from '../world/pixel/pixelCanvas';
 import { drawLeaderPortrait } from '../world/pixel/leaderArt';
@@ -32,6 +32,12 @@ function bust(art: PixelCanvas, frameWidth: number, headRows: number, size = bus
 /** Busto de un héroe: la cabeza con lo que lleva puesto, recortada del primer frame del juego. */
 export function heroBust(id: HeroId): PixelCanvas {
   return bust(drawHeroStrip(id), personFrame.width, 9);
+}
+
+/** De qué facción es quien habla: su color va en el cartelito con el nombre. */
+export function speakerFaction(icon: SpeakerIcon): FactionId {
+  const [kind, id] = icon.split(':');
+  return kind === 'hero' ? heroLooks[id as HeroId].faction : (id as FactionId);
 }
 
 /** Dibujo pixel de un retrato de diálogo (sin DOM, para probarlo). */

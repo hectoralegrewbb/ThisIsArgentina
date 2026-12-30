@@ -1,0 +1,439 @@
+/*
+ * La vereda: lo que elegiste, parado sobre las baldosas de la plaza. Un pedazo de piso con su
+ * cordón, un cartel de tinta con el nombre y los botones. En el celular aparece solo si hay algo
+ * elegido; en PC queda a la vista con el nombre de tu facción.
+ */
+.unitPanel {
+  position: relative;
+}
+
+.unitPanel__body {
+  display: flex;
+  align-items: stretch;
+  min-height: 56px;
+  margin: 0 var(--px);
+  background: var(--ink);
+  box-shadow: var(--pixelFrame);
+}
+
+.unitPanel.is-swapped .unitPanel__body {
+  animation: riseIn 160ms;
+}
+
+/* Sin nada elegido, en el celular no hay vereda. */
+body:is([data-layout='tall'], [data-layout='wide']) .unitPanel[data-mode='faction'] {
+  display: none;
+}
+
+/* ---------- El piso ---------- */
+.squad,
+.unitPanel__portrait {
+  background:
+    var(--imgCurb) left bottom / calc(var(--px) * 24) calc(var(--px) * 6) repeat-x,
+    var(--imgSidewalk) 0 0 / calc(var(--px) * 32) calc(var(--px) * 16);
+}
+
+.unitPanel__portrait {
+  display: grid;
+  flex: none;
+  place-items: end center;
+  min-width: 56px;
+  padding: 4px 6px calc(var(--px) * 7);
+}
+
+.unitPanel__portrait--building {
+  --spritePx: 1px;
+  min-width: 72px;
+}
+
+.squad {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.squad::-webkit-scrollbar {
+  display: none;
+}
+
+/* Cada tipo, un lugar: tocarlo deja solo a esos. */
+.squad__tile {
+  position: relative;
+  display: grid;
+  flex: 1 0 44px;
+  align-content: end;
+  justify-items: center;
+  gap: 2px;
+  max-width: 78px;
+  min-height: 56px;
+  padding: 4px 3px 3px;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.squad__sprite {
+  --spritePx: 1px;
+}
+
+@media (min-resolution: 1.5dppx) {
+  .squad__sprite {
+    --spritePx: 1.5px;
+  }
+}
+
+.squad__tile:active .squad__sprite {
+  translate: 0 calc(var(--px) * -2);
+}
+
+.squad__tile.is-fighting .squad__sprite {
+  animation: hop 420ms infinite;
+}
+
+.squad__count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 3px 4px;
+  font-size: var(--textXs);
+  font-weight: 700;
+  line-height: 1;
+  background: var(--ink);
+}
+
+.squad__tile .hpBar {
+  width: 100%;
+}
+
+/* ---------- El cartel ---------- */
+.unitPanel__info {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 9px;
+}
+
+.unitPanel__info--group {
+  flex: 0 1 auto;
+  min-width: 112px;
+  max-width: 45%;
+}
+
+.unitPanel__eyebrow {
+  overflow: hidden;
+  color: var(--textDim);
+  font-size: var(--textXs);
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unitPanel__title {
+  overflow: hidden;
+  font-size: var(--textMd);
+  font-weight: 700;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unitPanel__hint {
+  color: var(--textDim);
+  font-size: var(--textXs);
+}
+
+.unitPanel__status {
+  overflow: hidden;
+  color: var(--celesteSoft);
+  font-size: var(--textXs);
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.unitPanel__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.unitPanel__hp {
+  font-size: var(--textXs);
+  line-height: 1;
+}
+
+.unitPanel__close,
+.unitPanel__more {
+  --iconPx: 2px;
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-content: center;
+  gap: 2px;
+  width: calc(var(--px) * 23);
+  height: auto;
+  margin-left: calc(var(--px) * 2);
+}
+
+.unitPanel__more ~ .unitPanel__close {
+  margin-left: calc(var(--px) * 2);
+}
+
+.unitPanel__moreText {
+  font-size: var(--textXs);
+  line-height: 1;
+}
+
+.unitPanel__more[aria-expanded='true'] {
+  --plate: var(--gold);
+  color: var(--ink);
+}
+
+/* El nombre de una tropa o un edificio nunca se corta: si no entra, va en dos renglones. */
+.unitPanel:is([data-mode='single'], [data-mode='building']) .unitPanel__title {
+  line-height: 1.05;
+  text-wrap: balance;
+  white-space: normal;
+}
+
+body[data-layout='tall'] .unitPanel[data-mode='single'] .unitPanel__title {
+  font-size: var(--textSm);
+}
+
+@media (max-width: 800px) {
+  body[data-layout='wide'] .unitPanel[data-mode='single'] .unitPanel__title {
+    font-size: var(--textSm);
+  }
+}
+
+/* Con la vereda angosta el estado va en la ficha: arriba quedan los números. */
+body[data-layout='tall'] .unitPanel[data-mode='single'] .unitPanel__status {
+  display: none;
+}
+
+body[data-layout='tall'] .unitPanel[data-mode='group'] .unitPanel__eyebrow {
+  display: none;
+}
+
+/* ---------- Vida por bloques, como la barra de las tropas ---------- */
+.hpBar {
+  --hpColor: #5ad15a;
+  display: flex;
+  gap: 1px;
+  height: calc(var(--px) * 3);
+  padding: 1px;
+  background: var(--ink);
+}
+
+.hpBar[data-level='mid'] {
+  --hpColor: #f6a53b;
+}
+
+.hpBar[data-level='low'] {
+  --hpColor: #ff5a4f;
+}
+
+.hpBar__segment {
+  flex: 1;
+  background: #3a3f5c;
+}
+
+.hpBar__segment.is-on {
+  background: var(--hpColor);
+}
+
+/* ---------- Los números de una tropa ---------- */
+.quickStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.quickStat {
+  --iconPx: 1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--textXs);
+  line-height: 1;
+}
+
+.quickStat__value {
+  white-space: nowrap;
+}
+
+/* ---------- Ficha de papel, encima de la vereda ---------- */
+.unitPanel__ficha {
+  position: absolute;
+  right: var(--px);
+  bottom: calc(100% + var(--gap));
+  left: var(--px);
+  z-index: 3;
+}
+
+/* Acostado hay poca altura: si la ficha no entra entera, se desliza. */
+body[data-layout='wide'] .unitPanel__ficha .ficha {
+  max-height: calc(100dvh - 130px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ficha {
+  position: relative;
+  padding: 4px 6px;
+  filter: drop-shadow(0 calc(var(--px) * 2) 0 rgba(16, 18, 34, 0.5));
+}
+
+.ficha.is-entering {
+  animation: riseIn 210ms;
+}
+
+.ficha__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 5px;
+  border-bottom: 2px solid var(--paperInk);
+  font-size: var(--textXs);
+}
+
+.ficha__stamp {
+  padding: 2px 5px;
+  color: color-mix(in srgb, var(--faction), black 10%);
+  font-weight: 700;
+  box-shadow: inset 0 0 0 2px currentcolor;
+}
+
+.unitSheet {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 10px;
+}
+
+.unitSheet .ficha__head {
+  grid-column: 1 / -1;
+}
+
+.ficha__photo {
+  display: grid;
+  place-items: end center;
+  align-self: start;
+  min-width: 52px;
+  min-height: 60px;
+  padding: 6px 6px 0;
+  background: #c9d8e6;
+  box-shadow: inset 0 0 0 2px var(--paperInk);
+}
+
+.ficha__lines {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: var(--textXs);
+}
+
+.unitSheet .ficha__name {
+  font-size: var(--textMd);
+  line-height: 1;
+}
+
+.ficha .quickStats {
+  font-weight: 700;
+}
+
+/* ---------- Edificio ---------- */
+.buildingSheet {
+  display: grid;
+  gap: 7px;
+}
+
+.buildingSheet__perks {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.buildingSheet__perk {
+  --iconPx: 1px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.buildingSheet__tip {
+  color: var(--paperDim);
+}
+
+.buildingSheet__actions {
+  display: flex;
+  gap: calc(var(--px) * 6);
+  padding: 4px var(--px) calc(var(--px) * 2);
+}
+
+.buildingSheet__action {
+  --iconPx: 2px;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: var(--textMd);
+}
+
+.buildingSheet__action--produce {
+  --plate: var(--faction);
+}
+
+.buildingSheet__action--shop {
+  --plate: #a5741a;
+}
+
+/* Con una orden armada o la bandeja abierta, el papel no estorba. */
+body[data-commanding='true'] .hud:has(.productionTray:not([hidden])) .unitPanel__ficha,
+.hud:has(.productionTray:not([hidden])) .unitPanel__ficha {
+  display: none;
+}
+
+/* ---------- PC ---------- */
+body[data-layout='desk'] .unitPanel__body {
+  min-height: 84px;
+}
+
+body[data-layout='desk'] .unitPanel__portrait {
+  min-width: 96px;
+}
+
+body[data-layout='desk'] .unitPanel__portrait--building {
+  --spritePx: 1px;
+}
+
+body[data-layout='desk'] .unitPanel[data-mode='faction'] .unitPanel__info {
+  padding: 10px 16px;
+}
+
+body[data-layout='desk'] .squad__tile {
+  max-width: 96px;
+}
+
+body[data-layout='desk'] .squad__sprite {
+  --spritePx: 2px;
+}
+
+body[data-layout='desk'] .unitPanel__ficha {
+  right: auto;
+  width: 460px;
+}
+
+body[data-layout='desk'] :is(.unitPanel__close, .unitPanel__more) {
+  width: 56px;
+}

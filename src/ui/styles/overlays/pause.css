@@ -1,0 +1,228 @@
+/* Pausa: una valla corta la calle y, colgado de la valla, el papel con las opciones. */
+.pauseMenu {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+}
+
+.pauseMenu[hidden] {
+  display: none;
+}
+
+.pauseMenu__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(16, 18, 34, 0.6);
+}
+
+.pauseMenu__card {
+  position: relative;
+  width: min(100%, 400px);
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.pauseMenu__card.is-entering {
+  animation: dropIn 240ms;
+}
+
+/* ---------- La valla ---------- */
+.pauseMenu__head {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  margin: 0 var(--px);
+  padding: calc(var(--px) * 13) 10px calc(var(--px) * 13);
+  text-align: center;
+  background:
+    var(--imgBarrier) 0 0 / calc(var(--px) * 16) calc(var(--px) * 10) repeat-x,
+    var(--imgBarrier) left bottom / calc(var(--px) * 16) calc(var(--px) * 10) repeat-x,
+    var(--ink);
+  box-shadow: calc(var(--px) * -1) 0 0 0 var(--ink), var(--px) 0 0 0 var(--ink);
+}
+
+.pauseMenu__title {
+  font-family: var(--fontBig);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.pauseMenu__sub {
+  color: var(--textDim);
+  font-size: var(--textXs);
+}
+
+.pauseMenu__body {
+  display: grid;
+  gap: 12px;
+  margin: calc(var(--px) * -3) 14px 0;
+  padding: 14px 4px 4px;
+}
+
+.pauseMenu__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+body:not([data-input='touch']) .pauseMenu__row--touch {
+  display: none;
+}
+
+.pauseOption {
+  --iconPx: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 6px;
+  font-size: var(--textXs);
+  line-height: 1.05;
+}
+
+.pauseOption--resume {
+  --plate: var(--faction);
+  min-height: 54px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* Prendido va en verde y apagado en gris: acá el amarillo confundiría con "elegido". */
+.pauseOption[aria-pressed='true'] {
+  --plate: #2f6b4f;
+  color: var(--text);
+}
+
+.pauseOption[aria-pressed='false'] {
+  --plate: #6b6779;
+}
+
+/* ---------- Volumen (también en Ajustes) ---------- */
+.pauseVolume {
+  display: grid;
+  gap: 2px;
+}
+
+.pauseVolume__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--textXs);
+}
+
+.pauseVolume__range {
+  --fill: 50%;
+  width: 100%;
+  height: 32px;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  touch-action: pan-y;
+}
+
+.pauseVolume__range::-webkit-slider-runnable-track {
+  height: 10px;
+  background: linear-gradient(90deg, var(--faction) var(--fill), #a79c86 0);
+  box-shadow: 0 0 0 2px var(--paperInk);
+}
+
+.pauseVolume__range::-moz-range-track {
+  height: 10px;
+  background: linear-gradient(90deg, var(--faction) var(--fill), #a79c86 0);
+  box-shadow: 0 0 0 2px var(--paperInk);
+}
+
+.pauseVolume__range::-webkit-slider-thumb {
+  width: 16px;
+  height: 24px;
+  margin-top: -7px;
+  border: 0;
+  border-radius: 0;
+  background: var(--text);
+  box-shadow: inset 0 0 0 2px var(--paperInk), inset 0 -6px 0 0 #b9c0d4;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.pauseVolume__range::-moz-range-thumb {
+  width: 16px;
+  height: 24px;
+  border: 0;
+  border-radius: 0;
+  background: var(--text);
+  box-shadow: inset 0 0 0 2px var(--paperInk), inset 0 -6px 0 0 #b9c0d4;
+}
+
+/* ---------- Repaso de controles ---------- */
+.pauseMenu__help summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  font-size: var(--textSm);
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.pauseMenu__help summary::-webkit-details-marker {
+  display: none;
+}
+
+.pauseMenu__help summary::before {
+  content: '+';
+  margin-right: 8px;
+}
+
+.pauseMenu__help[open] summary::before {
+  content: '-';
+}
+
+.pauseHelp {
+  display: grid;
+  gap: 2px;
+  font-size: var(--textXs);
+}
+
+.pauseHelp dt {
+  font-weight: 700;
+}
+
+.pauseHelp dd {
+  margin-bottom: 7px;
+  color: var(--paperDim);
+}
+
+body[data-input='touch'] .pauseHelp--pointer,
+body:not([data-input='touch']) .pauseHelp--touch {
+  display: none;
+}
+
+/* ---------- Acostado hay poco alto: la valla al costado del papel ---------- */
+@media (max-height: 520px) and (min-width: 600px) {
+  .pauseMenu__card {
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    align-items: start;
+    width: min(100%, 640px);
+  }
+
+  .pauseMenu__head {
+    align-content: center;
+    align-self: stretch;
+    min-height: 190px;
+  }
+
+  .pauseMenu__body {
+    gap: 9px;
+    margin: 0 0 0 calc(var(--px) * -2);
+    padding: 2px 6px;
+  }
+}

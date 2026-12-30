@@ -7,6 +7,7 @@ import type { EventBus, GameEvents } from '../core/events';
 import { commandable, inMatch, isPlaying, type GameState, type Team } from '../core/gameState';
 import { assignGroup, boxSelection, clickSelection, pruneGroups, type ControlGroups, type ScreenRect } from '../core/selection';
 import type { Store } from '../core/store';
+import type { WorldProbe } from '../core/worldProbe';
 import { getBuilding, getFaction, type FactionDef } from '../factions';
 import { hexToNumber } from '../factions/types';
 import { buildLayout, type Footprint, type MapLayout } from '../maps/layout';
@@ -21,6 +22,7 @@ import type { Director } from '../match/director';
 import { MatchDirector } from '../match/matchDirector';
 import { MissionDirector } from '../match/missionDirector';
 import { getChapter, isScripted } from '../story/chapters';
+import type { SpeakerIcon } from '../story/missionScript';
 import { buildMissionScript } from '../story/missionSetup';
 import { loadProgress, safeStorage } from '../core/preferences';
 import { footprintAt, placementProblem, problemText, validCells } from '../match/placement';
@@ -48,6 +50,7 @@ export interface BattleServices {
   store: Store<GameState>;
   actions: GameActions;
   events: EventBus<GameEvents>;
+  probe?: WorldProbe;
   /** Sin sonido (tests o navegador sin Web Audio) el mundo sigue igual. */
   sound?: Pick<SoundEngine, 'play'>;
   /** Ganchito para depurar y para el E2E (terminar la partida al instante). */
@@ -81,6 +84,12 @@ export interface BattleDebug {
 
 const syncEveryMs = 150;
 const doubleRecallMs = 400;
+/** Pantalla de celular (parada o apaisada): arranca un escalón más lejos, para ver más plaza. */
+const smallScreen = 600;
+/** Desde esta fuerza una explosión en pantalla se siente en la mano. */
+const rumblePower = 0.7;
+/** Paseo de la cámara detrás del menú: una vuelta lenta alrededor del objetivo del mapa. */
+const stroll = { cols: 6, periodMs: 90_000 };
 
 /** Color de cada orden en el mapa (marcadores y anillos). */
 const orderColors: Record<OrderKind, number> = {
@@ -222,7 +231,10 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       reducedMotion: this.reducedMotion,
       onBreak: (x, y, vehicle) => this.playCue(vehicle ? 'vehicleDeath' : 'structureHit', x, y),
     });
-    this.fx.onExplosion = (x, y, power) => this.life.blast(x, y, power);
+    this.fx.onExplosion = (x, y, power) => {
+      this.life.blast(x, y, power);
+      if (power >= rumblePower && this.onScreen(x, y)) this.services.actions.feel('boom');
+    };
     this.fx.onBoom = (x, y, power) => this.playSfx('explosion', x, y, Math.min(1, 0.5 + power * 0.7));
     const rules = {
       scene: this,
@@ -282,10 +294,17 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.selectionInput = new SelectionInput(this, this);
     this.cameraController = new CameraController(
       this,
-      { joystick: () => store.getState().joystick, isBoxing: () => this.selectionInput.isBoxing() },
-      this.scale.width < 768 ? 2 / 3 : 1,
+      {
+        joystick: () => store.getState().joystick,
+        isBoxing: () => this.selectionInput.isBoxing(),
+        twist: (direction) => this.services.actions.turnView(direction),
+        twoFingerTap: () => this.stepBack(),
+        zoomNotch: () => this.services.actions.feel('tick'),
+      },
+      Math.min(this.scale.width, this.scale.height) < smallScreen ? 2 / 3 : 1,
       { cols: map.cols, rows: map.rows },
     );
+    if (this.services.probe) this.services.probe.speakerAt = this.speakerAt;
     const start = this.mission?.startFocus;
     const home = start ? gridToWorld(start.col, start.row) : gridToWorld(this.layout.rally.player.col + 1, this.layout.rally.player.row - 1);
     this.cameras.main.centerOn(home.x, home.y);
@@ -327,6 +346,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.followCamera.update(inMatch(this.services.store.getState()) ? this.services.store.getState().follow : null, delta);
     // Con la partida cerrada el mundo queda congelado detrás de la pantalla final.
     const frozen = this.updateHitStop();
+    if (this.services.store.getState().match.phase === 'setup') this.strollBehindMenu();
     // El barrio sigue vivo detrás de los menús; solo se detiene en pausa o en un impacto.
     if (!frozen && !this.services.store.getState().paused) this.life.update(delta);
     if (!isPlaying(this.services.store.getState()) || frozen) return;
@@ -340,6 +360,28 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       this.pushIdle();
     }
   }
+
+  /** Detrás del menú la cámara pasea por la plaza, así la portada es el juego y no un fondo. */
+  private strollBehindMenu(): void {
+    if (this.reducedMotion()) return;
+    const angle = (this.time.now / stroll.periodMs) * Math.PI * 2;
+    const at = gridToWorld(this.map.cols / 2 + Math.cos(angle) * stroll.cols, this.map.rows / 2 + Math.sin(angle) * stroll.cols);
+    this.cameraController.followTo(at.x, at.y);
+  }
+
+  private onScreen(x: number, y: number): boolean {
+    return this.cameras.main.worldView.contains(x, y);
+  }
+
+  /** Quien habla: el protagonista en el mapa o, si es un líder, su Centro de Mando. */
+  private speakerAt = (icon: SpeakerIcon): { x: number; y: number } | null => {
+    const [kind, id] = icon.split(':');
+    const own = id === this.services.store.getState().factionId;
+    const who = kind === 'hero' ? this.army.hero(id) : this.army.get(this.director.baseIdOf(own ? 'player' : 'enemy'));
+    if (!who?.active || !this.onScreen(who.x, who.headY)) return null;
+    const { worldView, zoom } = this.cameras.main;
+    return { x: (who.x - worldView.x) * zoom, y: (who.headY - worldView.y) * zoom };
+  };
 
   // ── Sonido del mundo y pausa de impacto ─────────────────────────────
 
@@ -375,8 +417,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   private onHurt(team: Team, x: number, y: number, structure: boolean): void {
     if (team !== 'player') return;
     const grid = worldToGrid(x, y);
-    const onScreen = this.cameras.main.worldView.contains(x, y);
-    const { alert } = this.attackWatch.report(grid.col / this.map.cols, grid.row / this.map.rows, this.time.now, onScreen);
+    const { alert } = this.attackWatch.report(grid.col / this.map.cols, grid.row / this.map.rows, this.time.now, this.onScreen(x, y));
     // El Centro de Mando y los edificios ya tienen su aviso; acá solo las tropas.
     if (alert && !structure) this.services.actions.alert('¡Atacan a tus tropas! Mirá el minimapa', 'bad');
   }
@@ -450,9 +491,34 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     this.services.actions.cancelOrder();
   }
 
-  longPressFeedback(): void {
-    this.services.actions.tapFeedback();
+  charge(worldX: number, worldY: number): void {
+    this.issueAt('attack', worldX, worldY, undefined);
   }
+
+  /** Toque con dos dedos: el "clic derecho en la nada" del celular, deshace de a un paso. */
+  private stepBack(): void {
+    const { store, actions } = this.services;
+    const { placing, pendingOrder } = store.getState();
+    if (placing) actions.cancelPlacement();
+    else if (pendingOrder) actions.cancelOrder();
+    else if (this.selected.length) {
+      actions.feel('tick');
+      this.clearSelection();
+      actions.deselect();
+    }
+  }
+
+  longPressFeedback(): void {
+    this.services.actions.feel('select');
+  }
+
+  countInBox = (rect: ScreenRect): number => this.army.inScreenRect(rect, this.cameras.main, 'player').length;
+
+  boxTick(): void {
+    this.services.actions.feel('tick');
+  }
+
+  isMenuOpen = (): boolean => this.services.store.getState().trayOpen;
 
   isAreaArmed = (): boolean => this.services.store.getState().areaSelect;
 
@@ -590,6 +656,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       return;
     }
     if (team === 'player' && !temporary) this.services.store.setState((state) => ({ population: Math.max(0, state.population - 1) }));
+    if (team === 'player' && death.killerTeam && this.onScreen(death.at.x, death.at.y)) this.services.actions.feel('fallen');
     this.groups = pruneGroups(this.groups, [id]);
     if (this.selected.includes(id)) {
       this.selected = this.selected.filter((other) => other !== id);
@@ -674,10 +741,11 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
         this.viewTurn?.turn(direction);
       }),
       // El minimapa se dibuja girado igual que el mundo: sus coordenadas vienen en la vista.
-      events.on('cameraJump', ({ u, v }) => {
+      events.on('cameraJump', ({ u, v, glide }) => {
         const cell = fromView(u * this.map.cols, v * this.map.rows);
         const target = gridToWorld(cell.col, cell.row);
-        this.cameraController.panTo(target.x, target.y, 380);
+        if (glide) this.cameraController.panTo(target.x, target.y, 380);
+        else this.cameraController.followTo(target.x, target.y);
       }),
     );
   }

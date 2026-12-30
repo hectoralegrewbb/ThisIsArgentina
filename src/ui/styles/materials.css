@@ -1,0 +1,119 @@
+/* Piezas que se repiten en toda la interfaz: dibujos a escala entera, la chapa de los botones y los papeles. */
+
+/* ---------- Dibujos ---------- */
+/* Íconos de 9×9: cada uno se ve a `--iconPx` por punto. */
+.pixelSvg {
+  display: block;
+  flex: none;
+  width: calc(9 * var(--iconPx, var(--px)));
+  height: calc(9 * var(--iconPx, var(--px)));
+}
+
+/* Tropas y edificios tal cual están en la plaza (src/ui/sprites.ts). */
+.sprite {
+  display: block;
+  flex: none;
+  width: calc(var(--w) * var(--spritePx, 2px));
+  height: calc(var(--h) * var(--spritePx, 2px));
+}
+
+/* Bustos de quien habla: 18×18 los personajes, 26×26 los líderes. */
+.speakerPortrait {
+  display: block;
+  flex: none;
+  width: calc(18 * var(--speakerPx, 2px));
+  height: calc(18 * var(--speakerPx, 2px));
+}
+
+.speakerPortrait--leader {
+  width: calc(26 * var(--speakerPx, 2px));
+  height: calc(26 * var(--speakerPx, 2px));
+}
+
+/* ---------- Chapa: el botón del juego ---------- */
+/*
+ * Chapa enlozada, como las de la numeración de las casas: contorno de tinta, luz arriba y un
+ * labio abajo que desaparece al apretar, así se ve y se siente que baja.
+ */
+.plate {
+  --plate: var(--enamel);
+  --plateLight: color-mix(in srgb, var(--plate), white 30%);
+  --plateDark: color-mix(in srgb, var(--plate), black 38%);
+  position: relative;
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text);
+  background: var(--plate);
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--plateLight), inset 0 calc(var(--px) * -2) 0 0 var(--plateDark);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.plate:active,
+.plate.is-keyPressed {
+  box-shadow: var(--pixelFrame), inset 0 var(--px) 0 0 var(--plateDark);
+}
+
+.plate:active > :not(.ripple),
+.plate.is-keyPressed > :not(.ripple) {
+  translate: 0 var(--px);
+}
+
+.plate:disabled {
+  --plate: #4a4f66;
+  color: var(--textDim);
+  cursor: default;
+}
+
+/* Con el mouse encima se aclara la chapa que sea (la azul, la del bando, la dorada). */
+body[data-input='pointer'] .plate:hover:not(:disabled) {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.13) 0 0);
+}
+
+/*
+ * Las chapas del color del bando llevan la letra con contorno: hay bandos claros y oscuros, y se
+ * tiene que leer en todos.
+ */
+:is(.picker__next, .picker__play, .picker__start, .about__guide, .endScreen__rematch, .pauseOption--resume, .buildingSheet__action--produce, .action--primary) {
+  text-shadow: var(--textInk);
+}
+
+/* Prendida: la chapa se vuelve amarilla y la letra, tinta. */
+.plate[aria-pressed='true'] {
+  --plate: var(--gold);
+  color: var(--ink);
+}
+
+/* ---------- Papel ---------- */
+.ficha,
+.pauseMenu__body,
+.tooltip {
+  color: var(--paperInk);
+  border: calc(var(--px) * 6) solid transparent;
+  border-image: var(--imgPaper) 6 fill / calc(var(--px) * 6) repeat;
+}
+
+/* ---------- Toque: un cuadradito que se abre donde cayó el dedo ---------- */
+.ripple {
+  position: absolute;
+  width: calc(var(--px) * 4);
+  height: calc(var(--px) * 4);
+  margin: calc(var(--px) * -2) 0 0 calc(var(--px) * -2);
+  outline: var(--px) solid rgba(255, 255, 255, 0.7);
+  pointer-events: none;
+  animation: ripple 260ms forwards;
+}
+
+@keyframes ripple {
+  0% { animation-timing-function: steps(4, end); }
+  to { outline-offset: calc(var(--px) * 6); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ripple {
+    display: none;
+  }
+}

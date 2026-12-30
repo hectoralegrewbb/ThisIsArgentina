@@ -1,0 +1,406 @@
+/* La consigna: una pancarta de tela entre dos palos. Doblada muestra qué hacer; abierta, cómo. */
+.goal {
+  --progress: 0;
+  position: relative;
+  align-self: start;
+  justify-self: start;
+  max-width: 100%;
+  padding: 0 calc(var(--px) * 4);
+}
+
+/* Los dos palos: pisan la tela y sobresalen arriba y abajo. */
+.goal::before,
+.goal::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--px) * -2);
+  bottom: calc(var(--px) * -4);
+  z-index: 1;
+  width: calc(var(--px) * 4);
+  background: var(--imgPole) 0 0 / calc(var(--px) * 4) calc(var(--px) * 8);
+  box-shadow: 0 calc(var(--px) * -1) 0 0 var(--ink), 0 var(--px) 0 0 var(--ink);
+}
+
+.goal::before { left: calc(var(--px) * 1); }
+.goal::after { right: calc(var(--px) * 1); }
+
+.goal__cloth {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 7px;
+  row-gap: 5px;
+  padding: 7px 9px calc(var(--px) * 4 + 4px);
+  color: var(--paperInk);
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0 0 / 100% var(--px) no-repeat,
+    var(--imgClothHem) left bottom / calc(var(--px) * 8) calc(var(--px) * 4) repeat-x,
+    linear-gradient(var(--cloth), var(--cloth)) 0 0 / 100% calc(100% - var(--px) * 4) no-repeat;
+}
+
+.goal__badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  color: var(--text);
+  font-size: var(--textXs);
+  font-weight: 700;
+  line-height: 1;
+  background: var(--faction);
+}
+
+.goal__check {
+  position: absolute;
+  --iconPx: 2px;
+  visibility: hidden;
+}
+
+.goal__text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.goal__title {
+  align-self: center;
+  font-size: var(--textSm);
+  font-weight: 700;
+  line-height: 16px;
+}
+
+.goal__hint {
+  font-size: var(--textXs);
+  line-height: 1.25;
+}
+
+/* Lo que falta, pintado sobre el dobladillo. */
+.goal__bar {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--px) * 4);
+  left: 0;
+  height: var(--px);
+}
+
+.goal__bar::after {
+  content: '';
+  display: block;
+  width: calc(var(--progress) * 100%);
+  height: 100%;
+  background: var(--faction);
+  transition: width 300ms steps(4, end);
+}
+
+/* Se toca en cualquier parte de la tela. */
+.goal__toggle {
+  position: absolute;
+  inset: -6px 0;
+  z-index: 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.goal[data-open='title'] .goal__hint,
+.goal:not([data-open='all']) .goal__changas {
+  display: none;
+}
+
+.goal:not([data-open='title']) .goal__cloth {
+  animation: unroll 210ms;
+}
+
+.goal.is-done {
+  animation: hop 300ms 2;
+}
+
+.goal.is-done .goal__step {
+  animation: blink 300ms 2;
+}
+
+.goal.is-done .goal__check {
+  animation: showCheck 1200ms;
+}
+
+@keyframes unroll {
+  from { clip-path: inset(0 0 60% 0); animation-timing-function: steps(3, end); }
+}
+
+@keyframes showCheck {
+  0%, 99% { visibility: visible; }
+}
+
+/* ---------- Tableros en vivo de algunas misiones: van cosidos a la tela ---------- */
+.goal__cloth > :is(.price, .alarm, .cuts, .changas) {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.price,
+.alarm,
+.cuts {
+  display: grid;
+  gap: 4px;
+  padding: 5px 6px;
+  color: var(--text);
+  font-size: var(--textXs);
+  background: var(--ink);
+}
+
+:is(.price, .alarm, .cuts)[hidden] {
+  display: none;
+}
+
+.price__row,
+.alarm__row,
+.cuts__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.price__item,
+.alarm__label,
+.cuts__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--textDim);
+}
+
+.price__value {
+  margin-left: auto;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.price__status,
+.alarm__status,
+.cuts__status {
+  margin-left: auto;
+  color: var(--celesteSoft);
+  font-weight: 700;
+}
+
+.price__status {
+  margin-left: 0;
+}
+
+.price__status:empty {
+  display: none;
+}
+
+.price__meter,
+.alarm__meter {
+  position: relative;
+  display: block;
+  height: calc(var(--px) * 3);
+  background: #3a3f5c;
+}
+
+.price__fill,
+.alarm__fill {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 50%;
+  transition: transform 300ms steps(4, end);
+}
+
+.price__fill {
+  background: var(--gold);
+  transform: scaleX(var(--ratio, 0));
+}
+
+.alarm__fill {
+  background: #ff8a3d;
+  transform: scaleX(var(--level, 0));
+}
+
+/* La mecha hasta la próxima remarcada y la raya del límite. */
+.price__fuse {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--px);
+  background: var(--danger);
+  transform: scaleX(var(--next, 0));
+  transform-origin: 0 50%;
+}
+
+.price__meter::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--px) * -1);
+  right: 0;
+  bottom: calc(var(--px) * -1);
+  width: var(--px);
+  background: var(--danger);
+}
+
+.price[data-state='frozen'] {
+  background: #274a75;
+}
+
+.price.is-up,
+.alarm.is-tripped {
+  animation: shake 300ms;
+}
+
+.price.is-up .price__value {
+  animation: blinkRed 600ms;
+}
+
+.alarm[data-state='seen'] .alarm__status {
+  color: var(--danger);
+  animation: blink 600ms infinite;
+}
+
+.alarm[data-state='calm'] {
+  background: #7a2630;
+}
+
+.alarm[data-state='disguised'] {
+  background: #6b5316;
+}
+
+.cuts__status {
+  margin-left: 0;
+}
+
+.cuts__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.cuts__chip {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 3px 5px;
+  white-space: nowrap;
+  background: var(--enamel);
+}
+
+.cuts__chip.is-cut {
+  background: #4a2430;
+}
+
+.cuts__chip.is-cut::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - var(--px) / 2);
+  right: 2px;
+  left: 2px;
+  height: var(--px);
+  background: var(--danger);
+}
+
+.cuts__chip.is-slashed {
+  animation: shake 300ms;
+}
+
+.cuts__chip.is-back {
+  animation: hop 300ms;
+}
+
+:is(.alarm__label, .cuts__label, .cuts__icon) .storyIcon {
+  --iconPx: 1px;
+  display: block;
+  width: calc(9 * 1px);
+  height: calc(9 * 1px);
+}
+
+/* ---------- Changas: la lista escrita en la tela, con su casilla ---------- */
+.changas {
+  display: grid;
+  gap: 4px;
+}
+
+.changas[hidden] {
+  display: none;
+}
+
+.changas__row {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  column-gap: 7px;
+  align-items: start;
+  font-size: var(--textXs);
+}
+
+.changas__box {
+  width: 12px;
+  height: 12px;
+  background: var(--cloth);
+  box-shadow: inset 0 0 0 2px var(--paperInk);
+}
+
+.changas__title {
+  font-weight: 700;
+}
+
+.changas__hint {
+  grid-column: 2;
+  color: var(--paperDim);
+}
+
+.changas__row[data-status='done'] .changas__box {
+  background: var(--good);
+}
+
+.changas__row:is([data-status='done'], [data-status='failed']) .changas__title {
+  color: var(--paperDim);
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.changas__row:is([data-status='done'], [data-status='failed']) .changas__hint {
+  display: none;
+}
+
+.changas__row.is-paid {
+  animation: hop 300ms 2;
+}
+
+/* ---------- PC: siempre abierta, sobra lugar ---------- */
+body[data-layout='desk'] .goal {
+  width: 330px;
+}
+
+body[data-layout='desk'] .goal .goal__hint {
+  display: block;
+}
+
+body[data-layout='desk'] .goal .goal__changas:not([hidden]) {
+  display: grid;
+}
+
+body[data-layout='desk'] .goal__toggle {
+  display: none;
+}
+
+/* Parado es angosta: las fichas de los recortes van sin dibujo y la cuenta, en letra finita. */
+body[data-layout='tall'] .cuts__icon {
+  display: none;
+}
+
+body[data-layout='tall'] .cuts__status {
+  font-weight: 400;
+}
+
+/* Acostado hay poco alto: a lo sumo un tercio del ancho. */
+body[data-layout='wide'] .goal {
+  max-width: min(100%, 330px);
+}

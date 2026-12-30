@@ -60,6 +60,7 @@ const grids = {
   chartUp: ['......ooo', '.......go', 'o.....ogo', 'o....ogo.', 'o.o.ogo..', 'o.ogog...', 'o..go....', 'o........', 'ooooooooo'],
   eye: ['.........', '..ooooo..', '.o#####o.', 'o##ooo##o', 'o#oc+o##o', 'o##ooo##o', '.o#####o.', '..ooooo..', '.........'],
   arrowUp: ['....o....', '...ogo...', '..ogggo..', '.ogggggo.', 'ooogggooo', '..ogggo..', '..ogggo..', '..ogggo..', '..ooooo..'],
+  next: ['.........', '.........', '.ooooooo.', '..ooooo..', '...ooo...', '....o....', '.........', '.........', '.........'],
   arrowDown: ['..ooooo..', '..orrro..', '..orrro..', '..orrro..', 'ooorrrooo', '.orrrrro.', '..orrro..', '...oro...', '....o....'],
 } as const;
 

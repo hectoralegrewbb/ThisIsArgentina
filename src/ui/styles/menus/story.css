@@ -1,0 +1,454 @@
+/* Modo historia: capítulos como afiches con el año, y la charla previa en globos. */
+.story {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  display: flex;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  background:
+    linear-gradient(rgba(185, 121, 26, 0.34), rgba(185, 121, 26, 0.34)),
+    var(--imgWall) 0 0 / calc(var(--px) * 32) calc(var(--px) * 24);
+}
+
+.story[hidden],
+.story [hidden] {
+  display: none !important;
+}
+
+.story__card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(100%, 780px);
+  min-height: 100%;
+  margin: 0 auto;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left));
+}
+
+.story__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+
+.story__header > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.story__back {
+  flex: none;
+}
+
+.story__back > span:last-child {
+  display: none;
+}
+
+.story__eyebrow {
+  font-size: var(--textXs);
+  line-height: 1.1;
+  text-shadow: var(--textInk);
+}
+
+.story__title {
+  font-family: var(--fontBig);
+  font-size: var(--textLg);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: var(--textInk);
+}
+
+/* ---------- Los afiches ---------- */
+.story__chapters {
+  --chapterColor: var(--celeste);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 18px 14px;
+  margin: 0;
+  padding: 0 0 28px;
+  list-style: none;
+}
+
+.story__chapters > li {
+  display: grid;
+}
+
+.story__chapters.is-swapped,
+.story__briefing.is-swapped {
+  animation: riseIn 180ms;
+}
+
+.story__section {
+  grid-column: 1 / -1;
+  margin-top: 4px;
+  font-weight: 700;
+  text-shadow: var(--textInk);
+}
+
+.story__chapter {
+  position: relative;
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 5px 12px;
+  align-content: center;
+  min-height: 112px;
+  padding: 12px 10px;
+  border: 0;
+  color: var(--paperInk);
+  font-size: var(--textXs);
+  line-height: 1.15;
+  text-align: left;
+  background: var(--paper);
+  box-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 0 rgba(10, 12, 26, 0.42);
+  cursor: pointer;
+}
+
+.story__chapter::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--px) * -2);
+  left: calc(50% - var(--px) * 6);
+  width: calc(var(--px) * 12);
+  height: calc(var(--px) * 5);
+  background: var(--imgTape) 0 0 / 100% 100%;
+}
+
+.story__chapter:active {
+  translate: var(--px) var(--px);
+}
+
+.story__chapter > * {
+  grid-column: 2;
+}
+
+.story__chapterArt {
+  display: grid;
+  grid-row: 1 / span 9;
+  grid-column: 1;
+  align-self: stretch;
+  place-items: center;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--chapterColor), black 22%);
+}
+
+.story__chapterArt svg {
+  width: 100%;
+  height: auto;
+}
+
+.story__year {
+  color: #ffffff;
+  font-family: var(--fontBig);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 var(--px) 0 var(--ink);
+}
+
+.story__year--icon .storyIcon {
+  width: 72px;
+  height: 72px;
+}
+
+.story__chapterNumber,
+.story__chapterMeta,
+.story__chapterTeaser {
+  color: var(--paperDim);
+}
+
+.story__chapterTitle {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.story__progress {
+  display: block;
+  height: 8px;
+  background: #cdbf9f;
+  box-shadow: inset 0 0 0 2px var(--paperInk);
+}
+
+.story__progressFill {
+  display: block;
+  width: calc(var(--progress, 0) * 100%);
+  height: 100%;
+  background: color-mix(in srgb, var(--chapterColor), black 10%);
+  box-shadow: inset 0 0 0 2px var(--paperInk);
+}
+
+.story__badge {
+  --iconPx: 1px;
+  display: inline-flex;
+  align-items: center;
+  align-self: end;
+  justify-self: start;
+  gap: 5px;
+  padding: 3px 6px;
+  color: var(--text);
+  font-weight: 700;
+  line-height: 1;
+  background: var(--enamel);
+}
+
+.story__chapter[data-status='cleared'] .story__badge {
+  background: #2f6b4f;
+}
+
+.story__chapter:is([data-status='locked'], [data-status='soon']) {
+  background: #b9b2a2;
+}
+
+.story__chapter:is([data-status='locked'], [data-status='soon']) .story__chapterArt {
+  filter: grayscale(1) brightness(0.6);
+}
+
+.story__chapter:is([data-status='locked'], [data-status='soon']) .story__badge {
+  background: #6b6779;
+}
+
+.story__chapter.is-denied {
+  animation: shake 300ms;
+}
+
+.story__stars {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.story__star {
+  width: 11px;
+  height: 11px;
+  background: var(--imgStarOff) 0 0 / 100% 100%;
+}
+
+.story__star.is-earned {
+  background-image: var(--imgStar);
+}
+
+.story__medal {
+  --iconPx: 1px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ---------- La charla previa ---------- */
+.story__briefing {
+  --chapterColor: var(--celeste);
+  display: grid;
+  gap: 14px;
+  padding-bottom: 18px;
+}
+
+.story__dialogue {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada uno habla con su globo; el que contesta va del otro lado, como en una charla. */
+.story__line {
+  display: flex;
+  align-items: flex-end;
+  gap: calc(var(--px) * 6);
+  opacity: 0;
+  animation: lineIn 210ms forwards;
+  animation-delay: calc(var(--i, 0) * 260ms + 90ms);
+}
+
+.story__line[data-side='right'] {
+  flex-direction: row-reverse;
+}
+
+.story__lineIcon {
+  --speakerPx: 3px;
+  flex: none;
+}
+
+.story__lineIcon .speakerPortrait--leader {
+  --speakerPx: 2px;
+}
+
+.story__line[data-side='right'] .story__lineIcon {
+  transform: scaleX(-1);
+}
+
+.story__lineBody {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  max-width: 460px;
+  color: var(--paperInk);
+  font-size: var(--textSm);
+  line-height: 1.2;
+  border: calc(var(--px) * 4) solid transparent;
+  border-image: var(--imgBalloon) 4 fill / calc(var(--px) * 4) stretch;
+  padding: 1px 4px 2px;
+}
+
+.story__lineBody::after {
+  content: '';
+  position: absolute;
+  bottom: calc(var(--px) * 1);
+  left: calc(var(--px) * -10);
+  width: calc(var(--px) * 7);
+  height: calc(var(--px) * 9);
+  background: var(--imgBalloonTailSide) 0 0 / 100% 100%;
+}
+
+.story__line[data-side='right'] .story__lineBody::after {
+  right: calc(var(--px) * -10);
+  left: auto;
+  transform: scaleX(-1);
+}
+
+.story__speaker {
+  justify-self: start;
+  margin-top: calc(var(--px) * -6);
+  padding: 2px 5px;
+  color: #ffffff;
+  font-size: var(--textXs);
+  line-height: 1;
+  background: color-mix(in srgb, var(--speaker, var(--chapterColor)), black 18%);
+  box-shadow: var(--pixelFrame);
+}
+
+@keyframes lineIn {
+  0% { opacity: 1; translate: 0 calc(var(--px) * 5); animation-timing-function: steps(3, end); }
+  100% { opacity: 1; translate: 0 0; }
+}
+
+/* El objetivo, en la misma pancarta que después cuelga en la partida. */
+.story__goal {
+  position: relative;
+  display: grid;
+  gap: 5px;
+  margin: 6px 0 4px;
+  padding: 9px calc(var(--px) * 9) calc(var(--px) * 4 + 7px);
+  color: var(--paperInk);
+  background:
+    linear-gradient(var(--ink), var(--ink)) 0 0 / 100% var(--px) no-repeat,
+    var(--imgClothHem) left bottom / calc(var(--px) * 8) calc(var(--px) * 4) repeat-x,
+    linear-gradient(var(--cloth), var(--cloth)) 0 0 / 100% calc(100% - var(--px) * 4) no-repeat;
+}
+
+.story__goal::before,
+.story__goal::after {
+  content: '';
+  position: absolute;
+  top: calc(var(--px) * -3);
+  bottom: calc(var(--px) * -5);
+  width: calc(var(--px) * 4);
+  background: var(--imgPole) 0 0 / calc(var(--px) * 4) calc(var(--px) * 8);
+  box-shadow: 0 calc(var(--px) * -1) 0 0 var(--ink), 0 var(--px) 0 0 var(--ink);
+}
+
+.story__goal::before { left: 0; }
+.story__goal::after { right: 0; }
+
+.story__setup {
+  font-size: var(--textXs);
+  text-shadow: var(--textInk);
+}
+
+.story__play {
+  --plate: #b9791a;
+  width: min(100%, 420px);
+  min-height: 54px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.story__foot:has(.story__play[hidden]) {
+  display: none;
+}
+
+/* ---------- Antes de una misión: dificultad, entrada, favores y changas ---------- */
+.missionOptions {
+  display: grid;
+  gap: 10px;
+  padding: 13px 12px;
+  color: var(--paperInk);
+  background: var(--paper);
+  box-shadow: calc(var(--px) * 2) calc(var(--px) * 2) 0 0 rgba(10, 12, 26, 0.42);
+}
+
+.missionOptions__heading:not(:first-child) {
+  margin-top: 6px;
+}
+
+.missionOptions__note {
+  color: var(--paperDim);
+  font-size: var(--textXs);
+}
+
+.missionLevels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 11px;
+  padding: 0 var(--px);
+}
+
+.missionLevelsOption {
+  font-size: var(--textSm);
+}
+
+.missionRoutes {
+  display: grid;
+  gap: 11px;
+  padding: 0 var(--px);
+}
+
+.missionRoutesOption {
+  display: grid;
+  gap: 4px;
+  padding: 8px 10px 10px;
+  font-size: var(--textXs);
+  text-align: left;
+}
+
+:is(.missionLevelsOption, .missionRoutesOption)[aria-checked='true'] {
+  --plate: var(--gold);
+  color: var(--ink);
+}
+
+.missionOptions__list {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--textXs);
+}
+
+.missionOptions__list li {
+  position: relative;
+  display: grid;
+  gap: 2px;
+  padding-left: 20px;
+}
+
+.missionOptions__list li::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 12px;
+  box-shadow: inset 0 0 0 2px var(--paperInk);
+}
+
+.missionOptions__list li[data-done='true']::before,
+.missionOptions__list--favors li::before {
+  background: var(--good);
+}
+
+.missionOptions__list li span {
+  color: var(--paperDim);
+}

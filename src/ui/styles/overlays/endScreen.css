@@ -1,0 +1,293 @@
+/* El final: la tapa del diario de mañana. El título grande, los números y qué hacer ahora. */
+.endScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  overflow-y: auto;
+  background: rgba(16, 18, 34, 0.62);
+  opacity: 0;
+  transition: opacity 240ms steps(3, end);
+}
+
+.endScreen[hidden] {
+  display: none;
+}
+
+.endScreen.is-open {
+  opacity: 1;
+}
+
+.endScreen__card {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  width: min(100%, 420px);
+  margin: auto;
+  color: var(--paperInk);
+  text-align: center;
+  border: calc(var(--px) * 6) solid transparent;
+  border-image: var(--imgPaper) 6 fill / calc(var(--px) * 6) repeat;
+  padding: 2px 6px 6px;
+  translate: 0 24px;
+  transition: translate 240ms steps(4, end) 120ms;
+}
+
+.endScreen.is-open .endScreen__card {
+  translate: 0 0;
+}
+
+/* ---------- La cabeza del diario ---------- */
+.endScreen__masthead {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--paperInk);
+}
+
+.endScreen__paper {
+  font-family: var(--fontBig);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.endScreen__eyebrow {
+  padding: 3px 0;
+  font-size: var(--textXs);
+  line-height: 1.1;
+  border-top: 2px solid var(--paperInk);
+}
+
+.endScreen__title {
+  font-family: var(--fontBig);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+@media (min-width: 400px) {
+  .endScreen__title {
+    font-size: 40px;
+  }
+}
+
+.endScreen[data-phase='won'] .endScreen__title {
+  color: #a8322a;
+}
+
+.endScreen__subtitle {
+  font-size: var(--textSm);
+}
+
+/* ---------- Estrellas ---------- */
+.endScreen__stars {
+  display: flex;
+  gap: 12px;
+}
+
+.endScreen__stars[hidden] {
+  display: none;
+}
+
+.endScreen__star {
+  width: 33px;
+  height: 33px;
+  background: var(--imgStarOff) 0 0 / 100% 100%;
+}
+
+.endScreen__star.is-earned {
+  background-image: var(--imgStar);
+}
+
+.endScreen__star.is-pop {
+  animation: hop 300ms, flash 300ms;
+}
+
+/* ---------- Los números, como la tabla de posiciones ---------- */
+.endScreen__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+  width: 100%;
+  font-size: var(--textXs);
+}
+
+.endScreen__stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 2px dotted #b9ab8c;
+}
+
+.endScreen__stat dt {
+  color: var(--paperDim);
+  text-align: left;
+}
+
+.endScreen__stat dd {
+  font-size: var(--textSm);
+  font-weight: 700;
+}
+
+.endScreen__stat.is-pending {
+  visibility: hidden;
+}
+
+.endScreen__stat.is-big {
+  grid-column: 1 / -1;
+  align-items: center;
+  border-bottom: 0;
+}
+
+.endScreen__stat.is-big dt {
+  font-size: var(--textMd);
+  color: var(--paperInk);
+}
+
+.endScreen__stat.is-big dd {
+  font-family: var(--fontBig);
+  font-size: 32px;
+}
+
+.endScreen__tip {
+  color: var(--paperDim);
+  font-size: var(--textXs);
+}
+
+.endScreen__tip.is-daily {
+  color: var(--paperInk);
+  font-weight: 700;
+}
+
+.endScreen__tip.is-met {
+  animation: hop 300ms 3;
+}
+
+/* ---------- Lo que dijeron ---------- */
+.endScreen__story {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+
+.endScreen__story[hidden],
+.endScreen__difficulty[hidden] {
+  display: none;
+}
+
+.endScreen__line {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 8px;
+  align-items: start;
+  font-size: var(--textXs);
+}
+
+.endScreen__lineIcon {
+  --speakerPx: 2px;
+}
+
+.endScreen__lineIcon .speakerPortrait--leader {
+  --speakerPx: 1.5px;
+}
+
+.endScreen__favor {
+  padding: 6px 8px;
+  font-size: var(--textXs);
+  font-weight: 700;
+  background: #f1cf6a;
+}
+
+/* ---------- Qué hacer ahora ---------- */
+.endScreen__difficulty {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  padding: 0 var(--px);
+}
+
+.endScreen__chip {
+  font-size: var(--textXs);
+}
+
+.endScreen__chip[aria-checked='true'] {
+  --plate: var(--gold);
+  color: var(--ink);
+}
+
+.endScreen__rematch {
+  --plate: var(--faction);
+  width: calc(100% - var(--px) * 2);
+  min-height: 54px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.endScreen__change {
+  width: calc(100% - var(--px) * 2);
+  font-size: var(--textSm);
+}
+
+/* Mientras cuenta, los botones esperan (ocupan su lugar para que nada salte). */
+.endScreen__card.is-revealing {
+  cursor: pointer;
+}
+
+.endScreen__card.is-revealing :is(.endScreen__rematch, .endScreen__change) {
+  visibility: hidden;
+}
+
+/* ---------- Acostado: el diario abierto en dos páginas ---------- */
+@media (max-height: 520px) and (min-width: 600px) {
+  .endScreen__card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 20px;
+    align-items: start;
+    width: min(100%, 700px);
+  }
+
+  .endScreen__masthead {
+    grid-column: 1 / -1;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+
+  .endScreen__eyebrow {
+    border-top: 0;
+    text-align: right;
+  }
+
+  /* A la izquierda lo que pasó, a la derecha los números; abajo, los dos botones en un renglón. */
+  .endScreen__title { grid-area: 2 / 1; }
+  .endScreen__subtitle { grid-area: 3 / 1; }
+  .endScreen__stars { grid-area: 4 / 1; }
+  .endScreen__tip { grid-area: 5 / 1; }
+  .endScreen__stats { grid-area: 2 / 2 / span 3 / 2; }
+
+  /* Las dos frases del cierre, una al lado de la otra. */
+  .endScreen__story {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-area: 6 / 1 / 7 / -1;
+    gap: 8px 20px;
+  }
+
+  .endScreen__favor { grid-column: 1 / -1; }
+
+  .endScreen__difficulty { grid-area: 5 / 2; }
+
+  .endScreen__change { grid-area: 8 / 1; }
+  .endScreen__rematch { grid-area: 8 / 2; }
+
+  .endScreen__change,
+  .endScreen__rematch {
+    min-height: 48px;
+  }
+}

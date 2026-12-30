@@ -1,0 +1,331 @@
+/*
+ * Lo que se toca: la botonera del pulgar (habilidades y acciones en una sola grilla de 4 × 2) y el
+ * joystick. En PC, las habilidades grandes y las acciones con su tecla.
+ */
+.hud__pad {
+  /* La columna de Producir es un poco más ancha: es lo que más se toca. */
+  --btnMain: calc(var(--btn) + var(--px) * 4);
+  display: grid;
+  grid-template-columns: repeat(3, var(--btn)) var(--btnMain);
+  grid-auto-rows: var(--btn);
+  grid-template-areas:
+    'center h1 h2 h3'
+    'area all shop produce';
+  gap: calc(var(--px) * 3);
+  align-self: end;
+  justify-self: end;
+  padding: var(--px);
+}
+
+body[data-hand='left'] .hud__pad {
+  grid-template-columns: var(--btnMain) repeat(3, var(--btn));
+  grid-template-areas:
+    'h1 h2 h3 center'
+    'produce shop all area';
+  justify-self: start;
+}
+
+.hud__abilities,
+.abilityBar__track,
+.hud__actions {
+  display: contents;
+}
+
+.action--center { grid-area: center; }
+.areaToggle { grid-area: area; }
+.action--all { grid-area: all; }
+.action--shop { grid-area: shop; }
+.action--primary { grid-area: produce; }
+.ability:nth-child(1) { grid-area: h1; }
+.ability:nth-child(2) { grid-area: h2; }
+.ability:nth-child(3) { grid-area: h3; }
+
+/* En las misiones no hay producción ni mejoras: quedan tres columnas. */
+.hud[data-mode='mission'] .hud__pad {
+  grid-template-columns: repeat(3, var(--btn));
+  grid-template-areas:
+    'h1 h2 h3'
+    'center area all';
+}
+
+body[data-hand='left'] .hud[data-mode='mission'] .hud__pad {
+  grid-template-areas:
+    'h1 h2 h3'
+    'all area center';
+}
+
+.hud[data-mode='mission'] :is(.action--primary, .action--shop, .productionTray) {
+  display: none !important;
+}
+
+/* ---------- Acciones ---------- */
+.action {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding-bottom: var(--px);
+}
+
+.action__icon {
+  --iconPx: 3px;
+}
+
+.action__label {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--textXs);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.action__key,
+.ability__key {
+  display: none;
+}
+
+.action--primary {
+  --plate: var(--faction);
+}
+
+.action--shop {
+  --plate: #a5741a;
+}
+
+.action--primary[aria-expanded='true'] {
+  --plate: color-mix(in srgb, var(--faction), black 25%);
+}
+
+/* Lo que se está por hacer: cuántos en la fila, cuántas mejoras podés pagar. */
+.action__badge {
+  position: absolute;
+  top: calc(var(--px) * -2);
+  right: calc(var(--px) * -2);
+  z-index: 1;
+  min-width: 18px;
+  padding: 2px 4px;
+  color: var(--ink);
+  font-size: var(--textXs);
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  text-shadow: none;
+  background: var(--gold);
+  box-shadow: var(--pixelFrame);
+}
+
+.action__badge.is-bumped {
+  animation: hop 260ms;
+}
+
+/* El avance de la tropa que sale, en el labio de abajo de la chapa. */
+.action__progress {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: calc(var(--progress, 0) * 100%);
+  height: calc(var(--px) * 2);
+  background: var(--gold);
+}
+
+.action.is-paused .action__progress {
+  background: var(--textDim);
+}
+
+.action.is-pressed {
+  animation: flash 180ms;
+}
+
+/* ---------- Habilidades ---------- */
+.ability {
+  --cooldown: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding-bottom: var(--px);
+  overflow: hidden;
+  background: var(--plate);
+}
+
+.ability__icon {
+  --iconPx: 4px;
+}
+
+.ability__name {
+  display: none;
+}
+
+/* Lista: la chapa va del color de la facción con un filete brillante. */
+.ability[data-status='ready'] {
+  --plate: color-mix(in srgb, var(--faction), black 12%);
+  box-shadow: var(--pixelFrame), inset 0 0 0 var(--px) var(--factionAccent), inset 0 calc(var(--px) * -2) 0 0 var(--factionAccent);
+}
+
+/* Bloqueada: el dibujo queda en sombra y el candado dice en qué nivel se abre. */
+.ability[data-status='locked'] {
+  --plate: #333853;
+}
+
+.ability[data-status='locked'] .ability__icon {
+  filter: brightness(0) invert(0.24);
+}
+
+.ability__lock {
+  --iconPx: 2px;
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  padding-bottom: calc(var(--px) * 2);
+  font-size: var(--textXs);
+  line-height: 1;
+}
+
+.ability[data-status='locked'] .ability__lock {
+  display: grid;
+}
+
+/* Recargando: se destapa de arriba hacia abajo, a filas enteras. */
+.ability::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(16, 18, 34, 0.76);
+  clip-path: inset(calc((1 - var(--cooldown)) * 100%) 0 0 0);
+  pointer-events: none;
+}
+
+.ability__cooldown {
+  position: absolute;
+  z-index: 1;
+  font-family: var(--fontBig);
+  font-size: 24px;
+  font-weight: 700;
+  text-shadow: var(--textInk);
+}
+
+.ability.is-cast,
+.ability.is-ready {
+  animation: flash 320ms;
+}
+
+.ability.is-unlocked {
+  animation: hop 300ms 3, flash 900ms;
+}
+
+:is(.action, .ability, .order, .trayOption, .shopItem).is-denied {
+  animation: shake 300ms;
+}
+
+/* ---------- Joystick: aparece donde apoya el pulgar ---------- */
+.hud__joystick {
+  display: none;
+}
+
+body[data-input='touch'][data-joystick='on'] .hud__joystick {
+  display: grid;
+  align-self: stretch;
+  place-items: end start;
+  min-width: calc(var(--px) * 52);
+  min-height: calc(var(--px) * 52);
+  touch-action: none;
+}
+
+body[data-hand='left'] .hud__joystick {
+  place-items: end !important;
+}
+
+.joystick__base {
+  display: grid;
+  place-items: center;
+  width: calc(var(--px) * 49);
+  height: calc(var(--px) * 49);
+  background: var(--imgJoystick) 0 0 / 100% 100%;
+  opacity: 0.72;
+}
+
+.joystick.is-active .joystick__base {
+  opacity: 1;
+}
+
+.joystick__knob {
+  width: calc(var(--px) * 23);
+  height: calc(var(--px) * 23);
+  background: var(--imgCockade) 0 0 / 100% 100%;
+  pointer-events: none;
+}
+
+/* ---------- PC ---------- */
+body[data-layout='desk'] .hud__pad {
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: var(--btn) 52px;
+  grid-template-areas:
+    'h1 h1 h1 h1 h2 h2 h2 h2 h3 h3 h3 h3'
+    'produce produce produce shop shop shop all all all center center center';
+  width: 400px;
+  gap: 12px 6px;
+}
+
+body[data-layout='desk'] .hud[data-mode='mission'] .hud__pad {
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-areas:
+    'h1 h1 h1 h1 h2 h2 h2 h2 h3 h3 h3 h3'
+    'all all all all all all center center center center center center';
+}
+
+body[data-layout='desk'] .areaToggle,
+body[data-input='pointer'] .areaToggle {
+  display: none;
+}
+
+body[data-input='pointer']:not([data-layout='desk']) .hud__pad {
+  grid-template-areas:
+    'h1 h2 h3 .'
+    'center all shop produce';
+}
+
+body[data-layout='desk'] .action {
+  gap: 4px;
+}
+
+body[data-layout='desk'] .action__icon {
+  --iconPx: 2px;
+}
+
+body[data-layout='desk'] .ability {
+  align-content: center;
+  gap: 4px;
+  padding: 4px;
+}
+
+body[data-layout='desk'] .ability__icon {
+  --iconPx: 3px;
+}
+
+body[data-layout='desk'] .ability__name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--textXs);
+  line-height: 1;
+}
+
+body[data-layout='desk'] .ability[data-status='locked'] .ability__name {
+  display: none;
+}
+
+body[data-layout='desk'] :is(.ability__key) {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  display: block;
+  font-size: var(--textXs);
+  font-weight: 700;
+  line-height: 1;
+  opacity: 0.85;
+}

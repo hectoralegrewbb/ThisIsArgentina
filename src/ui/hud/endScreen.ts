@@ -54,8 +54,8 @@ function dailyLine(state: GameState): { text: string; met: boolean } | null {
 }
 
 /**
- * Pantalla final: festeja o consuela, muestra lo que hiciste y deja la revancha a un toque,
- * con la dificultad a mano para subir o bajar un cambio.
+ * Pantalla final: la tapa del diario de mañana. Festeja o consuela, muestra lo que hiciste y deja
+ * la revancha a un toque, con la dificultad a mano para subir o bajar un cambio.
  */
 export function createEndScreen(ctx: HudContext): HudComponent {
   let difficulty: Difficulty = ctx.store.getState().match.difficulty;
@@ -66,13 +66,13 @@ export function createEndScreen(ctx: HudContext): HudComponent {
   const stats = h('dl', { class: 'endScreen__stats' });
   const tip = h('p', { class: 'endScreen__tip' });
   const outro = h('div', { class: 'endScreen__story', hidden: true });
-  const rematch = h('button', { class: 'endScreen__rematch', type: 'button', 'data-key': 'Enter' }, [h('span', { text: 'Revancha' })]);
+  const rematch = h('button', { class: 'endScreen__rematch plate', type: 'button', 'data-key': 'Enter' }, [h('span', { text: 'Revancha' })]);
   attachRipple(rematch);
-  const change = h('button', { class: 'endScreen__change', type: 'button', text: 'Menú principal' });
+  const change = h('button', { class: 'endScreen__change plate', type: 'button', text: 'Menú principal' });
   attachRipple(change);
   change.addEventListener('click', () => ctx.actions.openSetup());
   const chips = difficultyOrder.map((option) => {
-    const chip = h('button', { class: 'endScreen__chip', type: 'button', role: 'radio', 'data-difficulty': option, text: difficulties[option].label });
+    const chip = h('button', { class: 'endScreen__chip plate', type: 'button', role: 'radio', 'data-difficulty': option, text: difficulties[option].label });
     attachRipple(chip);
     chip.addEventListener('click', () => {
       difficulty = option;
@@ -84,9 +84,9 @@ export function createEndScreen(ctx: HudContext): HudComponent {
   const syncChips = (): void => chips.forEach((chip) => chip.setAttribute('aria-checked', String(chip.dataset.difficulty === difficulty)));
   const difficultyRow = h('div', { class: 'endScreen__difficulty', role: 'radiogroup', 'aria-label': 'Dificultad de la revancha' }, chips);
   const storyLine = (line: StoryLine): HTMLElement =>
-    h('p', { class: 'endScreen__line' }, [h('span', { class: 'endScreen__lineIcon', 'aria-hidden': 'true' }, [speakerPortrait(line.icon)]), h('strong', { text: `${line.speaker}: ` }), line.text]);
+    h('p', { class: 'endScreen__line' }, [h('span', { class: 'endScreen__lineIcon', 'aria-hidden': 'true' }, [speakerPortrait(line.icon)]), h('span', {}, [h('strong', { text: `${line.speaker}: ` }), line.text])]);
   const card = h('div', { class: 'endScreen__card' }, [
-    eyebrow,
+    h('div', { class: 'endScreen__masthead' }, [h('p', { class: 'endScreen__paper', 'aria-hidden': 'true', text: 'La Plaza' }), eyebrow]),
     title,
     subtitle,
     stars,

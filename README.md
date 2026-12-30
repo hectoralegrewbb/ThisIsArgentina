@@ -51,28 +51,41 @@ npm run dev        # http://localhost:5173
 npm test           # Vitest (lógica + HUD en jsdom)
 npm run build      # tipos + build a dist/
 npm run test:e2e   # Playwright en 360 px (touch) y 1440 px (mouse); necesita `npx playwright install chromium`
+npm run font       # rehace la letra del juego (src/assets/fonts) desde los glifos de src/ui/pixel
 ```
 
 ## Controles
 
 | Acción | PC | Móvil |
 | --- | --- | --- |
-| Mover cámara | Flechas / arrastrar | Joystick virtual o arrastrar |
-| Zoom | Rueda | Pinch |
-| Seleccionar | Clic, caja, Shift+clic, doble clic | Tocar, mantener y arrastrar |
-| Mover / atacar | Clic derecho (o clic con tropas elegidas) | Tocar destino o enemigo |
-| Órdenes | M A D G P B S | Panel de órdenes |
-| Habilidades | Q · W · E | Carrusel de habilidades |
-| Producir melee / ranged / tanque | U · I · O | Botón Producir → elegir |
-| Construir estructura | C | Botón Producir → estructura |
-| Tienda de mejoras | T (Esc cierra) | Botón Mejoras |
+| Mover cámara | Flechas, borde de la pantalla o botón del medio | Joystick (aparece donde apoyás el pulgar) o arrastrar el mapa |
+| Zoom | Rueda, + y - | Pellizcar |
+| Girar la plaza | Z y X | Girar dos dedos sobre el mapa, o las pestañas de los costados |
+| Elegir tropas | Clic, caja, Shift+clic, doble clic (todas las del tipo) | Tocar, dos toques (todas las del tipo), mantener y arrastrar o botón Área |
+| Quedarse con un tipo | Clic en el dibujo de la vereda | Tocar el dibujo de la vereda; otra vez, una sola tropa |
+| Mover / atacar | Clic derecho (o clic con tropas elegidas) | Tocar el destino o el rival |
+| Avanzar peleando | A y clic | Dos toques en el piso |
+| Soltar la selección o cancelar | Esc | Un toque con dos dedos |
+| Órdenes | M A D G P B R S | Atacar, Defender, A base y Detener a mano; el resto en Más |
+| Habilidades | Q · W · E | Los tres botones de arriba del pulgar derecho |
+| Producir y construir | U I O · J K L · C V N | Botón Producir |
+| Tienda de mejoras | T | Botón Mejoras |
 | Todo el ejército | Ctrl+A | Botón Todos |
 | Grupos | Ctrl o Shift + 1..9, luego 1..9 | — |
-| Centrar en la base | Espacio | Botón Centrar |
-| Ocultar panel | H | Botón ⌄ |
-| Elegir facción | ← → y Enter | Tocar la facción y Jugar |
+| Centrar | Espacio | Botón Centrar |
+| Saltar a un punto | Clic en el minimapa | Tocar el minimapa; arrastrar lo recorre de un barrido |
+| Seguir tropas en un recuadro | F | Se abre solo cuando se van lejos |
+| Para qué sirve un botón | Dejar el mouse encima | Mantenerlo apretado |
+| Ocultar panel | H | Pestaña ⌄ |
+| Pausa | Esc | Botón de pausa |
+| Elegir facción | ← → y Enter | Tocarla y seguir con el botón grande |
 | Revancha (pantalla final) | Enter | Botón Revancha |
-| Saltar a un punto | Clic en minimapa | Tocar minimapa |
+
+### En el celular
+
+En **Ajustes** (y en la pausa) se elige la fuerza de la vibración (suave, media, fuerte o apagada), si hay joystick, mano zurda (espeja los botones) y pantalla completa al empezar. Los gestos se enseñan solos, de a uno, la primera vez que sirven.
+
+La vibración anda en Android. En iPhone solo con iOS 17.4 a 26.4 y para los toques: en 26.5 Apple cerró la única forma de hacerlo desde la web, y los ajustes lo dicen.
 
 ## Estructura (GDD §10)
 
@@ -86,8 +99,9 @@ src/
   match/       reglas de partida: captura, objetivo, cola de producción, tienda, IA rival, habilidades en vivo, director
   world/       render isométrico, cámara RTS, unidades, puntos estratégicos, FX
   scenes/      boot (texturas procedurales) y batalla de prueba
-  ui/          HUD en DOM, elección de facción, loader, teclado, estilos
-  assets/      (vacío en M0: todo es procedural)
+  ui/          HUD en DOM (ui/hud), menús (ui/setup), dibujos (ui/pixel), estilos por pieza (ui/styles), teclado
+  assets/      la letra del juego; el resto del arte sale del código
+tools/         buildPixelFont.mjs, que arma la letra
 tests/         Vitest + e2e/ con Playwright
 .github/workflows/ci.yml   tipos, tests, build, E2E y deploy a GitHub Pages desde main
 ```
@@ -99,6 +113,6 @@ tests/         Vitest + e2e/ con Playwright
 - **HUD en DOM, no en canvas.** Texto nítido, breakpoints con CSS, accesibilidad (aria, foco, tamaños ≥44 px, texto escalable) y animaciones baratas. Se comunica con el juego solo vía store + eventos.
 - **Comandos centralizados** en `GameActions`: HUD, teclado y mundo mutan el juego por una sola puerta que además dispara haptics y FX.
 - **Influencia:** el nivel usa la Influencia *acumulada* (`influenceTotal`), separada del saldo gastable, para que gastar no baje la barra.
-- **Haptics** vía `navigator.vibrate` con fallback silencioso (iOS y escritorio no vibran), desactivable desde la barra superior.
+- **Haptics** vía `navigator.vibrate` con prioridades: un toque nunca tapa un "te atacan la base". Tres fuerzas, y donde el navegador no deja vibrar los ajustes lo dicen (GDD §8.4).
 - **Movimiento reducido:** si el sistema lo pide, se cortan sacudidas, papelitos ambientales y animaciones largas.
 - Stats de unidades y la economía del demo (+20 oro / +50 influencia cada 2 s, arrancando con 2 puntos) son provisorios para poder ver N1–N3 en ~100 s.

@@ -9,8 +9,6 @@ import type { EndPhase, MatchReason, Team } from './gameState';
 export interface GameEvents {
   abilityCast: { abilityId: string; slot: number };
   levelUp: { level: number; abilityName: string };
-  /** Desde la ficha del Centro de Mando: abrir la bandeja de producción. */
-  productionMenuRequested: undefined;
   /** Se pagó y entró a la cola del Centro de Mando. */
   productionQueued: { kind: TroopKind };
   /** Se pagó un edificio en un lugar elegido: la escena arranca la obra ahí. */
@@ -26,7 +24,8 @@ export interface GameEvents {
   followSwap: undefined;
   /** Girar el mundo un cuarto: 1 en el sentido del reloj, -1 al revés. */
   viewTurn: { direction: 1 | -1 };
-  cameraJump: { u: number; v: number };
+  /** Minimapa: ir a un lugar. `glide` false = la cámara lo sigue al instante (barrido con el dedo). */
+  cameraJump: { u: number; v: number; glide: boolean };
   /** Orden sin destino (defender, guardia, volver, detener): la escena la ejecuta ya. */
   orderRequested: { kind: OrderKind };
   orderIssued: { kind: OrderKind; count: number };

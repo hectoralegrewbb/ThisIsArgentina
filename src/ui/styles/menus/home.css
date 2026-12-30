@@ -1,0 +1,174 @@
+/* Portada: el nombre del juego arriba, los botones abajo y la plaza de verdad en el medio. */
+.picker[data-step='home'] {
+  background: none;
+}
+
+/* Trama arriba y abajo, para que se lea sin tapar la plaza. */
+.picker[data-step='home']::before,
+.picker[data-step='home']::after {
+  content: '';
+  position: fixed;
+  right: 0;
+  left: 0;
+  height: calc(var(--px) * 64);
+  background: var(--imgDither) 0 0 / calc(var(--px) * 8) calc(var(--px) * 64) repeat-x;
+  pointer-events: none;
+}
+
+.picker[data-step='home']::before {
+  top: 0;
+}
+
+.picker[data-step='home']::after {
+  bottom: 0;
+  transform: scaleY(-1);
+}
+
+.picker[data-step='home'] .picker__card {
+  position: relative;
+  z-index: 1;
+  justify-content: flex-end;
+  width: min(100%, 460px);
+  padding-top: max(26px, calc(env(safe-area-inset-top) + 18px));
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+
+.picker[data-step='home'] .picker__head {
+  display: none;
+}
+
+.picker[data-step='home'] .picker__eyebrow {
+  font-family: var(--fontBig);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.picker__eyebrow .is-celeste {
+  display: block;
+  color: var(--celesteSoft);
+}
+
+.picker[data-step='home'] .picker__title {
+  font-family: var(--fontUi);
+  font-size: 16px;
+  color: var(--gold);
+}
+
+.picker[data-step='home'] .picker__body {
+  align-content: end;
+}
+
+.picker__step--home {
+  gap: 14px;
+}
+
+.picker__tagline {
+  font-size: var(--textSm);
+  text-align: center;
+  text-shadow: var(--textInk);
+}
+
+.picker__menus {
+  display: grid;
+  gap: 14px;
+  padding: 0 var(--px);
+}
+
+.picker__menu {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 6px 14px 9px;
+  text-align: left;
+}
+
+.picker__menuIcon {
+  --iconPx: 2px;
+}
+
+.picker__menuText {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  line-height: 1;
+}
+
+.picker__menuTitle {
+  font-size: 16px;
+}
+
+.picker__menuHint {
+  font-size: var(--textXs);
+}
+
+.picker__story,
+.picker__start {
+  min-height: 72px;
+}
+
+:is(.picker__story, .picker__start) .picker__menuIcon {
+  --iconPx: 4px;
+}
+
+:is(.picker__story, .picker__start) .picker__menuTitle {
+  font-family: var(--fontBig);
+  font-size: 24px;
+}
+
+/* La historia lleva el sol de la bandera; el modo libre, el color de tu último bando. */
+.picker__story {
+  --plate: #b9791a;
+}
+
+.picker__start {
+  --plate: var(--pickColor);
+}
+
+.picker__menuRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.picker__menuRow .picker__menu {
+  justify-content: center;
+  gap: 10px;
+}
+
+/* Acostado: el nombre a la izquierda y los botones a la derecha. */
+@media (max-height: 520px) and (min-width: 600px) {
+  .picker[data-step='home']::before,
+  .picker[data-step='home']::after {
+    height: calc(var(--px) * 32);
+    background-size: calc(var(--px) * 4) calc(var(--px) * 32);
+  }
+
+  .picker[data-step='home'] .picker__card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+    align-content: center;
+    align-items: center;
+    width: min(100%, 860px);
+    min-height: 100%;
+    padding-top: 14px;
+  }
+
+  .picker[data-step='home'] :is(.picker__eyebrow, .picker__title) {
+    grid-column: 1;
+    text-align: left;
+  }
+
+  .picker[data-step='home'] .picker__eyebrow { align-self: end; }
+  .picker[data-step='home'] .picker__title { align-self: start; }
+
+  .picker[data-step='home'] .picker__body {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+
+  .picker__tagline {
+    display: none;
+  }
+}
