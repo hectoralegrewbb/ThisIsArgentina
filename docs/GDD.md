@@ -671,7 +671,7 @@ Cada momento tiene su patrón, su prioridad y un respiro mínimo (`src/core/hapt
 
 - **Mesa de noticias** (`NewsDesk`, sin DOM): un aviso por vez. Lo urgente interrumpe, lo parecido espera a que se lea el anterior, lo repetido estira el que está y lo que esperó más de 5 s ya no sale.
 - La placa va debajo del HUD de arriba. Nunca tapa una ficha abierta (va al borde de arriba) ni la tele que sigue a la tropa (se corre).
-- **El globo** sale de la cabeza de quien habla y lo sigue. Si no está a la vista, si lo tapa el HUD o si el globo caería en el centro de la pelea, asoma con su retrato en la esquina. Dentro de una línea puede pasar de la cabeza a la esquina, nunca al revés, así no salta mientras se lee.
+- **El globo** sale de la cabeza de quien habla y lo sigue. Si no está a la vista, si lo tapa el HUD o si el globo caería en el centro de la pelea, asoma con su retrato en la esquina. Dentro de una línea puede pasar de la cabeza a la esquina, nunca al revés, así no salta mientras se lee. Si arriba falta poco lugar se aprieta hasta 12 px contra la cabeza antes de irse.
 - La pancarta muestra solo el título. La pista se abre cuando hay un paso nuevo y se guarda sola; tocarla la vuelve a abrir.
 
 ### 8.6 Letra y materiales
@@ -680,6 +680,12 @@ Cada momento tiene su patrón, su prioridad y un respiro mínimo (`src/core/hapt
 - **Materiales por código** (`src/ui/pixel/materials.ts`): papel, tela, vereda, cordón, valla, pared, cinta, medalla, globo y trama se dibujan una vez al arrancar y quedan como variables CSS (`--imgPaper`, `--imgSidewalk`).
 - **Estilos por pieza** en `src/ui/styles`: `tokens`, `materials`, y una hoja por parte del HUD, de las ventanas y de los menús.
 
-### 8.7 Pruebas
+### 8.7 Que el celular no se caliente
 
-`tests/e2e/mobile.spec.ts` juega con toques reales en 360 px: cuánto tapa el HUD, joystick, giro, toque de dos dedos, dos toques en el piso, ayuda al mantener, mano zurda, acostado sin nada pisado y globo que sigue al personaje. `tests/e2e/hudPixel.spec.ts` revisa que no haya nada redondo, difuminado ni con otra letra. Lo que no se puede probar acá es cómo se siente la vibración: eso va en un teléfono.
+- **Telón.** Los menús que tapan toda la plaza avisan (`curtain` en el estado) y la escena deja de dibujarla: cada cuadro pasa de unos 7 ms de trabajo a menos de 2. La portada sí va sobre la plaza viva.
+- **Sin `:has()` en los estilos.** El HUD cambia varias veces por segundo y cada `:has()` obligaba a revisarlo entero: en partida eran 69 ms de cálculo por segundo y ahora son 6. Lo que el CSS necesita saber se marca con un `data-*` en `<body>` (`data-phase`, `data-tray`, `data-follow`).
+- **Escribir solo lo que cambió.** Lo que se refresca seguido usa `setText` y `setHidden` (`src/ui/dom.ts`), y la bandeja de producir no trabaja cerrada.
+
+### 8.8 Pruebas
+
+`tests/e2e/mobile.spec.ts` juega con toques reales en 360 px: cuánto tapa el HUD, joystick, giro, toque de dos dedos, dos toques en el piso, ayuda al mantener, mano zurda, pantalla completa, plaza que no se dibuja detrás de un menú, acostado sin nada pisado y globo que sigue al personaje. `tests/e2e/hudPixel.spec.ts` revisa que no haya nada redondo, difuminado ni con otra letra. Lo que no se puede probar acá es cómo se siente la vibración: eso va en un teléfono.

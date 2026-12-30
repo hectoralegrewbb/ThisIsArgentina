@@ -3,7 +3,7 @@ import type { GameState, Team } from '../../core/gameState';
 import { matchRules } from '../../match/rules';
 import { Alliances, getMode } from '../../core/teams';
 import { isFoeOfPlayer } from '../../world/teamTint';
-import { h, replayClass } from '../dom';
+import { h, replayClass, setText } from '../dom';
 import { objectiveIcon } from '../pixel/objectiveIcons';
 import type { HudComponent, HudContext } from './context';
 
@@ -44,11 +44,11 @@ export function createMatchBar(ctx: HudContext): HudComponent {
   };
   /** En misión las barras son la columna propia y la policía que queda; el centro, lo que falta. */
   const renderMission = (state: GameState, mission: NonNullable<GameState['mission']>): void => {
-    playerLabel.textContent = 'Columna';
-    enemyLabel.textContent = 'Policía';
+    setText(playerLabel, 'Columna');
+    setText(enemyLabel, 'Policía');
     player.el.setAttribute('aria-label', 'Tu columna');
     enemy.el.setAttribute('aria-label', 'Policía en pie');
-    clock.textContent = mission.timeLeft !== null ? formatClock(mission.timeLeft) : mission.counter ?? formatClock(state.match.elapsed);
+    setText(clock, mission.timeLeft !== null ? formatClock(mission.timeLeft) : (mission.counter ?? formatClock(state.match.elapsed)));
     objective.dataset.holder = state.match.objective.holder ?? 'none';
     objective.style.setProperty('--hold', state.match.objective.ratio.toFixed(3));
     objective.setAttribute('aria-label', `${mission.title}: ${mission.hint}`);
@@ -66,8 +66,8 @@ export function createMatchBar(ctx: HudContext): HudComponent {
       return renderMission(state, state.mission);
     }
     const foes = new Alliances(getMode(state.mode)).foesOf('player');
-    playerLabel.textContent = 'Vos';
-    enemyLabel.textContent = foes.length > 1 ? 'Rivales' : 'Rival';
+    setText(playerLabel, 'Vos');
+    setText(enemyLabel, foes.length > 1 ? 'Rivales' : 'Rival');
     ([['player', player], ['enemy', enemy]] as const).forEach(([team, bar]) => {
       const ratio = team === 'player' ? clamp01(bases.player ?? 0) : foesStanding(bases, foes);
       bar.fill.style.transform = `scaleX(${ratio})`;
@@ -78,7 +78,7 @@ export function createMatchBar(ctx: HudContext): HudComponent {
     objective.dataset.holder = hold.holder ? (isFoeOfPlayer(hold.holder) ? 'enemy' : 'player') : 'none';
     objective.style.setProperty('--hold', hold.ratio.toFixed(3));
     const left = Math.ceil(matchRules.objectiveSeconds * (1 - hold.ratio));
-    clock.textContent = hold.holder ? `${left} s` : formatClock(elapsed);
+    setText(clock, hold.holder ? `${left} s` : formatClock(elapsed));
     const name = objectiveTitle(getMap(state.mapId));
     objective.setAttribute('aria-label', hold.holder ? `${name}: ${isFoeOfPlayer(hold.holder) ? 'del rival' : hold.holder === 'player' ? 'tuyo' : 'de tu aliado'}, faltan ${left} segundos` : `${name}: libre`);
     if (hold.holder !== lastHolder) {

@@ -628,6 +628,8 @@ test.describe('HUD responsive', () => {
     const chip = page.locator('#hud .idleChip');
     await expect(chip).toBeVisible({ timeout: 40_000 });
     await expect(chip.locator('.idleChip__count')).toHaveText('3');
+    // Entra con un saltito: se mide cuando ya se quedó quieto.
+    await chip.evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
     const fits = await page.evaluate(() => {
       const chipRect = document.querySelector('.idleChip')!.getBoundingClientRect();
       const mapRect = document.querySelector('.minimap')!.getBoundingClientRect();

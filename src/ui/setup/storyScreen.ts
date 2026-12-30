@@ -41,7 +41,8 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
   const briefing = h('section', { class: 'story__briefing', hidden: true });
   const play = h('button', { class: 'story__play plate', type: 'button', 'data-key': 'Enter', hidden: true }, [h('span', { text: 'Empezar' })]);
   attachRipple(play);
-  const card = h('div', { class: 'story__card' }, [h('header', { class: 'story__header' }, [back, h('div', {}, [eyebrow, title])]), list, briefing, h('div', { class: 'story__foot' }, [play])]);
+  const foot = h('div', { class: 'story__foot', hidden: true }, [play]);
+  const card = h('div', { class: 'story__card' }, [h('header', { class: 'story__header' }, [back, h('div', {}, [eyebrow, title])]), list, briefing, foot]);
   const el = h('div', { class: 'story', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'storyTitle', hidden: true }, [card]);
 
   const showList = (next: View, heading: string, label: string, items: HTMLElement[]): void => {
@@ -52,6 +53,7 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
     list.hidden = false;
     briefing.hidden = true;
     play.hidden = true;
+    foot.hidden = true;
     replayClass(list, 'is-swapped');
   };
 
@@ -181,6 +183,7 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
     list.hidden = true;
     briefing.hidden = false;
     play.hidden = false;
+    foot.hidden = false;
     replayClass(briefing, 'is-swapped');
     play.focus({ preventScroll: true });
   };
@@ -195,10 +198,12 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
   const close = (): void => {
     el.classList.remove('is-open');
     el.hidden = true;
+    actions.setCurtain(false);
   };
 
   const open = ({ chapterId }: { chapterId: string | null } = { chapterId: null }): void => {
     el.hidden = false;
+    actions.setCurtain(true);
     const chapter = getChapter(chapterId);
     const parent = campaignChapterOf(chapterId);
     if (parent) showCampaign(parent);

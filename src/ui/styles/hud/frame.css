@@ -240,8 +240,6 @@ body[data-placing='true']:is([data-layout='tall'], [data-layout='wide']) :is(.hu
 }
 
 /* ---------- Detrás de los menús no hay HUD ---------- */
-body:has(.picker:not([hidden])) .hud,
-body:has(.story:not([hidden])) .hud,
-body:has(.endScreen:not([hidden])) .hud {
+body:not([data-phase='playing']) .hud {
   visibility: hidden;
 }

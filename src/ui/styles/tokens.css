@@ -1,6 +1,9 @@
 /*
  * Tokens de diseño: paleta, tamaños y la letra del juego. Regla del arte (GDD §7.2.1): todo pixel
  * art. Nada redondo ni difuminado, y cada medida es múltiplo de `--px`, el "píxel" de la interfaz.
+ *
+ * Regla de rendimiento: sin `:has()`. El HUD cambia varias veces por segundo y cada `:has()` obliga
+ * al navegador a revisarlo entero; lo que haga falta saber se marca con un data-* en <body>.
  */
 @font-face {
   font-family: 'Tia Pixel';

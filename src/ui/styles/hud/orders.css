@@ -221,7 +221,7 @@ body[data-layout='desk'] .commandCard__hint {
   grid-column: 1 / 3;
 }
 
-.placementBar:has(.placementBar__confirm:not([hidden])) .placementBar__cancel {
+.placementBar.has-spot .placementBar__cancel {
   grid-column: 3;
   order: 2;
 }

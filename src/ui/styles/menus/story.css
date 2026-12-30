@@ -365,7 +365,7 @@
   font-weight: 700;
 }
 
-.story__foot:has(.story__play[hidden]) {
+.story__foot[hidden] {
   display: none;
 }
 

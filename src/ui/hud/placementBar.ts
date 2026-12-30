@@ -44,7 +44,9 @@ export function createPlacementBar(ctx: HudContext): HudComponent {
             ? 'Buen lugar. Tocá de nuevo o "Colocar aquí"'
             : 'Buen lugar: clic para construir'
           : (placing.problem ?? 'Ahí no se puede');
-      confirm.hidden = !touch || !placing.hasSpot || !placing.valid;
+      const canConfirm = touch && placing.hasSpot && placing.valid;
+      confirm.hidden = !canConfirm;
+      el.classList.toggle('has-spot', canConfirm);
     },
   );
 

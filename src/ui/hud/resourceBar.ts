@@ -1,5 +1,5 @@
 import { levelProgress, maxLevel, pointsForLevel } from '../../core/progression';
-import { animateNumber, attachRipple, h, replayClass } from '../dom';
+import { animateNumber, attachRipple, h, replayClass, setText } from '../dom';
 import { pixelIcon, type PixelIcon } from '../pixelIcons';
 import type { HudComponent, HudContext } from './context';
 
@@ -43,21 +43,23 @@ export function createResourceBar(ctx: HudContext): HudComponent {
 
   const render = (): void => {
     const state = ctx.store.getState();
-    population.textContent = `${state.population}/${state.populationCap}`;
+    setText(population, `${state.population}/${state.populationCap}`);
     population.classList.toggle('is-full', state.population >= state.populationCap);
-    points.textContent = `${state.controlledPoints}/${state.minimap.points.length || 4}`;
+    setText(points, `${state.controlledPoints}/${state.minimap.points.length || 4}`);
     const progress = levelProgress(state.influenceTotal, state.level);
     levelRing.style.setProperty('--progress', (Math.round(progress.ratio * medalRows) / medalRows).toFixed(3));
-    levelNumber.textContent = String(progress.level);
+    setText(levelNumber, String(progress.level));
     levelRing.setAttribute('aria-label', `Nivel de facción ${progress.level} de ${maxLevel}`);
     const nextPoints = pointsForLevel(progress.level + 1);
     const needsPoints = progress.nextThreshold !== null && state.influenceTotal >= progress.nextThreshold && state.controlledPoints < nextPoints;
-    levelHint.textContent =
+    setText(
+      levelHint,
       progress.nextThreshold === null
         ? 'Nivel máximo'
         : needsPoints
           ? `Nivel ${progress.level + 1}: tomá ${nextPoints === 1 ? 'una bandera' : `${nextPoints} banderas`} (${state.controlledPoints}/${nextPoints})`
-          : `Nivel ${progress.level + 1}: ${state.influenceTotal}/${progress.nextThreshold}`;
+          : `Nivel ${progress.level + 1}: ${state.influenceTotal}/${progress.nextThreshold}`,
+    );
     levelRing.classList.toggle('is-waiting', needsPoints);
   };
 

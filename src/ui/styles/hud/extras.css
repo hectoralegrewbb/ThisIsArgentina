@@ -81,7 +81,7 @@ body[data-input='pointer'] .turnEdge:hover .turnEdge__face {
 }
 
 /* Con el recuadro abierto, la pestaña de ese lado baja. */
-body:not([data-layout='wide']) .hud:has(.pip:not([hidden])) .turnEdge--right {
+body[data-follow='true']:not([data-layout='wide']) .turnEdge--right {
   align-self: end;
 }
 
@@ -173,9 +173,9 @@ body:not([data-layout='wide']) .hud:has(.pip:not([hidden])) .turnEdge--right {
   animation: flash 240ms;
 }
 
-/* Parado cuelga más abajo: arriba, de lado a lado, pasan los avisos. */
+/* Parado cuelga más abajo: arriba, de lado a lado, pasan los avisos (hasta dos renglones). */
 body[data-layout='tall'] .pip {
-  margin-top: 40px;
+  margin-top: 48px;
 }
 
 body[data-layout='desk'] .pip {

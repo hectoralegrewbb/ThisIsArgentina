@@ -17,6 +17,16 @@ export function h<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+/** Muestra u oculta sin tocar el DOM si ya estaba así: escribir lo mismo también cuesta un recálculo. */
+export function setHidden(el: HTMLElement, hidden: boolean): void {
+  if (el.hidden !== hidden) el.hidden = hidden;
+}
+
+/** Cambia un texto solo si es otro (lo que se refresca varias veces por segundo casi siempre es igual). */
+export function setText(el: Element, text: string): void {
+  if (el.textContent !== text) el.textContent = text;
+}
+
 /** Reinicia una animación CSS de clase aunque ya esté puesta (para "pops" repetidos). */
 export function replayClass(el: HTMLElement, className: string): void {
   el.classList.remove(className);

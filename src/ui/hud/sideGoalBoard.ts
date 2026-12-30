@@ -1,5 +1,5 @@
 import type { SideGoalSnapshot } from '../../story/sideGoals';
-import { h, replayClass } from '../dom';
+import { h, replayClass, setHidden } from '../dom';
 
 const statusWords = { open: '', done: ', hecha', failed: ', perdida', hidden: '' } as const;
 
@@ -24,7 +24,7 @@ export function createSideGoalBoard(): { el: HTMLElement; render(goals: readonly
   };
 
   const render = (goals: readonly SideGoalSnapshot[]): void => {
-    el.hidden = goals.length === 0;
+    setHidden(el, goals.length === 0);
     const key = goals.map((goal) => `${goal.id}:${goal.status}`).join('|');
     if (key === shown) return;
     const before = new Map(shown.split('|').map((part) => part.split(':') as [string, string]));

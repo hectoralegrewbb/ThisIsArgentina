@@ -555,6 +555,11 @@ export class GameActions {
     this.store.setState({ shopOpen: next, ...(next ? { trayOpen: false, sheetOpen: false } : {}) });
   }
 
+  /** Los menús avisan cuándo tapan toda la plaza (y dejan de gastar batería en dibujarla). */
+  setCurtain(curtain: boolean): void {
+    this.store.setState({ curtain });
+  }
+
   /** Abre o cierra la ficha de papel de la única tropa elegida. */
   toggleSheet(open?: boolean): void {
     const state = this.store.getState();

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SelectedUnit } from '../src/core/gameState';
 import { allMaps, getMap } from '../src/maps';
-import { coversCenter, placeBalloon, tailReach } from '../src/ui/hud/balloonPlacement';
+import { coversCenter, placeBalloon, squeeze, tailReach } from '../src/ui/hud/balloonPlacement';
 import { freeLane } from '../src/ui/hud/hudBlocks';
 import { drawMinimapGround, minimapCell, minimapPoint, minimapSize } from '../src/ui/hud/minimapArt';
 import { NewsDesk, type News } from '../src/ui/hud/newsDesk';
@@ -93,6 +93,13 @@ describe('globo de quien habla', () => {
     expect(placeBalloon({ x: 180, y: 190 }, size, [top, pad], phone)).toBeNull();
     expect(placeBalloon({ x: 200, y: 660 }, size, [top, pad], phone)).toBeNull();
     expect(placeBalloon({ x: -20, y: 400 }, size, [top, pad], phone)).toBeNull();
+  });
+
+  it('si le falta un poquito de aire se aprieta contra la cabeza, y recién después va al costado', () => {
+    // Debajo de lo de arriba el hueco empieza en 126. Con 5 px de menos baja; con 13 ya no.
+    expect(placeBalloon({ x: 180, y: 223 }, size, [top, pad], phone)?.y).toBe(126);
+    expect(placeBalloon({ x: 180, y: 126 + size.height + tailReach - squeeze }, size, [top, pad], phone)?.y).toBe(126);
+    expect(placeBalloon({ x: 180, y: 126 + size.height + tailReach - squeeze - 1 }, size, [top, pad], phone)).toBeNull();
   });
 
   it('sabe si caería sobre el centro, donde se mira la pelea', () => {

@@ -37,8 +37,8 @@ function createCollapseToggle(ctx: HudContext): HTMLButtonElement {
 /**
  * Monta el HUD en DOM sobre el canvas. El lugar de cada cosa lo decide el CSS con lo que hay en
  * <body>: data-layout (parado, acostado o PC), data-input (dedo o mouse), data-hand y data-joystick
- * (ajustes del celular) y data-selected (qué hay elegido). Este módulo solo compone, sincroniza y corre un
- * loop liviano.
+ * (ajustes del celular), data-phase (menú, partida o final) y data-selected (qué hay elegido).
+ * Este módulo solo compone, sincroniza y corre un loop liviano.
  */
 export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
   const { body } = document;
@@ -53,8 +53,12 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
     body.dataset.hand = touchSwitch(preferences, 'leftHanded') ? 'left' : 'right';
     body.dataset.joystick = touchSwitch(preferences, 'joystick') ? 'on' : 'off';
   };
+  const syncPhase = (): void => {
+    body.dataset.phase = ctx.store.getState().match.phase;
+  };
   syncEnvironment();
   syncTouch();
+  syncPhase();
   body.style.setProperty('--faction', ctx.faction.palette.primary);
   body.style.setProperty('--factionAccent', ctx.faction.palette.accent);
 
@@ -107,6 +111,7 @@ export function mountHud(root: HTMLElement, ctx: HudContext): () => void {
       },
     ),
     ctx.store.select((s) => s.preferences, syncTouch),
+    ctx.store.select((s) => s.match.phase, syncPhase),
     bindTouchCoach(ctx),
   ];
   hud.dataset.collapsed = 'false';

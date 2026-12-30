@@ -1,5 +1,5 @@
 import { allCuts, cutLabels, type CutSnapshot } from '../../story/cutLedger';
-import { h, replayClass } from '../dom';
+import { h, replayClass, setHidden, setText } from '../dom';
 import { storyIcon } from '../pixel/storyIcons';
 
 /** Lo que dice la línea de abajo del cartel. */
@@ -25,7 +25,7 @@ export function createCutBoard(): { el: HTMLElement; render(cuts: CutSnapshot | 
   let shown = '';
 
   const render = (cuts: CutSnapshot | null): void => {
-    el.hidden = !cuts;
+    setHidden(el, !cuts);
     if (!cuts) {
       shown = '';
       return;
@@ -38,7 +38,7 @@ export function createCutBoard(): { el: HTMLElement; render(cuts: CutSnapshot | 
       chip.classList.toggle('is-cut', isCut);
     });
     shown = key;
-    status.textContent = cutStatus(cuts);
+    setText(status, cutStatus(cuts));
     el.setAttribute('aria-label', `Recortes: ${cuts.cuts.map((kind) => cutLabels[kind].name).join(', ') || 'ninguno'}. ${cutStatus(cuts)}`);
   };
   return { el, render };

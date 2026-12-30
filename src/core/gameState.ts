@@ -145,6 +145,8 @@ export interface GameState {
   trayOpen: boolean;
   /** Ficha de papel de la tropa elegida abierta. */
   sheetOpen: boolean;
+  /** Un menú tapa toda la pantalla: la plaza de atrás no se ve, así que no se dibuja. */
+  curtain: boolean;
   /** Partida en pausa (el mundo, la IA y las recargas se congelan). */
   paused: boolean;
   /** Eligiendo dónde construir (null = no). */
@@ -227,6 +229,7 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     shopOpen: false,
     trayOpen: false,
     sheetOpen: false,
+    curtain: false,
     paused: false,
     placing: null,
     mission: null,

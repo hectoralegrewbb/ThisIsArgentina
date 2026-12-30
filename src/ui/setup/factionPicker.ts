@@ -104,6 +104,8 @@ export function createFactionPicker(store: Store<GameState>, actions: GameAction
     el.style.setProperty('--pickColor', faction.palette.primary);
     el.style.setProperty('--pickAccent', faction.palette.accent);
     el.dataset.step = step;
+    // La portada va sobre la plaza; los demás pasos, sobre una pared que la tapa.
+    actions.setCurtain(step !== 'home');
     const index = wizardSteps.indexOf(step);
     back.hidden = step === 'home';
     progress.hidden = !isWizard(step);

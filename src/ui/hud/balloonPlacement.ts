@@ -15,6 +15,11 @@ export interface Spot {
 
 /** Lo que baja la colita desde el globo, y el aire hasta la cabeza. */
 export const tailReach = 22;
+/**
+ * Si arriba falta un poco de lugar, el globo baja hasta esto y la colita roza la cabeza. Sin este
+ * margen, el saltito de la tropa en reposo alcanzaba para mandarlo a la esquina en medio de la frase.
+ */
+export const squeeze = 12;
 const tailWidth = 18;
 /** La colita no puede salir de una esquina redondeada. */
 const corner = 10;
@@ -29,9 +34,10 @@ const clamp = (value: number, min: number, max: number): number => Math.min(Math
 export function placeBalloon(head: { x: number; y: number }, size: Size, blocks: readonly Box[], viewport: Size, edge = 8): Spot | null {
   if (head.x < edge * 2 || head.x > viewport.width - edge * 2) return null;
   const x = Math.round(clamp(head.x - size.width / 2, edge, viewport.width - edge - size.width));
-  const y = Math.round(head.y - tailReach - size.height);
+  const natural = Math.round(head.y - tailReach - size.height);
   const lane = freeLane(blocks, { left: x, right: x + size.width }, viewport.height);
-  if (y < lane.top || head.y > lane.bottom) return null;
+  const y = Math.max(natural, Math.ceil(lane.top));
+  if (y - natural > squeeze || head.y > lane.bottom) return null;
   const tail = Math.round(clamp(head.x - x - tailWidth / 2, corner, size.width - corner - tailWidth));
   return { x, y, tail };
 }

@@ -69,6 +69,8 @@ export interface BattleDebug {
   zoom(): number;
   /** Casilla que mira el centro de la cámara. */
   view(): { col: number; row: number };
+  /** ¿Se está dibujando la plaza? No, con un menú que la tapa entera. */
+  worldDrawn(): boolean;
   /** Recuadro de seguimiento: si se dibuja y qué mira. */
   follow(): { visible: boolean; x: number; y: number; width: number };
   /** Toca el Centro de Mando de un bando como lo haría el jugador. */
@@ -266,6 +268,7 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       life: () => this.life.stats(),
       zoom: () => this.cameras.main.zoom,
       view: () => worldToGrid(this.cameras.main.midPoint.x, this.cameras.main.midPoint.y),
+      worldDrawn: () => this.cameras.main.visible,
       follow: () => this.followCamera.info(),
       tapBase: (team) => {
         const base = this.army.get(this.director.baseIdOf(team));
@@ -340,6 +343,9 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
   }
 
   update(_time: number, delta: number): void {
+    const covered = this.isCovered();
+    this.cameras.main.setVisible(!covered);
+    if (covered) return;
     // Mientras gira la maqueta el mundo queda quieto: solo se mueve el giro.
     if (this.viewTurn?.turning) return;
     this.cameraController.update(delta);
@@ -367,6 +373,12 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
     const angle = (this.time.now / stroll.periodMs) * Math.PI * 2;
     const at = gridToWorld(this.map.cols / 2 + Math.cos(angle) * stroll.cols, this.map.rows / 2 + Math.sin(angle) * stroll.cols);
     this.cameraController.followTo(at.x, at.y);
+  }
+
+  /** Hay un menú que tapa toda la plaza. */
+  private isCovered(): boolean {
+    const { curtain, match } = this.services.store.getState();
+    return curtain && match.phase === 'setup';
   }
 
   private onScreen(x: number, y: number): boolean {

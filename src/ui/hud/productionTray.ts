@@ -1,7 +1,7 @@
 import { priceOf, type GameState } from '../../core/gameState';
 import { isUnlocked, troopDef, troopKinds, unlockLevel, type TroopKind } from '../../units/troops';
 import type { UnitDef } from '../../units/types';
-import { attachRipple, h, replayClass } from '../dom';
+import { attachRipple, h, replayClass, setHidden, setText } from '../dom';
 import { pixelIcon } from '../pixelIcons';
 import { softBreaks } from '../softBreaks';
 import { buildingSprite, troopSprite } from '../sprites';
@@ -96,26 +96,26 @@ export function createProductionTray(ctx: HudContext): HudComponent {
       shownQueue = key;
       queueList.replaceChildren(...production.queue.map((kind) => h('span', { class: 'tray__queued' }, [troopSprite(faction.id, kind)])));
       queueText.textContent = production.queue.length ? 'En la fila' : 'Producir';
+      el.classList.toggle('has-queue', production.queue.length > 0);
     }
     queueList.style.setProperty('--progress', production.progress.toFixed(3));
     queueList.classList.toggle('is-paused', production.paused);
   };
 
   let shownLevel = -1;
-  const render = (state: GameState): void => {
-    el.hidden = !state.trayOpen;
+  const renderOptions = (state: GameState): void => {
     renderQueue(state);
     const discounted = state.costScale < 1;
     entries.forEach(({ button, option, costText }) => {
       const price = priceOf(state, option.def.cost);
       button.classList.toggle('is-unaffordable', !option.available(state));
       button.classList.toggle('is-discounted', discounted);
-      costText.textContent = String(price);
+      setText(costText, String(price));
       const locked = state.level < option.unlockAt;
       const wasLocked = button.classList.contains('is-locked');
       button.classList.toggle('is-locked', locked);
       button.setAttribute('aria-label', locked ? `${option.def.name}, se abre en el nivel ${option.unlockAt}` : `${option.def.name}, ${price} de Influencia`);
-      // Recién abierta: un destello para que se note la tropa nueva.
+      // Recién desbloqueada: un destello la primera vez que se abre la bandeja, para que se note.
       if (wasLocked && !locked && shownLevel >= 0) replayClass(button, 'is-unlocked');
     });
     shownLevel = state.level;
@@ -129,19 +129,21 @@ export function createProductionTray(ctx: HudContext): HudComponent {
   };
   window.addEventListener('pointerdown', onOutside);
 
-  const unsubs = [
-    ctx.store.subscribe(render),
-    ctx.store.select(
-      (s) => s.trayOpen,
-      (open) => open && replayClass(el, 'is-entering'),
-    ),
-  ];
-  render(ctx.store.getState());
+  const show = (open: boolean): void => {
+    setHidden(el, !open);
+    document.body.dataset.tray = String(open);
+    if (open) replayClass(el, 'is-entering');
+  };
+  // Cerrada no trabaja: se pone al día al abrirse.
+  const unsubs = [ctx.store.select((s) => s.trayOpen, show), ctx.store.subscribe((state) => state.trayOpen && renderOptions(state))];
+  renderOptions(ctx.store.getState());
+  show(ctx.store.getState().trayOpen);
   return {
     el,
     destroy: () => {
       unsubs.forEach((unsub) => unsub());
       window.removeEventListener('pointerdown', onOutside);
+      delete document.body.dataset.tray;
     },
   };
 }

@@ -9,12 +9,26 @@ export interface Box {
 /** Los bloques fijos del HUD: lo que un globo o un aviso no tiene que pisar. */
 export const hudBlocks = '.hud__top, .hud__match, .hud__goal, .hud__minimap, .hud__dock, .hud__unit, .hud__orders, .hud__pad, .hud__joystick, .placementBar';
 
-/** Rectángulos de lo que se está viendo de un selector. */
+/**
+ * Dónde queda parado un elemento, sin contar la animación con la que está entrando: si se midiera
+ * a mitad de camino, lo que se acomoda a su alrededor quedaría mal ubicado para siempre.
+ */
+function restingBox(el: HTMLElement): Box {
+  let left = 0;
+  let top = 0;
+  for (let node: Element | null = el; node instanceof HTMLElement; node = node.offsetParent) {
+    left += node.offsetLeft;
+    top += node.offsetTop;
+  }
+  return { left, top, right: left + el.offsetWidth, bottom: top + el.offsetHeight };
+}
+
+/** Rectángulos de lo que se está viendo de un selector (también lo que va fijo a la pantalla). */
 export function visibleBoxes(selector: string, root: ParentNode = document): Box[] {
   return Array.from(root.querySelectorAll<HTMLElement>(selector))
-    .filter((el) => !el.hidden && el.offsetParent !== null)
-    .map((el) => el.getBoundingClientRect())
-    .filter((rect) => rect.width > 0 && rect.height > 0);
+    .filter((el) => !el.hidden && el.getClientRects().length > 0)
+    .map(restingBox)
+    .filter((box) => box.right > box.left && box.bottom > box.top);
 }
 
 export interface Lane {

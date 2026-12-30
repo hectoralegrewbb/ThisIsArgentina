@@ -8,6 +8,7 @@ interface Tia {
   getState(): { viewQuarter: number; shopOpen: boolean; selection: Array<{ status: string }>; hudCollapsed: boolean };
   view(): { col: number; row: number };
   chapter(id: string): void;
+  worldDrawn(): boolean;
 }
 type Point = { x: number; y: number };
 
@@ -149,6 +150,50 @@ test.describe('con los dedos', () => {
     await expect(page.locator('.joystick')).toBeHidden();
     const moved = (await page.locator('.hud__pad').boundingBox())!;
     expect(moved.x + moved.width).toBeGreaterThan(345);
+  });
+
+  test('al empezar pasa a pantalla completa y en Ajustes se apaga en el acto', async ({ page }) => {
+    const full = () => page.evaluate(() => Boolean(document.fullscreenElement));
+    await start(page, { fullscreen: true });
+    expect(await full()).toBe(false);
+    await play(page);
+    await expect.poll(full).toBe(true);
+    await page.locator('#hud .iconButton--pause').tap();
+    await page.locator('.pauseOption--setup').tap();
+    await page.locator('.picker__settings').tap();
+    await page.locator('.settings__toggle--fullscreen').tap();
+    await expect.poll(full).toBe(false);
+    await expect(page.locator('.settings__toggle--fullscreen')).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('con la tele abierta el aviso sigue cruzando de lado a lado, sin pisarla', async ({ page }) => {
+    await start(page);
+    await play(page);
+    const news = page.locator('.toast');
+    await expect(news).toBeVisible();
+    await page.locator('#hud .action--all').tap();
+    await page.keyboard.press('f');
+    await expect(page.locator('.pip')).toBeVisible();
+    await page.locator('.pip').evaluate((el) => Promise.all(el.getAnimations().map((animation) => animation.finished)));
+    const strip = (await news.first().boundingBox())!;
+    const tv = (await page.locator('.pip').boundingBox())!;
+    expect(strip.width).toBe(360);
+    expect(strip.y + strip.height).toBeLessThanOrEqual(tv.y);
+  });
+
+  test('un menú que tapa la plaza no la sigue dibujando; la portada sí', async ({ page }) => {
+    await start(page);
+    const drawn = () => tia(page, (game) => game.worldDrawn());
+    await expect.poll(drawn).toBe(true);
+    await page.locator('.picker__settings').tap();
+    await expect.poll(drawn).toBe(false);
+    await page.locator('.picker__back').tap();
+    await expect.poll(drawn).toBe(true);
+    await page.locator('.picker__story').tap();
+    await expect(page.locator('.story')).toBeVisible();
+    await expect.poll(drawn).toBe(false);
+    await page.locator('.story__back').tap();
+    await expect.poll(drawn).toBe(true);
   });
 
   test('acostado entra todo: nada se pisa y los botones siguen grandes', async ({ page }) => {

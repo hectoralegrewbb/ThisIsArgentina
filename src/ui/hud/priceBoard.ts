@@ -1,5 +1,5 @@
 import type { PriceSnapshot } from '../../story/priceMeter';
-import { h, replayClass } from '../dom';
+import { h, replayClass, setHidden, setText } from '../dom';
 
 /** Cuánto del camino al límite ya recorrió el precio (en escala de subas, no de pesos). */
 export const priceRatio = (price: Pick<PriceSnapshot, 'start' | 'value' | 'limit'>): number =>
@@ -22,18 +22,18 @@ export function createPriceBoard(): { el: HTMLElement; render(price: PriceSnapsh
   let last = 0;
 
   const render = (price: PriceSnapshot | null): void => {
-    el.hidden = !price;
+    setHidden(el, !price);
     if (!price) {
       last = 0;
       return;
     }
-    item.textContent = price.item;
-    value.textContent = money(price.value);
+    setText(item, price.item);
+    setText(value, money(price.value));
     if (last && price.value > last) replayClass(el, 'is-up');
     last = price.value;
     const frozen = price.stopped || price.frozen > 0;
     el.dataset.state = frozen ? 'frozen' : price.pace < 1 ? 'slow' : 'running';
-    status.textContent = price.stopped ? 'Parado' : price.frozen > 0 ? `Congelado ${price.frozen} s` : price.pace < 1 ? 'Más lento' : '';
+    setText(status, price.stopped ? 'Parado' : price.frozen > 0 ? `Congelado ${price.frozen} s` : price.pace < 1 ? 'Más lento' : '');
     meter.style.setProperty('--ratio', priceRatio(price).toFixed(3));
     meter.style.setProperty('--next', (1 - price.next).toFixed(3));
     el.setAttribute('aria-label', `${price.item}: ${money(price.value)}, se pierde a ${money(price.limit)}`);

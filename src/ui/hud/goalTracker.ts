@@ -1,6 +1,6 @@
 import type { GameState } from '../../core/gameState';
 import { goalChain, nextGoal } from '../../core/goals';
-import { h, replayClass } from '../dom';
+import { h, replayClass, setText } from '../dom';
 import { pixelIcon } from '../pixelIcons';
 import { createAlarmBoard } from './alarmBoard';
 import { createCutBoard } from './cutBoard';
@@ -83,7 +83,7 @@ export function createGoalTracker(ctx: HudContext): HudComponent {
       el.setAttribute('aria-label', `Objetivo ${goal.number} de ${goal.total}: ${goal.title}`);
       unrollForAWhile('hint');
     }
-    hint.textContent = goal.hint;
+    setText(hint, goal.hint);
     bar.style.setProperty('--progress', goal.progress.toFixed(3));
   };
 

@@ -1,6 +1,6 @@
 import { abilityStatus, cooldownRatio, type AbilityStatus } from '../../core/gameState';
 import { abilityIcon } from '../abilityIcons';
-import { attachRipple, h, replayClass } from '../dom';
+import { attachRipple, h, replayClass, setText } from '../dom';
 import { pixelIcon } from '../pixelIcons';
 import type { HudComponent, HudContext } from './context';
 
@@ -51,7 +51,7 @@ export function createAbilityBar(ctx: HudContext): HudComponent {
       const ratio = cooldownRatio(state, ability, slot, now);
       button.style.setProperty('--cooldown', (Math.ceil(ratio * cooldownSteps) / cooldownSteps).toFixed(3));
       const seconds = status === 'cooldown' ? String(Math.ceil((state.abilityReadyAt[slot] - now) / 1000)) : '';
-      if (cooldownText.textContent !== seconds) cooldownText.textContent = seconds;
+      setText(cooldownText, seconds);
     }
   };
 

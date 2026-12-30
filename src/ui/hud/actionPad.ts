@@ -1,6 +1,6 @@
 import type { GameState } from '../../core/gameState';
 import { offerFor, upgrades } from '../../match/shop';
-import { attachRipple, h, replayClass } from '../dom';
+import { attachRipple, h, replayClass, setHidden, setText } from '../dom';
 import { pixelIcon, type PixelIcon } from '../pixelIcons';
 import type { HudComponent, HudContext } from './context';
 
@@ -48,13 +48,13 @@ export function createActionPad(ctx: HudContext): HudComponent {
     const affordable = upgrades.filter((upgrade) => offerFor(upgrade, state.upgrades, state.level, state.influence).status === 'available').length;
     if (affordable > Number(shopBadge.dataset.count ?? 0)) replayClass(shopBadge, 'is-bumped');
     shopBadge.dataset.count = String(affordable);
-    shopBadge.hidden = affordable === 0;
-    shopBadge.textContent = String(affordable);
+    setHidden(shopBadge, affordable === 0);
+    setText(shopBadge, String(affordable));
     shop.setAttribute('aria-label', affordable ? `Mejoras. ${affordable} para comprar` : 'Mejoras');
     shop.setAttribute('aria-expanded', String(state.shopOpen));
     const queued = state.production.queue.length;
-    queueCount.hidden = queued === 0;
-    queueCount.textContent = String(queued);
+    setHidden(queueCount, queued === 0);
+    setText(queueCount, String(queued));
     produce.style.setProperty('--progress', queued ? state.production.progress.toFixed(3) : '0');
     produce.setAttribute('aria-label', `${queued ? `Producir. ${queued} en cola` : 'Producir'}${state.production.paused ? '. Producción frenada' : ''}`);
   };

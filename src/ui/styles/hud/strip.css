@@ -398,9 +398,8 @@ body[data-layout='wide'] .unitPanel__ficha .ficha {
   --plate: #a5741a;
 }
 
-/* Con una orden armada o la bandeja abierta, el papel no estorba. */
-body[data-commanding='true'] .hud:has(.productionTray:not([hidden])) .unitPanel__ficha,
-.hud:has(.productionTray:not([hidden])) .unitPanel__ficha {
+/* Con la bandeja abierta, el papel no estorba. */
+body[data-tray='true'] .unitPanel__ficha {
   display: none;
 }
 

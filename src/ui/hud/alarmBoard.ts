@@ -1,5 +1,5 @@
 import type { AlarmSnapshot } from '../../story/alarmMeter';
-import { h, replayClass } from '../dom';
+import { h, replayClass, setHidden, setText } from '../dom';
 import { storyIcon } from '../pixel/storyIcons';
 
 /** Lo que dice el cartel según cómo viene la cosa. */
@@ -22,7 +22,7 @@ export function createAlarmBoard(): { el: HTMLElement; render(alarm: AlarmSnapsh
   let trips = 0;
 
   const render = (alarm: AlarmSnapshot | null): void => {
-    el.hidden = !alarm;
+    setHidden(el, !alarm);
     if (!alarm) {
       trips = 0;
       return;
@@ -31,7 +31,7 @@ export function createAlarmBoard(): { el: HTMLElement; render(alarm: AlarmSnapsh
     trips = alarm.trips;
     const { state, text } = alarmStatus(alarm);
     el.dataset.state = state;
-    status.textContent = text;
+    setText(status, text);
     fill.style.setProperty('--level', alarm.level.toFixed(3));
     el.setAttribute('aria-label', `Alarma al ${Math.round(alarm.level * 100)}%: ${text}`);
   };

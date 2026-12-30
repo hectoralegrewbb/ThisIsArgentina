@@ -1,5 +1,5 @@
 import type { FollowView } from '../../core/gameState';
-import { attachRipple, h, replayClass } from '../dom';
+import { attachRipple, h, replayClass, setHidden } from '../dom';
 import { pixelIcon } from '../pixelIcons';
 import type { HudComponent, HudContext } from './context';
 
@@ -29,7 +29,8 @@ export function createFollowFrame(ctx: HudContext): HudComponent {
 
   const render = (follow: FollowView | null): void => {
     const wasHidden = el.hidden;
-    el.hidden = !follow;
+    setHidden(el, !follow);
+    document.body.dataset.follow = String(Boolean(follow));
     if (!follow) return;
     if (wasHidden) replayClass(el, 'is-opening');
     const count = follow.ids.length;
@@ -43,6 +44,9 @@ export function createFollowFrame(ctx: HudContext): HudComponent {
   render(ctx.store.getState().follow);
   return {
     el,
-    destroy: () => unsub(),
+    destroy: () => {
+      unsub();
+      delete document.body.dataset.follow;
+    },
   };
 }
