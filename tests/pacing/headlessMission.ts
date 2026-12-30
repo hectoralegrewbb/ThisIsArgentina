@@ -8,6 +8,7 @@ import type { ChapterDef } from '../../src/story/chapters';
 import { formationSlots, resolveAnchor } from '../../src/story/missionAnchors';
 import { MissionRunner, type LossReason, type MissionOutput, type MissionWorld } from '../../src/story/missionRunner';
 import { defaultRecruitRadius, type MissionAnchor, type MissionEvent, type MissionRecruit, type MissionScript, type MissionSquad, type MissionStructure, type SquadUnit } from '../../src/story/missionScript';
+import { SideGoalBook } from '../../src/story/sideGoals';
 import { BattleSim, distance, type SimUnit } from '../../src/units/battleSim';
 import type { Order } from '../../src/units/orders';
 import { troopDef, type TroopKind } from '../../src/units/troops';
@@ -72,11 +73,14 @@ export class HeadlessMission {
   private lastSeen: GridPoint | null = null;
   private spotted = 0;
   private stepIndex = -1;
+  /** Changas del guion armado (vacío si se juega el escrito). */
+  readonly sideGoals: SideGoalBook;
 
-  constructor(readonly chapter: ChapterDef) {
+  constructor(readonly chapter: ChapterDef, script?: MissionScript) {
     const mission = chapter.mission;
     if (!mission?.script) throw new Error(`${chapter.id} no tiene guion`);
-    this.script = mission.script;
+    this.script = script ?? mission.script;
+    this.sideGoals = new SideGoalBook(this.script.sideGoals ?? []);
     this.map = getMap(chapter.mapId);
     this.layout = buildLayout(this.map, false);
     this.factions = { player: getFaction(chapter.factionId), enemy: getFaction(mission.enemyFactionId) };
@@ -142,6 +146,10 @@ export class HeadlessMission {
     if (this.spotted) this.lastSeen = this.sim.all().find((unit) => unit.team === 'player' && unit.hp > 0 && !unit.isStatic)?.pos ?? this.lastSeen;
     const cheeredBefore = this.hazards.cheered;
     this.updatePosts();
+    for (const { type, goal } of this.sideGoals.step(dt, this.stepIndex, this.world(), this.log.losses)) {
+      if (type === 'staged') this.run(goal.stage);
+      else if (type === 'done') this.run(goal.reward);
+    }
     this.handle(this.runner.step(dt, this.world()));
     if (this.hazards.cheered > cheeredBefore) this.beat('cheered');
   }

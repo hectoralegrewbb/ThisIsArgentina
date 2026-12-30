@@ -47,6 +47,7 @@ import { MissionRubble } from './missionRubble';
 import { MissionWatch } from './missionWatch';
 import { MissionCuts } from './missionCuts';
 import { MissionCrowds } from './missionCrowds';
+import { MissionSideGoals } from './missionSideGoals';
 import type { PlacementWorld } from './placement';
 
 export interface MissionDirectorDeps {
@@ -107,6 +108,7 @@ export class MissionDirector implements Director {
   private readonly watch: MissionWatch;
   private readonly cuts: MissionCuts;
   private readonly crowds: MissionCrowds;
+  private readonly sideGoals: MissionSideGoals;
   private spotted = 0;
   /** Tropa propia en el mapa (para que el hospital devuelva a la que cae) y las que esperan volver. */
   private readonly roster = new Map<string, Pick<MissionSquad, 'troops' | 'unit' | 'gear'>>();
@@ -197,6 +199,16 @@ export class MissionDirector implements Director {
     });
     this.cuts = new MissionCuts({ scene, army, fx, reducedMotion, resolve: (at) => this.anchor(at), feel: (kind) => deps.actions.feel(kind), alert: (text, tone) => deps.actions.alert(text, tone) });
     this.crowds = new MissionCrowds({ scene, army, nav: layout.nav, fx, reducedMotion, resolve: (at) => this.anchor(at), feel: (kind) => deps.actions.feel(kind), alert: (text, tone) => deps.actions.alert(text, tone) });
+    this.sideGoals = new MissionSideGoals(script.sideGoals ?? [], {
+      scene,
+      fx,
+      reducedMotion,
+      resolve: (at) => this.anchor(at),
+      run: (event) => this.run(event),
+      say: (lines) => this.say(lines),
+      alert: (text, tone) => deps.actions.alert(text, tone),
+      feel: (kind) => deps.actions.feel(kind),
+    });
     if (script.cuts?.offices?.length) this.cuts.setOffices(script.cuts.offices, script.cuts.officeRadius ?? defaultHoldRadius);
     script.hazards?.forEach((hazard) => this.addHazard(hazard, false));
     script.structures?.forEach((structure) => this.placeStructure(structure));
@@ -217,6 +229,7 @@ export class MissionDirector implements Director {
     this.rubble.destroy();
     this.watch.destroy();
     this.crowds.destroy();
+    this.sideGoals.destroy();
     this.recruits.destroy();
     this.finale?.();
     this.finale = null;
@@ -239,7 +252,9 @@ export class MissionDirector implements Director {
     this.spotted = this.watch.update(dt, this.runner.disguised);
     if (this.finale) return;
     this.recruits.update();
-    this.handle(this.runner.step(dt, this.world()));
+    const world = this.world();
+    this.sideGoals.update(dt, this.runner.stepIndex, world, this.stats.losses);
+    this.handle(this.runner.step(dt, world));
     this.sinceSnapshot += dt;
     if (this.sinceSnapshot >= snapshotEvery) {
       this.sinceSnapshot = 0;
@@ -271,8 +286,9 @@ export class MissionDirector implements Director {
     return { nav: this.deps.layout.nav, team, base: this.deps.layout.rally[team], structures: [], left: 0, keepClear: [] };
   }
 
+  /** El rombo del minimapa marca las changas abiertas. */
   relicMarks(): Array<{ pos: GridPoint; carried: boolean }> {
-    return [];
+    return this.sideGoals.marks().map((pos) => ({ pos, carried: false }));
   }
 
   relicStats(): { onMap: number; carried: number; delivered: Record<Team, number> } {
@@ -301,6 +317,7 @@ export class MissionDirector implements Director {
     this.watch.relayout();
     this.cuts.relayout();
     this.crowds.relayout();
+    this.sideGoals.relayout();
     this.recruits.relayout();
   }
 
@@ -374,6 +391,7 @@ export class MissionDirector implements Director {
 
   /** Ganó: con cierre fijo se cuenta la escena; sin cierre, pantalla final directo. */
   private win(): void {
+    this.sideGoals.finish(this.stats.losses);
     if (this.deps.script.finale === 'party') {
       this.party();
       return;
@@ -697,6 +715,7 @@ export class MissionDirector implements Director {
     if (mission?.cuts) this.cuts.update(mission.cuts.offices);
     store.setState({
       mission,
+      sideGoals: this.sideGoals.snapshot(),
       population: world.playerAlive,
       match: {
         ...state.match,

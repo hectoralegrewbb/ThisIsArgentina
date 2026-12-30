@@ -25,7 +25,7 @@ import {
   type Team,
 } from './gameState';
 import type { HapticKind, Haptics } from './haptics';
-import { loadProgress, safeStorage, saveLastSetup, savePreferences, saveProgress, type VolumeChannel } from './preferences';
+import { bestMedal, loadProgress, safeStorage, saveLastSetup, savePreferences, saveProgress, type VolumeChannel } from './preferences';
 import type { Store } from './store';
 import { pickExtraSeats, type ExtraSeats } from './seats';
 import type { MatchMode } from './teams';
@@ -215,11 +215,17 @@ export class GameActions {
       const daily = state.dailyKey && dailyMet(dailyChallenge(state.dailyKey), won) ? recordDaily(progress.daily, state.dailyKey) : progress.daily;
       const script = getChapter(state.chapterId)?.mission?.script;
       const stars = { ...progress.stars };
+      const changas = { ...progress.changas };
+      const medals = { ...progress.medals };
       if (state.chapterId && script) {
+        const id = state.chapterId;
         const earned = missionResult(state.match.stats, state.match.elapsed, missionPar(script), true).stars;
-        stars[state.chapterId] = Math.max(stars[state.chapterId] ?? 0, earned);
+        stars[id] = Math.max(stars[id] ?? 0, earned);
+        const made = state.sideGoals.filter((goal) => goal.status === 'done').map((goal) => goal.id);
+        if (made.length) changas[id] = [...new Set([...(changas[id] ?? []), ...made])];
+        medals[id] = bestMedal(medals[id], state.match.difficulty);
       }
-      saveProgress(storage, { wins: progress.wins + 1, chapters, daily, stars });
+      saveProgress(storage, { wins: progress.wins + 1, chapters, daily, stars, changas, medals });
     }
     this.haptics.play(phase === 'won' ? 'victory' : 'defeat');
     this.events.emit('matchEnded', { phase, reason });
@@ -229,7 +235,7 @@ export class GameActions {
   rematch(difficulty: Difficulty): void {
     const state = this.store.getState();
     this.begin(
-      { factionId: state.factionId, difficulty, mapId: state.mapId, leaderId: state.leaderId, mode: state.mode, seats: state.seats, chapterId: state.chapterId, dailyKey: state.dailyKey },
+      { factionId: state.factionId, difficulty, mapId: state.mapId, leaderId: state.leaderId, mode: state.mode, seats: state.seats, chapterId: state.chapterId, routeId: state.routeId, dailyKey: state.dailyKey },
       state.enemyFactionId,
       state.enemyLeaderId,
     );
@@ -243,12 +249,20 @@ export class GameActions {
     this.events.emit('alert', { text: `Desafío del día: ${challenge.goal.text.toLowerCase()}`, tone: 'good' });
   }
 
-  /** Arranca un capítulo del modo historia con su facción, líder, rival y mapa fijos. */
-  startChapter(chapterId: string): void {
+  /**
+   * Arranca un capítulo del modo historia con su facción, líder, rival y mapa fijos. Las misiones
+   * por objetivos aceptan dificultad y entrada; las escaramuzas del Camino usan la suya.
+   */
+  startChapter(chapterId: string, options: { level?: Difficulty; routeId?: string | null } = {}): void {
     const chapter = getChapter(chapterId);
     const mission = chapter?.mission;
     if (!chapter || !mission) return;
-    this.begin({ factionId: chapter.factionId, difficulty: mission.difficulty, mapId: chapter.mapId, leaderId: mission.leaderId, chapterId }, mission.enemyFactionId, mission.enemyLeaderId);
+    const difficulty = mission.script ? (options.level ?? 'normal') : mission.difficulty;
+    this.begin(
+      { factionId: chapter.factionId, difficulty, mapId: chapter.mapId, leaderId: mission.leaderId, chapterId, routeId: options.routeId ?? null },
+      mission.enemyFactionId,
+      mission.enemyLeaderId,
+    );
   }
 
   /** Vuelve al menú con el modo historia abierto. */
@@ -283,15 +297,15 @@ export class GameActions {
 
   /** La escena escucha `rematch` y se reinicia leyendo las facciones del store. */
   private begin(
-    choice: Omit<MatchChoice, 'rival'> & { chapterId?: string | null; dailyKey?: string | null; seats?: ExtraSeats },
+    choice: Omit<MatchChoice, 'rival'> & { chapterId?: string | null; routeId?: string | null; dailyKey?: string | null; seats?: ExtraSeats },
     enemyFactionId: FactionId,
     enemyLeaderId: string,
   ): void {
     const state = this.store.getState();
-    const { factionId, difficulty, mapId, leaderId, mode = 'duel', seats = {}, chapterId = null, dailyKey = null } = choice;
+    const { factionId, difficulty, mapId, leaderId, mode = 'duel', seats = {}, chapterId = null, routeId = null, dailyKey = null } = choice;
     this.clock.resume();
     this.store.setState({
-      ...createInitialState(factionId, state.preferences, { difficulty, enemyFactionId, mapId, leaderId, enemyLeaderId, mode, seats, chapterId, dailyKey }),
+      ...createInitialState(factionId, state.preferences, { difficulty, enemyFactionId, mapId, leaderId, enemyLeaderId, mode, seats, chapterId, routeId, dailyKey }),
       hudCollapsed: state.hudCollapsed,
     });
     this.haptics.play('confirm');

@@ -494,7 +494,23 @@ export const diciembreNegro: ChapterDef[] = [
               { after: 20, event: { alert: '¡Refuerzos por la Catedral!', squads: [{ team: 'enemy', at: { u: 0.12, v: 0.45 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'advance', to: { u: 0.6, v: 0.6 } }] } },
               { after: 42, event: { alert: '¡Refuerzos por el Banco!', squads: [{ team: 'enemy', at: { u: 0.45, v: 0.12 }, troops: [{ kind: 'melee', count: 3 }], unit: agente, stance: 'advance', to: { u: 0.6, v: 0.6 } }] } },
             ],
-            onDone: { say: [{ ...rulo, text: '¡Cayó el vallado! Queda el último cordón, con El Comisario al frente.' }] },
+            onDone: { say: [{ ...rulo, text: '¡Cayó el vallado! Ahora van a querer cerrarlo de nuevo.' }] },
+          },
+          {
+            title: 'Bancá la brecha',
+            hint: 'Plantate donde estaban las vallas y no dejes que las repongan. Quedan {n}.',
+            objective: { kind: 'hold', at: { u: 0.6, v: 0.6 }, seconds: 45, radius: 3 },
+            reinforce: neighborsJoin({ every: 18, max: 2, at: { u: 0.88, v: 0.88 }, to: { u: 0.62, v: 0.62 }, alert: '¡Siguen llegando por la avenida!' }),
+            onStart: { say: [{ ...donaChela, text: 'Nadie se mueve de acá. Si vienen con vallas nuevas, las usamos para el asado.' }] },
+            waves: [
+              { after: 5, event: { alert: '¡Vienen por el Banco!', squads: [{ team: 'enemy', at: { u: 0.45, v: 0.12 }, troops: [{ kind: 'melee', count: 3 }, { kind: 'ranged', count: 1 }], unit: agente, stance: 'advance', to: { u: 0.6, v: 0.6 } }] } },
+              { after: 20, event: { alert: '¡Vienen por la Catedral!', squads: [{ team: 'enemy', at: { u: 0.12, v: 0.45 }, troops: [{ kind: 'meleeAlt', count: 3 }], unit: cordon, stance: 'advance', to: { u: 0.6, v: 0.6 } }] } },
+              { after: 34, event: { alert: '¡Por los dos lados!', squads: [
+                { team: 'enemy', at: { u: 0.45, v: 0.12 }, troops: [{ kind: 'melee', count: 2 }], unit: agente, stance: 'advance', to: { u: 0.6, v: 0.6 } },
+                { team: 'enemy', at: { u: 0.12, v: 0.45 }, troops: [{ kind: 'ranged', count: 2 }], unit: agente, stance: 'advance', to: { u: 0.6, v: 0.6 } },
+              ] } },
+            ],
+            onDone: { say: [{ ...rulo, text: 'No las repusieron. Queda el último cordón, con El Comisario al frente.' }] },
           },
           {
             title: 'Rompé el último cordón',

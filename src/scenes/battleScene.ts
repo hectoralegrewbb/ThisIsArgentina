@@ -21,6 +21,8 @@ import type { Director } from '../match/director';
 import { MatchDirector } from '../match/matchDirector';
 import { MissionDirector } from '../match/missionDirector';
 import { getChapter, isScripted } from '../story/chapters';
+import { buildMissionScript } from '../story/missionSetup';
+import { loadProgress, safeStorage } from '../core/preferences';
 import { footprintAt, placementProblem, problemText, validCells } from '../match/placement';
 import type { CombatRole } from '../units/battleSim';
 import type { OrderKind } from '../units/orders';
@@ -188,7 +190,11 @@ export class BattleScene extends Phaser.Scene implements SelectionIntents {
       this.points.forEach((point) => point.relayout());
       this.mission?.relayout();
     };
-    const script = getChapter(store.getState().chapterId)?.mission?.script;
+    const written = getChapter(state.chapterId)?.mission?.script;
+    const script =
+      written && state.chapterId
+        ? buildMissionScript(state.chapterId, written, { level: state.match.difficulty, routeId: state.routeId, done: loadProgress(safeStorage()).changas })
+        : undefined;
     // En las misiones los puntos estratégicos no se disputan: el guion dice a dónde ir.
     if (!script) this.spawnPoints();
 

@@ -1,4 +1,5 @@
 import type { ChapterDef } from '../../src/story/chapters';
+import type { MissionScript } from '../../src/story/missionScript';
 import { HeadlessMission, type MissionLog } from './headlessMission';
 import { MissionBot } from './missionBot';
 
@@ -33,8 +34,9 @@ const dt = 0.05;
 const maxSeconds = 900;
 const finishWindow = 45;
 
-export function playMission(chapter: ChapterDef, seed: number): MissionPace {
-  const mission = new HeadlessMission(chapter);
+/** `script`: el guion ya armado (dificultad, entrada, favores); sin él se juega el escrito. */
+export function playMission(chapter: ChapterDef, seed: number, script?: MissionScript): MissionPace {
+  const mission = new HeadlessMission(chapter, script);
   const bot = new MissionBot(mission, seed);
   const limit = Math.min(maxSeconds, (mission.script.timeLimit ?? maxSeconds) + 5);
   while (!mission.done && mission.time < limit) {

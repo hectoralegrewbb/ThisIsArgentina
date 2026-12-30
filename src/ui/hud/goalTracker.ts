@@ -5,6 +5,7 @@ import { pixelIcon } from '../pixelIcons';
 import { createAlarmBoard } from './alarmBoard';
 import { createCutBoard } from './cutBoard';
 import { createPriceBoard } from './priceBoard';
+import { createSideGoalBoard } from './sideGoalBoard';
 import type { HudComponent, HudContext } from './context';
 
 /**
@@ -20,19 +21,21 @@ export function createGoalTracker(ctx: HudContext): HudComponent {
   const price = createPriceBoard();
   const alarm = createAlarmBoard();
   const cuts = createCutBoard();
+  const changas = createSideGoalBoard();
   const el = h('section', { class: 'hud__goal goal', role: 'status', 'aria-live': 'polite', 'aria-label': 'Objetivo' }, [
     h('span', { class: 'goal__badge', 'aria-hidden': 'true' }, [step, check]),
     h('span', { class: 'goal__text' }, [title, hint]),
     price.el,
     alarm.el,
     cuts.el,
+    changas.el,
     bar,
   ]);
 
   let reached = 0;
   let shownId = '';
   /** Misión del modo historia: el objetivo es el paso del guion, no la guía de escaramuza. */
-  const renderMission = (mission: NonNullable<GameState['mission']>): void => {
+  const renderMission = (mission: NonNullable<GameState['mission']>, sideGoals: GameState['sideGoals']): void => {
     const id = `mission-${mission.index}`;
     if (id !== shownId) {
       if (shownId.startsWith('mission-')) {
@@ -50,14 +53,16 @@ export function createGoalTracker(ctx: HudContext): HudComponent {
     price.render(mission.price);
     alarm.render(mission.alarm);
     cuts.render(mission.cuts);
+    changas.render(sideGoals);
   };
   const render = (): void => {
     const state = ctx.store.getState();
     if (state.match.phase !== 'playing') return;
-    if (state.mission) return renderMission(state.mission);
+    if (state.mission) return renderMission(state.mission, state.sideGoals);
     price.render(null);
     alarm.render(null);
     cuts.render(null);
+    changas.render([]);
     const goal = nextGoal(state, reached);
     if (goal.index > reached) {
       reached = goal.index;

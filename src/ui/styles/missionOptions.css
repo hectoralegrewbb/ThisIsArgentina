@@ -1,0 +1,210 @@
+/* Antes de una misión: dificultad, entrada, favores y changas. */
+.missionOptions {
+  display: grid;
+  gap: 6px;
+}
+
+.missionOptions__heading {
+  margin-top: 4px;
+  color: color-mix(in srgb, var(--chapterColor) 55%, white);
+  font-size: var(--textXs);
+}
+
+.missionOptions__note {
+  color: var(--textDim);
+  font-size: var(--textXs);
+}
+
+.missionLevels {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.missionRoutes {
+  display: grid;
+  gap: 6px;
+}
+
+.missionLevelsOption,
+.missionRoutesOption {
+  position: relative;
+  overflow: hidden;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--textSm);
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow: var(--pixelFrame);
+  cursor: pointer;
+}
+
+.missionRoutesOption {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+}
+
+.missionRoutesOption span {
+  color: var(--textDim);
+  font-size: var(--textXs);
+}
+
+.missionLevelsOption[aria-checked='true'],
+.missionRoutesOption[aria-checked='true'] {
+  background: color-mix(in srgb, var(--chapterColor) 45%, #1a1c2c);
+  box-shadow: var(--pixelFrame), inset 0 0 0 var(--px) var(--gold);
+}
+
+.missionRoutesOption[aria-checked='true'] span {
+  color: var(--text);
+}
+
+.missionLevelsOption:focus-visible,
+.missionRoutesOption:focus-visible {
+  outline: var(--px) solid var(--sol);
+  outline-offset: var(--px);
+}
+
+.missionOptions__list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--textXs);
+  list-style: none;
+}
+
+.missionOptions__list li {
+  display: grid;
+  gap: 1px;
+  padding: 5px 8px;
+  background: rgba(116, 172, 223, 0.14);
+  box-shadow: inset calc(var(--px) * 2) 0 0 0 #74acdf;
+}
+
+.missionOptions__list li span {
+  color: var(--textDim);
+}
+
+.missionOptions__list li[data-done='true'],
+.missionOptions__list--favors li {
+  background: rgba(90, 209, 90, 0.14);
+  box-shadow: inset calc(var(--px) * 2) 0 0 0 #5ad15a;
+}
+
+/* ---------- Medalla de dificultad en la tarjeta ---------- */
+.story__medal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--textXs);
+}
+
+.story__medal .storyIcon {
+  width: 18px;
+  height: 18px;
+}
+
+/* ---------- Changas en el panel del objetivo ---------- */
+.goal:has(.goal__changas:not([hidden])) {
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+
+.changas {
+  display: grid;
+  flex-basis: 100%;
+  gap: 2px;
+}
+
+.changas[hidden] {
+  display: none;
+}
+
+.changas__row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 6px;
+  font-size: var(--textXs);
+  line-height: 1.2;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.changas__box {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: transparent;
+  box-shadow: inset 0 0 0 2px #74acdf;
+}
+
+.changas__title {
+  overflow: hidden;
+  color: #bfe4ff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.changas__hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--textDim);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* En celular no entra la pista: queda el nombre y la marca celeste del mapa. */
+@media (max-width: 640px) {
+  .changas__row[data-status='open'] .changas__hint,
+  .changas__row[data-status='hidden'] .changas__hint {
+    display: none;
+  }
+}
+
+.changas__row[data-status='hidden'] .changas__box {
+  box-shadow: inset 0 0 0 2px #8a93ad;
+}
+
+.changas__row[data-status='done'] .changas__box {
+  background: #5ad15a;
+  box-shadow: inset 0 0 0 2px #2f8f3a;
+}
+
+.changas__row[data-status='failed'] {
+  opacity: 0.6;
+}
+
+.changas__row.is-paid {
+  animation: changaPaid 900ms steps(6, end);
+}
+
+@keyframes changaPaid {
+  0%,
+  40% {
+    background: rgba(90, 209, 90, 0.7);
+  }
+  100% {
+    background: rgba(0, 0, 0, 0.3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .changas__row.is-paid {
+    animation: none;
+  }
+}
+
+.endScreen__favor {
+  margin: 0;
+  padding: 5px 8px;
+  font-size: var(--textXs);
+  background: rgba(90, 209, 90, 0.16);
+  box-shadow: inset calc(var(--px) * 2) 0 0 0 #5ad15a;
+}

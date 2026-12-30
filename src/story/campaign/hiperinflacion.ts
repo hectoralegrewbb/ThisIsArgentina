@@ -266,6 +266,22 @@ export const hiperinflacion: ChapterDef[] = [
             onDone: { say: [{ ...remarcador, text: '¿Quién rompió la imprenta? Bueno, remarco a mano. Tengo buena letra y nada de vergüenza.' }], freezePrices: 10 },
           },
           {
+            title: 'Aguantá la City',
+            hint: 'Vienen a rescatar las máquinas. Bancá la esquina de la imprenta. Quedan {n}.',
+            objective: { kind: 'hold', at: { u: 0.62, v: 0.6 }, seconds: 40, radius: 3 },
+            reinforce: neighborsJoin({ every: 18, max: 2, at: { u: 0.84, v: 0.84 }, to: { u: 0.62, v: 0.6 }, alert: '¡Bajan los de la cuadra!' }),
+            onStart: { say: [{ ...tiaPocha, text: 'Quieren llevarse los rodillos. Acá no se mueve nada hasta que se enfríe la tinta.' }] },
+            waves: [
+              { after: 5, event: { alert: '¡Vienen por San Martín!', squads: [{ team: 'enemy', at: { point: 'San Martín' }, troops: [{ kind: 'melee', count: 3 }], unit: seguridad, stance: 'advance', to: { u: 0.62, v: 0.6 } }] } },
+              { after: 18, event: { alert: '¡Vienen por Reconquista!', squads: [{ team: 'enemy', at: { point: 'Reconquista' }, troops: [{ kind: 'ranged', count: 3 }], unit: analista, stance: 'advance', to: { u: 0.62, v: 0.6 } }] } },
+              { after: 30, event: { alert: '¡Por las dos esquinas!', squads: [
+                { team: 'enemy', at: { point: 'San Martín' }, troops: [{ kind: 'melee', count: 2 }], unit: seguridad, stance: 'advance', to: { u: 0.62, v: 0.6 } },
+                { team: 'enemy', at: { point: 'Reconquista' }, troops: [{ kind: 'melee', count: 2 }], unit: seguridad, stance: 'advance', to: { u: 0.62, v: 0.6 } },
+              ] } },
+            ],
+            onDone: { say: [{ ...rulito, text: 'Se cansaron. Ahora, el camión.' }], freezePrices: 8 },
+          },
+          {
             title: 'Rompé el camión de etiquetas',
             hint: 'Sin etiquetas no remarca. Tiralo abajo.',
             objective: { kind: 'destroy', tag: 'camion' },

@@ -755,6 +755,10 @@ export class BattleSim {
    * peleando por el mismo punto.
    */
   private cornerDone(unit: SimUnit, gap: number): boolean {
+    // Un camino que termina donde estaba un rival y no en el destino de la orden también se da por
+    // hecho al llegar cerca: tres que lo perseguían se empujaban por ese punto para siempre.
+    const goal = unit.targetId ? null : this.destination(unit.order);
+    if (goal && unit.path.length === 1) return gap <= cornerSlack && distance(unit.path[0], goal) > 1.5;
     return unit.path.length > 1 && gap <= cornerSlack && hasLineOfSight(this.nav, unit.pos, unit.path[1]);
   }
 

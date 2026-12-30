@@ -6,6 +6,7 @@ import { difficulties, difficultyOrder, type Difficulty } from '../../match/rule
 import { getChapter, nextChapter, type StoryLine } from '../../story/chapters';
 import { clippingFor } from '../../story/clippings';
 import { missionPar, missionResult } from '../../story/missionScore';
+import { sideGoalsOf } from '../../story/campaign/changas';
 import { attachRipple, h, replayClass } from '../dom';
 import type { HudComponent, HudContext } from './context';
 import { formatClock } from './matchBar';
@@ -28,6 +29,9 @@ const tipsFor = ({ units, abilities }: HudContext['faction'], objective: string)
 ];
 
 const pickTip = (tips: string[], elapsed: number): string => tips[Math.floor(elapsed) % tips.length];
+
+/** Favores que ganó esta partida para la misión siguiente. */
+const favorTexts = (missionId: string, made: string[]): string[] => sideGoalsOf(missionId).flatMap((goal) => (goal.favor && made.includes(goal.id) ? [goal.favor.text] : []));
 
 /** 1 estrella por ganar, +1 por ganar rápido, +1 por cuidar a la tropa. */
 export function starsFor(state: GameState): number {
@@ -139,6 +143,7 @@ export function createEndScreen(ctx: HudContext): HudComponent {
         : 'La columna se desarmó. Reagrupate y probá de nuevo.'
       : headlines[phase][state.match.reason ?? 'base'](map.objective.name);
     const script = mission?.script;
+    const made = state.sideGoals.filter((goal) => goal.status === 'done');
     const result = script ? missionResult(s, state.match.elapsed, missionPar(script), phase === 'won') : null;
     const earned = result ? result.stars : starsFor(state);
     stars.setAttribute('aria-label', `${earned} de 3 estrellas`);
@@ -155,6 +160,7 @@ export function createEndScreen(ctx: HudContext): HudComponent {
         { label: 'Tropas perdidas', value: s.losses },
         { label: 'Bajas rivales', value: s.kills },
         { label: 'Ayudas encontradas', value: s.specials },
+        ...(made.length ? [{ label: 'Changas hechas', value: made.length }] : []),
         ...(s.destroyed > 0 ? [{ label: 'Vallas derribadas', value: s.destroyed }] : []),
         ...(phase === 'won' ? [{ label: 'Puntaje', value: result.score, big: true }] : []),
       ];
@@ -214,6 +220,9 @@ export function createEndScreen(ctx: HudContext): HudComponent {
     tip.hidden = Boolean(mission);
     outro.hidden = !mission;
     outro.replaceChildren(...(mission ? (phase === 'won' ? mission.victory : mission.defeat).map(storyLine) : []));
+    // Lo que las changas dejan para la próxima misión se cuenta acá, que es cuando dan ganas de seguir.
+    const favors = phase === 'won' && state.chapterId ? favorTexts(state.chapterId, made.map((goal) => goal.id)) : [];
+    outro.append(...favors.map((text) => h('p', { class: 'endScreen__favor', text: `Para la próxima: ${text}` })));
     difficultyRow.hidden = Boolean(mission);
     const hasNext = Boolean(chapter && nextChapter(chapter.id));
     const storyWon = script ? (hasNext ? 'Siguiente misión' : 'Ver capítulos') : hasNext ? 'Seguir la historia' : 'Ver capítulos';

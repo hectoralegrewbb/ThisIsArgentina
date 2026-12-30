@@ -6,6 +6,7 @@ import type { TroopKind } from '../units/troops';
 import type { TargetedOrderKind } from '../units/orders';
 import type { UnitRole } from '../units/types';
 import type { MissionSnapshot } from '../story/missionRunner';
+import type { SideGoalSnapshot } from '../story/sideGoals';
 import { computeLevel } from './progression';
 import type { Preferences } from './preferences';
 
@@ -103,6 +104,8 @@ export interface GameState {
   seats: ExtraSeats;
   /** Capítulo del modo historia en juego (null: partida rápida). */
   chapterId: string | null;
+  /** Por dónde entró a la misión (id de `campaign/routes.ts`; null: la del guion). */
+  routeId: string | null;
   /** Día del desafío diario en juego ("AAAA-MM-DD"; null: partida común). */
   dailyKey: string | null;
   /** Influencia gastable (GDD: es el recurso de coste). */
@@ -144,6 +147,8 @@ export interface GameState {
   placing: PlacementSnapshot | null;
   /** Misión por objetivos en juego: paso actual y qué falta (null = partida con bases). */
   mission: MissionSnapshot | null;
+  /** Changas de la misión, en orden (vacío si no hay). */
+  sideGoals: SideGoalSnapshot[];
 }
 
 /**
@@ -168,11 +173,12 @@ export interface MatchSetup {
   mode?: MatchMode;
   seats?: ExtraSeats;
   chapterId?: string | null;
+  routeId?: string | null;
   dailyKey?: string | null;
 }
 
 export function createInitialState(factionId: FactionId, preferences: Preferences, setup: MatchSetup = {}): GameState {
-  const { difficulty = 'normal', enemyFactionId = 'derecha', phase = 'playing', mapId = 'plazaDeMayo', leaderId = '', enemyLeaderId = '', mode = 'duel', seats = {}, chapterId = null, dailyKey = null } = setup;
+  const { difficulty = 'normal', enemyFactionId = 'derecha', phase = 'playing', mapId = 'plazaDeMayo', leaderId = '', enemyLeaderId = '', mode = 'duel', seats = {}, chapterId = null, routeId = null, dailyKey = null } = setup;
   return {
     mapId,
     factionId,
@@ -182,6 +188,7 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     mode,
     seats,
     chapterId,
+    routeId,
     dailyKey,
     influence: matchRules.startingInfluence,
     influenceTotal: 0,
@@ -217,6 +224,7 @@ export function createInitialState(factionId: FactionId, preferences: Preference
     paused: false,
     placing: null,
     mission: null,
+    sideGoals: [],
   };
 }
 

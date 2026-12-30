@@ -572,3 +572,27 @@ Reglas del motor que salieron de esas pruebas:
 - **Tropas que no se traban:** una esquina del camino cuenta como pasada a 0,6 casillas si ya se ve la siguiente (los grupos no se quedan empujándose en una esquina), y una unidad sin camino hasta un rival lo deja por 4 s y sigue su orden en vez de quedarse quieta.
 
 Misiones que el jugador simulado no gana "a lo bruto" (ton3, vac2, vac3, mot1, mot2, mot3): piden sigilo, curas y habilidades. Se les mide el ritmo pero no se les exige ganar.
+
+### 7.12 Changas, favores, entradas y dificultad (29 dic 2026)
+
+Pedido de Hector: tomar las bases de las campañas de Age of Empires, Age of Mythology y Command & Conquer y sumarlas a la nuestra. Lo que ya teníamos y lo que faltaba:
+
+| Base | De dónde | En This Is Argentina |
+| --- | --- | --- |
+| Pasos en orden, eventos y refuerzos | Los tres | Ya estaba (§7.2) |
+| Una mecánica nueva por capítulo | Age of Mythology | Ya estaba (§7.3 a §7.9) |
+| Tropa fija en vez de base | Age of Mythology, Command & Conquer | Ya estaba |
+| Objetivos secundarios | Age of Empires II | **Nuevo: changas** |
+| Lo opcional ayuda en la misión siguiente | Tiberian Sun | **Nuevo: favores** |
+| Elegir por dónde se ataca | Command & Conquer | **Nuevo: entradas** |
+| Dificultad con medalla | Age of Empires II: DE | **Nuevo: bronce, plata y oro** |
+| Contraataque antes del asalto final | Los tres | **Nuevo en La Rosada y El Remarcador** |
+
+- **Changas** (`src/story/sideGoals.ts` puro, `src/match/missionSideGoals.ts` escena, textos en `src/story/campaign/changas.ts`). Una o dos por misión, fuera del camino y marcadas en celeste (en el minimapa, el rombo). Nunca hacen falta para ganar. Pagan en el acto: gente, una cura, precios quietos, una credencial. Algunas están escondidas y aparecen a 6 casillas. Tipos: pasar por un lugar, aguantarlo unos segundos, romper algo, sumar gente, ganar con pocas bajas.
+- **Favores.** La changa de una misión que no cierra el capítulo deja algo para la siguiente: tropa al arrancar, un kiosco, rivales que no se presentan o segundos de más. Se guardan, así que rejugar una misión para hacer su changa sirve.
+- **Entradas** (`src/story/campaign/routes.ts`). El cierre de los capítulos 1, 2, 3, 4 y 6 se puede encarar por dos lados, cada uno con algo a favor y algo en contra.
+- **Dificultad** (`src/story/missionSetup.ts`). Normal es el guion escrito. Fácil: 35% menos rivales, 20% más blandos y 25% más de tiempo. Difícil: 25% más rivales, 12% más duros y 8% menos de tiempo. La medalla es la de la dificultad más alta ganada.
+- **Cierres más largos.** La Rosada y El Remarcador terminaban en 27 s jugados a lo bruto, antes de que salieran las oleadas. Ahora hay que bancar un contraataque antes del último asalto (68 s).
+- Todo se arma con funciones puras (`buildMissionScript`): guion escrito + entrada + favores + dificultad. El motor juega el resultado sin saber de dónde salió.
+- Tests: se llega caminando a todas las changas desde cada entrada, ninguna está al lado del arranque, y las 21 misiones simuladas en Fácil y Difícil por todas las entradas no se traban.
+- **Bug que apareció con esas simulaciones:** tres tropas que habían perseguido al mismo rival se quedaban empujándose donde había caído y la escolta no llegaba nunca (Escombros, 15 minutos trabada). Arreglado en `battleSim.ts`.

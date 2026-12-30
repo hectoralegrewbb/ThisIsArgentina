@@ -27,6 +27,15 @@ const sniper = (sim: BattleSim, pos: { col: number; row: number }) =>
   sim.addUnit({ id: 'sniper', team: 'enemy', def: { ...derecha.units.ranged, range: 4.5 }, pos, order: { kind: 'defend', anchor: pos } });
 
 describe('auto-respuesta al recibir daño', () => {
+  it('un grupo que persiguió al mismo rival no se queda empujando donde estaba: sigue a su destino', () => {
+    const sim = setup();
+    ['a', 'b', 'c'].forEach((id, i) => sim.addUnit({ id, team: 'player', def: peronismo.units.melee, pos: { col: 6 + i * 0.6, row: 16 } }));
+    sim.addUnit({ id: 'foe', team: 'enemy', def: { ...derecha.units.melee, hp: 30 }, pos: { col: 6, row: 12 }, order: { kind: 'defend', anchor: { col: 6, row: 12 } } });
+    sim.issue(['a', 'b', 'c'], 'move', { col: 6, row: 5 }, null);
+    run(sim, 40);
+    ['a', 'b', 'c'].forEach((id) => expect(sim.get(id)!.pos.row, id).toBeLessThan(8));
+  });
+
   it('una tropa quieta devuelve el golpe aunque el tirador esté fuera de su radio de alerta', () => {
     const sim = setup();
     sim.addUnit({ id: 'victim', team: 'player', def: peronismo.units.melee, pos: { col: 6, row: 6 } });

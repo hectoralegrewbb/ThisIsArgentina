@@ -8,6 +8,7 @@ import type { CureKind } from './cureField';
 import type { AlarmRules } from './alarmMeter';
 import type { CutKind, CutRules } from './cutLedger';
 import type { PriceRules } from './priceMeter';
+import type { SideGoal } from './sideGoals';
 
 /** Retrato del que habla: un héroe del modo historia o un líder de facción, siempre en pixel art. */
 export type SpeakerIcon = `hero:${HeroId}` | `leader:${FactionId}:${string}`;
@@ -236,6 +237,8 @@ export interface MissionScript {
    * protección). Cada ministerio de `offices` que se toma `officeSeconds` devuelve lo último.
    */
   cuts?: CutRules & { offices?: MissionAnchor[]; officeRadius?: number; officeSeconds?: number };
+  /** Changas: objetivos secundarios que pagan en el acto y dejan favores (ver `sideGoals.ts`). */
+  sideGoals?: SideGoal[];
   finale?: MissionFinale;
   /** Cierre "party": quiénes salen a saludar y dónde (por defecto, donde está la tropa). */
   finaleHeroes?: HeroId[];

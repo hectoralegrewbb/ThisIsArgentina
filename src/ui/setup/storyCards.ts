@@ -2,7 +2,9 @@ import { factions } from '../../factions';
 import { getMap } from '../../maps';
 import type { CampaignChapter } from '../../story/campaign';
 import { chapterStatus, type ChapterDef, type ChapterStatus } from '../../story/chapters';
+import type { Difficulty } from '../../match/rules';
 import { attachRipple, h } from '../dom';
+import { storyIcon } from '../pixel/storyIcons';
 import { pixelIcon, type PixelIcon } from '../pixelIcons';
 import { mapPreview } from './mapPreview';
 
@@ -16,6 +18,17 @@ export function campaignStatus(chapter: CampaignChapter, cleared: readonly strin
   return chapterStatus(chapter.missions[0], cleared) === 'locked' ? 'locked' : 'open';
 }
 
+/** Medalla por dificultad, como en Age of Empires II: bronce, plata y oro. */
+const medalNames: Record<Difficulty, string> = { easy: 'Bronce', normal: 'Plata', hard: 'Oro' };
+const medalIcons = { easy: 'medalBronze', normal: 'medalSilver', hard: 'medalGold' } as const;
+
+/** Lo mejor que se hizo en una misión. */
+export interface MissionRecord {
+  stars?: number;
+  medal?: Difficulty;
+  changas?: { done: number; total: number };
+}
+
 interface CardOptions {
   status: ChapterStatus;
   color: string;
@@ -26,8 +39,8 @@ interface CardOptions {
   meta: string;
   /** 0..1: cuánto se jugó (barra bajo el título). */
   progress?: number;
-  /** Mejores estrellas de la misión (1..3), si ya se ganó. */
-  stars?: number;
+  /** Mejores estrellas (1..3), medalla y changas de la misión, si ya se ganó. */
+  record?: MissionRecord;
   id: string;
   onPick(): void;
 }
@@ -47,11 +60,15 @@ export function storyCard(options: CardOptions): HTMLElement {
     bar.style.setProperty('--progress', String(options.progress));
     parts.push(bar);
   }
-  if (options.stars) {
-    const earned = options.stars;
+  const { stars: earned, medal, changas } = options.record ?? {};
+  if (earned) {
     parts.push(
       h('span', { class: 'story__stars', role: 'img', 'aria-label': `${earned} de 3 estrellas` }, [0, 1, 2].map((i) => h('span', { class: `story__star${i < earned ? ' is-earned' : ''}`, 'aria-hidden': 'true' }))),
     );
+  }
+  if (medal) {
+    const extra = changas?.total ? ` · changas ${changas.done} de ${changas.total}` : '';
+    parts.push(h('span', { class: 'story__medal' }, [storyIcon(medalIcons[medal]), `${medalNames[medal]}${extra}`]));
   }
   const badgeIcon = badgeIcons[status];
   parts.push(h('span', { class: 'story__badge' }, badgeIcon ? [pixelIcon(badgeIcon), badges[status]] : [badges[status]]));
@@ -66,7 +83,7 @@ export function storyCard(options: CardOptions): HTMLElement {
 export const yearArt = (chapter: CampaignChapter): HTMLElement => h('span', { class: 'story__year', text: chapter.year });
 
 /** Tarjeta de una misión o de un capítulo del Camino (con la vista previa del mapa). */
-export function missionCard(chapter: ChapterDef, status: ChapterStatus, label: string, onPick: () => void, stars?: number): HTMLElement {
+export function missionCard(chapter: ChapterDef, status: ChapterStatus, label: string, onPick: () => void, record?: MissionRecord): HTMLElement {
   const faction = factions[chapter.factionId];
   const map = getMap(chapter.mapId);
   return storyCard({
@@ -78,7 +95,7 @@ export function missionCard(chapter: ChapterDef, status: ChapterStatus, label: s
     teaser: chapter.teaser,
     meta: chapter.mission?.script ? map.name : `${faction.name} · ${map.name}`,
     id: chapter.id,
-    stars,
+    record,
     onPick,
   });
 }

@@ -24,6 +24,7 @@ import './ui/styles/turnEdges.css';
 import './ui/styles/unitSheet.css';
 import './ui/styles/touchControls.css';
 import './ui/styles/mission.css';
+import './ui/styles/missionOptions.css';
 import './ui/styles/bronzeTheme.css';
 import './ui/styles/hudBronze.css';
 import Phaser from 'phaser';

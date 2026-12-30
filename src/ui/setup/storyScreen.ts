@@ -5,11 +5,13 @@ import { loadProgress, safeStorage } from '../../core/preferences';
 import type { Store } from '../../core/store';
 import { factions, getLeader } from '../../factions';
 import { getMap } from '../../maps';
+import { sideGoalsOf } from '../../story/campaign/changas';
 import { campaign, campaignChapterOf, type CampaignChapter } from '../../story/campaign';
 import { chapters, chapterStatus, getChapter, type ChapterDef } from '../../story/chapters';
 import { attachRipple, h, replayClass } from '../dom';
 import { storyIcon } from '../pixel/storyIcons';
 import { speakerPortrait } from '../speakerPortrait';
+import { createMissionOptions, type MissionChoice } from './missionOptions';
 import { campaignStatus, missionCard, storyCard, yearArt } from './storyCards';
 
 export interface StoryScreen {
@@ -27,6 +29,8 @@ type View = { kind: 'home' } | { kind: 'campaign'; chapter: CampaignChapter } | 
  */
 export function createStoryScreen(store: Store<GameState>, actions: GameActions, events: EventBus<GameEvents>): StoryScreen {
   let view: View = { kind: 'home' };
+  /** Dificultad y entrada elegidas en la charla previa (solo misiones por objetivos). */
+  let choice: MissionChoice | null = null;
   const cleared = (): string[] => loadProgress(safeStorage()).chapters;
 
   const back = h('button', { class: 'story__back', type: 'button', 'aria-label': 'Volver' }, [h('span', { 'aria-hidden': 'true', text: '‹' }), h('span', { text: 'Volver' })]);
@@ -97,7 +101,7 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
 
   const showCampaign = (chapter: CampaignChapter): void => {
     const done = cleared();
-    const best = loadProgress(safeStorage()).stars;
+    const { stars: best, medals, changas } = loadProgress(safeStorage());
     const here: View = { kind: 'campaign', chapter };
     const cards = chapter.missions.map((mission, index) => {
       const status = chapterStatus(mission, done);
@@ -110,7 +114,7 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
           actions.tapFeedback();
           showBriefing(mission, here);
         },
-        best[mission.id],
+        { stars: best[mission.id], medal: medals[mission.id], changas: { done: changas[mission.id]?.length ?? 0, total: sideGoalsOf(mission.id).length } },
       );
     });
     showList(here, chapter.title, `Capítulo ${chapter.number} · ${chapter.year}`, cards);
@@ -150,6 +154,8 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
     eyebrow.textContent = parent ? `${parent.title} · Misión ${parent.missions.indexOf(chapter) + 1} · ${where}` : `Capítulo ${chapter.number} · ${where}`;
     title.textContent = chapter.title;
     briefing.style.setProperty('--chapterColor', parent?.color ?? factions[chapter.factionId].palette.primary);
+    const options = mission.script ? createMissionOptions(chapter.id, actions) : null;
+    choice = options?.choice ?? null;
     briefing.replaceChildren(
       h('ol', { class: 'story__dialogue' }, mission.briefing.map((line, index) => {
         const item = h('li', { class: 'story__line' }, [
@@ -161,6 +167,7 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
       })),
       h('div', { class: 'story__goal' }, [h('strong', { text: 'Objetivo' }), h('span', { text: mission.goal })]),
       h('p', { class: 'story__setup', text: setupLine(chapter) }),
+      ...(options ? [options.el] : []),
     );
     list.hidden = true;
     briefing.hidden = false;
@@ -206,7 +213,7 @@ export function createStoryScreen(store: Store<GameState>, actions: GameActions,
     replayClass(play, 'is-pressed');
     const id = view.chapter.id;
     close();
-    actions.startChapter(id);
+    actions.startChapter(id, choice ?? {});
   });
 
   // Va en captura para que la elección de facción (debajo) no reciba Enter, Escape ni flechas.

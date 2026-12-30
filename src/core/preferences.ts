@@ -91,6 +91,27 @@ export interface Progress {
   daily: DailyRecord;
   /** Mejores estrellas por misión del modo historia (id → 1..3). */
   stars: Record<string, number>;
+  /** Changas hechas por misión (id → ids de changas). Dejan favores en la misión siguiente. */
+  changas: Record<string, string[]>;
+  /** Dificultad más alta con la que se ganó cada misión (bronce, plata u oro). */
+  medals: Record<string, Difficulty>;
+}
+
+const medalOrder: Difficulty[] = ['easy', 'normal', 'hard'];
+
+/** La mejor de dos medallas. */
+export const bestMedal = (a: Difficulty | undefined, b: Difficulty): Difficulty => (a && medalOrder.indexOf(a) > medalOrder.indexOf(b) ? a : b);
+
+function parseChangas(raw: unknown): Record<string, string[]> {
+  if (!raw || typeof raw !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(raw as Record<string, unknown>).flatMap(([id, value]) => (Array.isArray(value) ? [[id, value.filter((item): item is string => typeof item === 'string')]] : [])),
+  );
+}
+
+function parseMedals(raw: unknown): Record<string, Difficulty> {
+  if (!raw || typeof raw !== 'object') return {};
+  return Object.fromEntries(Object.entries(raw as Record<string, unknown>).filter((entry): entry is [string, Difficulty] => medalOrder.includes(entry[1] as Difficulty)));
 }
 
 function parseStars(raw: unknown): Record<string, number> {
@@ -116,9 +137,9 @@ export function loadProgress(storage: Storage | undefined): Progress {
     const raw = storage?.getItem(progressKey);
     const parsed = raw ? (JSON.parse(raw) as Partial<Progress>) : {};
     const chapters = Array.isArray(parsed.chapters) ? parsed.chapters.filter((id): id is string => typeof id === 'string') : [];
-    return { wins: Math.max(0, Number(parsed.wins) || 0), chapters, daily: parseDaily(parsed.daily), stars: parseStars(parsed.stars) };
+    return { wins: Math.max(0, Number(parsed.wins) || 0), chapters, daily: parseDaily(parsed.daily), stars: parseStars(parsed.stars), changas: parseChangas(parsed.changas), medals: parseMedals(parsed.medals) };
   } catch {
-    return { wins: 0, chapters: [], daily: emptyDaily(), stars: {} };
+    return { wins: 0, chapters: [], daily: emptyDaily(), stars: {}, changas: {}, medals: {} };
   }
 }
 

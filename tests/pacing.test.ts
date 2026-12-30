@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { campaignMissions } from '../src/story/campaign';
+import { routesOf } from '../src/story/campaign/routes';
+import { buildMissionScript } from '../src/story/missionSetup';
 import { playSkirmish } from './pacing/headlessSkirmish';
 import { playMission, type MissionPace } from './pacing/pacingProbe';
 import { strandedSquads } from './pacing/squadReach';
@@ -61,6 +63,31 @@ describe('ritmo del modo historia', () => {
     const rows = missions.flatMap((mission) => runsOf(mission.id));
     console.table(rows.map((r) => ({ id: r.id, seed: r.seed, outcome: r.outcome, s: Math.round(r.duration), calm: r.longestCalm, wait: r.waitCalm, first: r.firstContact, losses: `${r.losses}/${r.fielded}` })));
   }, 120_000);
+});
+
+/**
+ * Las variantes (dificultad y entrada) no se afinan una por una: alcanza con que ninguna se trabe
+ * y con que en Fácil la mayoría se gane sin tácticas.
+ */
+describe('variantes de cada misión', () => {
+  const play = (id: string, level: 'easy' | 'hard', routeId?: string): MissionPace => {
+    const mission = missions.find((m) => m.id === id)!;
+    return playMission(mission, 1, buildMissionScript(id, mission.mission!.script!, { level, routeId }));
+  };
+
+  it('ninguna se traba en Fácil ni en Difícil, por ninguna entrada', () => {
+    const stuck = missions.flatMap((mission) =>
+      [undefined, ...routesOf(mission.id).slice(1).map((route) => route.id)].flatMap((routeId) =>
+        (['easy', 'hard'] as const).filter((level) => play(mission.id, level, routeId).outcome === 'timeout').map((level) => `${mission.id} ${routeId ?? ''} ${level}`),
+      ),
+    );
+    expect(stuck).toEqual([]);
+  }, 120_000);
+
+  it('en Fácil el jugador simulado gana casi todas', () => {
+    const won = missions.filter((mission) => play(mission.id, 'easy').outcome === 'won');
+    expect(won.length).toBeGreaterThanOrEqual(missions.length - 2);
+  }, 60_000);
 });
 
 describe('ritmo del modo libre', () => {
